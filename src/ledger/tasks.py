@@ -12,3 +12,11 @@ def run_backup():
     if not settings.ML_BACKUP_DIR:
         return None
     return str(backup.make_backup())
+
+
+@shared_task(name="Sync ledger")
+def sync_ledger():
+    """Copy Yamtrack rows into the catalog and ledger (idempotent)."""
+    from ledger import backfill  # noqa: PLC0415
+
+    return backfill.run()

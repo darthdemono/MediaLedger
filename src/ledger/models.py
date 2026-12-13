@@ -120,6 +120,8 @@ class Opinion(models.Model):
     )
     review_md = models.TextField(blank=True, default="")
     spoiler = models.BooleanField(default=False)
+    # A standing opinion follows the latest viewing rating until set by hand.
+    follows_latest = models.BooleanField(default=True)
     liked = models.BooleanField(default=False)
     tags = models.JSONField(default=list, blank=True)
     notes = models.TextField(blank=True, default="")
