@@ -655,6 +655,10 @@ JOBS_SCHEDULE = {
         "task": "Sync ledger",
         "schedule": 60 * 60,  # hourly
     },
+    "compare_ledger": {
+        "task": "Compare ledger",
+        "schedule": 60 * 60 * 24,  # daily
+    },
     "refresh_relations": {
         "task": "Refresh relations",
         "schedule": 60 * 60 * 24 * 7,  # weekly

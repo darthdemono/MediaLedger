@@ -1,7 +1,5 @@
 """Pages: diary, item page, ownership library, data (export and import)."""
 
-import itertools
-
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse, StreamingHttpResponse
@@ -11,6 +9,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from catalog.models import Work
 from ledger import backfill, markdown, services
+from ledger import diary as diary_feed
 from ledger.jsonl_export import export_jsonl
 from ledger.jsonl_import import import_jsonl
 from ledger.models import Experience, Opinion, Progress
@@ -21,43 +20,12 @@ from relations.models import FranchiseMembership, Relation
 
 @login_required
 def diary(request):
-    """Reverse-chronological feed of experiences, grouped by month."""
-    rows = Experience.objects.filter(
-        user=request.user, revoked_at__isnull=True
-    ).select_related("work", "part__work", "edition__work")
+    """Show experiences, newest first, grouped by month."""
     kind = request.GET.get("kind", "")
     year = request.GET.get("year", "")
-    if year.isdigit():
-        rows = rows.filter(ended_at__year=int(year))
-    entries = []
-    for exp in rows.order_by("-ended_at", "-created_at")[:500]:
-        work = exp.work or (exp.part and exp.part.work) or exp.edition.work
-        if kind and work.kind != kind:
-            continue
-        entry_op = exp.opinions.first()
-        standing = Opinion.objects.filter(
-            user=request.user, work=work, experience=None
-        ).first()
-        entries.append(
-            {
-                "exp": exp,
-                "work": work,
-                "rating": (entry_op and entry_op.rating)
-                or (standing and standing.rating),
-                "review": entry_op.review_md[:200] if entry_op else "",
-                "spoiler": bool(entry_op and entry_op.spoiler),
-                "rewatch": Experience.objects.filter(
-                    user=request.user, work=work, ended_at__lt=exp.ended_at
-                ).exists()
-                if exp.ended_at and exp.work_id
-                else False,
-            }
-        )
-    key = lambda e: (e["exp"].ended_at or e["exp"].created_at).strftime("%B %Y")  # noqa: E731
-    months = [(m, list(g)) for m, g in itertools.groupby(entries, key=key)]
-    return render(
-        request, "ledger/diary.html", {"months": months, "kind": kind, "year": year}
-    )
+    items = diary_feed.entries(request.user, kind, year)
+    context = {"months": diary_feed.by_month(items), "kind": kind, "year": year}
+    return render(request, "ledger/diary.html", context)
 
 
 @login_required

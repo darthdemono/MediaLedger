@@ -20,3 +20,16 @@ def sync_ledger():
     from ledger import backfill  # noqa: PLC0415
 
     return backfill.run()
+
+
+@shared_task(name="Compare ledger")
+def compare_ledger():
+    """Compare Yamtrack and ledger counts and log any mismatch."""
+    import logging  # noqa: PLC0415
+
+    from ledger import compare  # noqa: PLC0415
+
+    result = compare.compare()
+    if result["mismatches"]:
+        logging.getLogger(__name__).warning("Ledger mismatch: %s", result["mismatches"])
+    return result

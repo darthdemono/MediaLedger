@@ -3,6 +3,7 @@
 import json
 from decimal import Decimal
 
+from django.db import transaction
 from django.utils.dateparse import parse_date, parse_datetime
 
 from catalog.models import Edition, ExternalId, Part, Work
@@ -199,8 +200,9 @@ def import_jsonl(user, lines):
             msg = f"Unsupported export schema {rec.get('schema')}"
             raise ValueError(msg)
     run = Importer(user)
-    run.catalog(records)
-    for name in PERSONAL:
-        run.personal(name, records)
-    run.graph(records)
+    with transaction.atomic():  # all or nothing
+        run.catalog(records)
+        for name in PERSONAL:
+            run.personal(name, records)
+        run.graph(records)
     return run.counts
