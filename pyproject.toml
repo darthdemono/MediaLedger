@@ -1,7 +1,7 @@
 [project]
 name = "medialedger"
-version = "0.26.3"
-description = "A self-hosted media journal, forked from Yamtrack."
+version = "0.1.0"
+description = "A self-hosted media journal."
 readme = "README.md"
 requires-python = ">=3.12"
 classifiers = [
