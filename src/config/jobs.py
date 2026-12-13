@@ -262,7 +262,12 @@ def start():
     """
     global _lock_file  # noqa: PLW0603
     # Importing the task modules is what registers the job names.
-    for module in ("app.tasks", "events.tasks", "integrations.tasks"):
+    for module in (
+        "app.tasks",
+        "events.tasks",
+        "integrations.tasks",
+        "ownership.tasks",
+    ):
         importlib.import_module(module)
     _ensure_worker()
     _lock_file = open(settings.JOBS_LOCK_FILE, "w")  # noqa: SIM115, PTH123

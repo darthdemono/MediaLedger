@@ -607,6 +607,11 @@ SELECT2_CSS = [
 ]
 SELECT2_THEME = "tailwindcss-4"
 
+# Jellyfin mirror (Availability only). Both must be set to enable it.
+JELLYFIN_URL = config("JELLYFIN_URL", default="")
+JELLYFIN_API_KEY = config("JELLYFIN_API_KEY", default="")
+ML_JELLYFIN_USER = config("ML_JELLYFIN_USER", default="")
+
 # Steam import records ownership as Entitlements and no longer adds never-played
 # games to Planning (set to False for Yamtrack's old behaviour).
 ML_STEAM_OWNERSHIP = config("ML_STEAM_OWNERSHIP", default=True, cast=bool)
@@ -647,6 +652,12 @@ JOBS_SCHEDULE = {
         "schedule": 60 * 60 * 24,  # every 24 hours
     },
 }
+
+if JELLYFIN_URL and JELLYFIN_API_KEY:
+    JOBS_SCHEDULE["mirror_jellyfin"] = {
+        "task": "Mirror Jellyfin",
+        "schedule": 60 * 60 * 6,  # every 6 hours
+    }
 
 IS_PROD = not any(cmd in sys.argv for cmd in ("runserver", "test"))
 if IS_PROD:
