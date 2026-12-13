@@ -612,6 +612,10 @@ JELLYFIN_URL = config("JELLYFIN_URL", default="")
 JELLYFIN_API_KEY = config("JELLYFIN_API_KEY", default="")
 ML_JELLYFIN_USER = config("ML_JELLYFIN_USER", default="")
 
+# Backups: set ML_BACKUP_DIR to enable the daily "Backup" job.
+ML_BACKUP_DIR = config("ML_BACKUP_DIR", default="")
+ML_BACKUP_KEEP = config("ML_BACKUP_KEEP", default=7, cast=int)
+
 # Steam import records ownership as Entitlements and no longer adds never-played
 # games to Planning (set to False for Yamtrack's old behaviour).
 ML_STEAM_OWNERSHIP = config("ML_STEAM_OWNERSHIP", default=True, cast=bool)
@@ -647,11 +651,18 @@ JOBS_SCHEDULE = {
         "task": "Send daily digest",
         "schedule": crontab(hour=DAILY_DIGEST_HOUR, minute=0),
     },
+    "refresh_relations": {
+        "task": "Refresh relations",
+        "schedule": 60 * 60 * 24 * 7,  # weekly
+    },
     "cleanup_user_messages": {
         "task": "Cleanup user messages",
         "schedule": 60 * 60 * 24,  # every 24 hours
     },
 }
+
+if ML_BACKUP_DIR:
+    JOBS_SCHEDULE["backup"] = {"task": "Backup", "schedule": 60 * 60 * 24}
 
 if JELLYFIN_URL and JELLYFIN_API_KEY:
     JOBS_SCHEDULE["mirror_jellyfin"] = {

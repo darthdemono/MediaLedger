@@ -267,6 +267,8 @@ def start():
         "events.tasks",
         "integrations.tasks",
         "ownership.tasks",
+        "relations.tasks",
+        "ledger.tasks",
     ):
         importlib.import_module(module)
     _ensure_worker()
