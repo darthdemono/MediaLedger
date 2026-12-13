@@ -607,6 +607,10 @@ SELECT2_CSS = [
 ]
 SELECT2_THEME = "tailwindcss-4"
 
+# Steam import records ownership as Entitlements and no longer adds never-played
+# games to Planning (set to False for Yamtrack's old behaviour).
+ML_STEAM_OWNERSHIP = config("ML_STEAM_OWNERSHIP", default=True, cast=bool)
+
 # Background jobs (see config/jobs.py)
 
 # django_celery_beat reads this for its crontab time zone

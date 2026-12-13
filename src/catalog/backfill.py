@@ -59,6 +59,9 @@ def _work_for(item):
     return work
 
 
+work_for_item = _work_for
+
+
 def run():
     """Create Work, Edition and Part rows for every Item. Returns counts."""
     counts = {"work": 0, "edition": 0, "part": 0}
