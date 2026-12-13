@@ -57,7 +57,7 @@ jobs:
             -p 8000:8000 \
             yamtrack:test
 
-      # The image HEALTHCHECK covers database, cache, redis and celery
+      # The image HEALTHCHECK covers database, cache and redis
       - name: Wait for container to become healthy
         run: |
           for _ in $(seq 1 60); do
