@@ -6,7 +6,7 @@
 {% endblock sidebar_own_media %}
 
 {% block sidebar_external_media_view %}
-  {% if target_user != request.user %}
+  {% if target_user and target_user != request.user %}
     <ul class="space-y-1 mb-6 {% if request.user.is_authenticated %}border-t border-[#2c3136] pt-4{% endif %}">
       <li>
         <span class="flex font-bold items-center space-x-3 px-4 py-2 rounded-md transition-colors duration-200 text-sm text-white">{% blocktrans with username=target_user.username %}{{ username }}'s Media:{% endblocktrans %}</span>
