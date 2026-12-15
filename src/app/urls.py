@@ -1,6 +1,6 @@
 from django.urls import path, register_converter
 
-from app import converters, game_records, public, views
+from app import anime_links, converters, game_records, public, views
 
 register_converter(converters.MediaTypeChecker, "media_type")
 register_converter(converters.SourceChecker, "source")
@@ -16,6 +16,9 @@ urlpatterns = [
     path("u/<str:username>/journal", public.journal, name="public_journal"),
     path("u/<str:username>/library", public.library, name="public_library"),
     path("game-data/<int:item_id>/", game_records.panel, name="game_panel"),
+    path("anime-link/<int:item_id>/", anime_links.panel, name="anime_panel"),
+    path("anime-link/<int:item_id>/set", anime_links.link, name="anime_link"),
+    path("anime-link/<int:item_id>/clear", anime_links.unlink, name="anime_unlink"),
     path(
         "game-data/<int:item_id>/add/<str:kind>",
         game_records.add,

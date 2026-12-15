@@ -2173,3 +2173,37 @@ class GameRecord(models.Model):
     def __str__(self):
         """Return the kind and title."""
         return f"{self.kind}: {self.title or self.item}"
+
+
+class AnimeLink(models.Model):
+    """One anime entry placed under another: as a season or as a special episode."""
+
+    class Kind(models.TextChoices):
+        """How the child belongs to the parent."""
+
+        SEASON = "season", _("Season")
+        SPECIAL = "special", _("Special episode (S00)")
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    child = models.ForeignKey(
+        Item, on_delete=models.CASCADE, related_name="anime_parent_links"
+    )
+    parent = models.ForeignKey(
+        Item, on_delete=models.CASCADE, related_name="anime_child_links"
+    )
+    kind = models.CharField(max_length=8, choices=Kind, default=Kind.SEASON)
+    number = models.PositiveIntegerField(null=True, blank=True)
+
+    class Meta:
+        """One parent per entry and user, ordered by number."""
+
+        ordering = ["kind", "number", "child__title"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "child"], name="anime_link_one_parent"
+            ),
+        ]
+
+    def __str__(self):
+        """Return child, kind and parent."""
+        return f"{self.child} is {self.kind} of {self.parent}"

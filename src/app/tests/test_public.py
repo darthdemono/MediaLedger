@@ -4,7 +4,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from app import platforms
-from app.models import Game, Item, MediaTypes, Sources, Status
+from app.models import Anime, Game, Item, MediaTypes, Sources, Status
 from catalog.models import Work
 from users.models import User
 
@@ -55,6 +55,42 @@ class JournalLibraryTests(TestCase):
         self.assertEqual(
             self.client.get(reverse("public_library", args=["joy"])).status_code, 200
         )
+
+
+class AnimeLinkTests(TestCase):
+    """An anime movie can be a special of a show; a show can be a season."""
+
+    def test_link_hides_child_and_blocks_loops(self):
+        """The child leaves the list; linking back is refused."""
+        user = User.objects.create_user(username="joy", password="x")  # noqa: S106
+        rows = []
+        for n, title in enumerate(["One Piece", "Baron Omatsuri"], start=1):
+            item = Item.objects.create(
+                media_id=str(n),
+                source=Sources.MAL.value,
+                media_type=MediaTypes.ANIME.value,
+                title=title,
+                image="x",
+            )
+            Anime.objects.create(item=item, user=user, status=Status.COMPLETED.value)
+            rows.append(item)
+        show, movie = rows
+        self.client.login(username="joy", password="x")  # noqa: S106
+        done = self.client.post(
+            reverse("anime_link", args=[movie.pk]),
+            {"parent": show.pk, "kind": "special", "number": "1"},
+        )
+        self.assertContains(done, "S00E01")
+        listing = self.client.get(
+            reverse("medialist", args=["joy", "anime"]),
+        )
+        self.assertContains(listing, "One Piece")
+        self.assertNotContains(listing, "Baron Omatsuri")
+        loop = self.client.post(
+            reverse("anime_link", args=[show.pk]),
+            {"parent": movie.pk, "kind": "season"},
+        )
+        self.assertEqual(loop.status_code, 400)
 
 
 class StatusColorTests(TestCase):

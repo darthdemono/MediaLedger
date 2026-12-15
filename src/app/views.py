@@ -30,6 +30,7 @@ from app import statistics as stats
 from app.forms import EpisodeForm, get_form_class
 from app.models import (
     TV,
+    AnimeLink,
     BasicMedia,
     Episode,
     MediaTypes,
@@ -186,6 +187,14 @@ def _fall_back_to_all(
     return queryset, MediaStatusChoices.ALL, status_filter
 
 
+def _hide_linked(user, media_type, queryset):
+    """Anime seasons and specials show under their parent, not as separate rows."""
+    if media_type != MediaTypes.ANIME.value:
+        return queryset
+    linked = AnimeLink.objects.filter(user=user).values("child_id")
+    return queryset.exclude(item_id__in=linked)
+
+
 def _by_system(request, target_user, media_type, queryset):
     """Filter games by system; visitors get the owner's public default."""
     choice = request.GET.get("os")
@@ -291,6 +300,7 @@ def media_list(request, username, media_type):
         search=search_query,
     )
 
+    media_queryset = _hide_linked(target_user, media_type, media_queryset)
     media_queryset, os_filter = _by_system(
         request, target_user, media_type, media_queryset
     )
