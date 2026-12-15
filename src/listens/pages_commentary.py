@@ -130,6 +130,20 @@ def artist_merge(request, username, pk):
     return _back(request, "artist", pk)
 
 
+def _take_cover(take):
+    """Return the Release id whose cover stands for this take's subject."""
+    if take.release_id:
+        return take.release_id
+    if take.track_id:
+        return take.track.release_id
+    return (
+        Release.objects.filter(artists=take.artist_id)
+        .order_by("-cover_url", "pk")
+        .values_list("pk", flat=True)
+        .first()
+    )
+
+
 @login_required
 def commentary(request, username):
     """Everything you have said about music: takes and notes, newest first."""
@@ -146,10 +160,15 @@ def commentary(request, username):
         takes = takes.filter(rating__isnull=False)
     if subject in TAKE_FIELD:
         takes = takes.filter(**{TAKE_FIELD[subject] + "__isnull": False})
-    items = [{"when": t.updated_at, "take": t} for t in takes[:FEED]]
+    items = [
+        {"when": t.updated_at, "take": t, "cover": _take_cover(t)} for t in takes[:FEED]
+    ]
     if show in {"all", "notes"} and subject in {"", "song"}:
         notes = Note.objects.filter(user=request.user).select_related("track")
-        items += [{"when": n.created_at, "note": n} for n in notes[:FEED]]
+        items += [
+            {"when": n.created_at, "note": n, "cover": n.track.release_id}
+            for n in notes[:FEED]
+        ]
     items.sort(key=lambda i: i["when"], reverse=True)
     found = entities.search(request.user, q) if q else ([], [], [])
     return render(

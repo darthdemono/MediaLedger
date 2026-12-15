@@ -10,6 +10,9 @@ from listens import (
     pages_history as h,
 )
 from listens import (
+    pages_journal as j,
+)
+from listens import (
     pages_tools as t,
 )
 from listens import (
@@ -50,5 +53,20 @@ urlpatterns = [
     path("<str:username>/music/cover/<int:pk>", t.cover, name="ml_cover"),
     path("ml/music/", views.legacy_music),
     path("ml/now/strip", t.now_strip, name="ml_now_strip"),
+    path(
+        "<str:username>/music/journal/<str:day>",
+        j.day_delete,
+        name="ml_journal_day_delete",
+    ),
+    path(
+        "<str:username>/music/note/<int:pk>/remove",
+        j.note_remove,
+        name="ml_note_remove",
+    ),
+    path(
+        "<str:username>/music/take/<int:pk>/remove",
+        j.take_remove,
+        name="ml_take_remove",
+    ),
     path("ml/now/art/<str:kind>/<str:ident>", t.now_art, name="ml_now_art"),
 ]

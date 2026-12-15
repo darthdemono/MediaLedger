@@ -28,7 +28,8 @@
     </section>
   {% endif %}
   {% for item in items %}
-    <div class="mm-row" style="align-items: flex-start">
+    <div class="mm-row" id="feed-{% if item.take %}take-{{ item.take.pk }}{% else %}note-{{ item.note.pk }}{% endif %}" style="align-items: flex-start">
+      {% include "listens/_cover.html" with cover_id=item.cover label=item.take.artist.name|default:item.take.release.title|default:item.take.track.title|default:item.note.track.title size="small" %}
       {% if item.take %}
         {% with t=item.take %}
           <div class="mm-main">
@@ -44,6 +45,9 @@
             </div>
             {% if t.text %}<p class="text-sm mt-1" style="white-space: pre-wrap">{{ t.text }}</p>{% endif %}
           </div>
+          <button type="button" class="ml-icon-btn" title="Delete this take" aria-label="Delete this take"
+                  hx-delete="{% url 'ml_take_remove' user.username t.pk %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+                  hx-confirm="Delete this take?" hx-target="#feed-take-{{ t.pk }}" hx-swap="outerHTML">{% include "app/icons/trashcan.svg" with classes="w-4 h-4" %}</button>
         {% endwith %}
       {% else %}
         {% with n=item.note %}
@@ -53,6 +57,9 @@
             {% if n.text %}<p class="text-sm mt-1">{{ n.text }}</p>{% endif %}
             <div class="mm-facts"><span>{{ n.created_at|date:"Y-m-d H:i" }}</span></div>
           </div>
+          <button type="button" class="ml-icon-btn" title="Delete this comment" aria-label="Delete this comment"
+                  hx-delete="{% url 'ml_note_remove' user.username n.pk %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+                  hx-confirm="Delete this comment?" hx-target="#feed-note-{{ n.pk }}" hx-swap="outerHTML">{% include "app/icons/trashcan.svg" with classes="w-4 h-4" %}</button>
         {% endwith %}
       {% endif %}
     </div>
