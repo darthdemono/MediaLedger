@@ -1,0 +1,23 @@
+{% load i18n %}
+{# Status tabs with counts, and the system filter for games. Plain links, no reload tricks. #}
+<div class="mb-4 flex flex-wrap items-center gap-2 text-sm">
+  {% for value, label, count, active in status_tabs %}
+    <a href="?status={{ value }}{% if os_filter %}&os={{ os_filter }}{% endif %}&layout={{ current_layout }}"
+       class="px-3 py-1 rounded-full {% if active %}bg-indigo-600 text-white{% else %}bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]{% endif %}">{{ label }} <span class="opacity-60">{{ count }}</span></a>
+  {% endfor %}
+</div>
+{% if os_choices %}
+  <div class="mb-4 flex flex-wrap items-center gap-2 text-sm">
+    <span class="text-gray-400">{% trans "System" %}</span>
+    <a href="?os=&status={{ current_status }}&layout={{ current_layout }}" class="px-3 py-1 rounded-full {% if not os_filter %}bg-indigo-600 text-white{% else %}bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]{% endif %}">{% trans "All" %}</a>
+    {% for key, label in os_choices %}
+      <a href="?os={{ key }}&status={{ current_status }}&layout={{ current_layout }}" class="px-3 py-1 rounded-full {% if os_filter == key %}bg-indigo-600 text-white{% else %}bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]{% endif %}">{{ label }}</a>
+    {% endfor %}
+    {% if request.user == target_user %}
+      <form method="post" action="{% url 'set_public_os' %}" class="ml-auto flex items-center gap-2 text-xs text-gray-400">
+        {% csrf_token %}<input type="hidden" name="os" value="{{ os_filter }}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit" class="px-3 py-1 rounded-full bg-[#2a2f35] hover:bg-[#30363d] text-gray-200">{% trans "Make this the public default" %}{% if request.user.public_os_filter %} ({{ request.user.public_os_filter }}){% endif %}</button>
+      </form>
+    {% endif %}
+  </div>
+{% endif %}

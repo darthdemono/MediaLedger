@@ -119,6 +119,7 @@
       </div>
     </div>
 
+    {% include "app/components/status_tabs.html" %}
     {% if not media_list %}
       <div id="empty_list"
            class="flex flex-col items-center justify-center py-16 bg-[#2a2f35] rounded-lg">
@@ -164,6 +165,8 @@
       <li>
         <span class="flex font-bold items-center space-x-3 px-4 py-2 rounded-md transition-colors duration-200 text-sm text-white">{% blocktrans with username=target_user.username %}{{ username }}'s Media:{% endblocktrans %}</span>
       </li>
+      <li><a href="{% url 'public_home' target_user.username %}" class="flex items-center space-x-3 px-4 py-2 rounded-md text-sm text-gray-400 hover:text-white hover:bg-[#23272b]"><span>{% trans "Home" %}</span></a></li>
+      <li><a href="{% url 'public_music' target_user.username %}" class="flex items-center space-x-3 px-4 py-2 rounded-md text-sm text-gray-400 hover:text-white hover:bg-[#23272b]"><span>{% trans "Music" %}</span></a></li>
       {% get_sidebar_media_types target_user as sidebar_media_types %}
       {% for item in sidebar_media_types %}
         <li>

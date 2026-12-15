@@ -22,11 +22,22 @@ def _item(media_type, media_id):
 class StatusesPerType(TestCase):
     """Each media type offers only the statuses that belong to it."""
 
-    def test_game_offers_the_five_basic_game_statuses(self):
-        """Owning and intending are library and plan, not game statuses."""
+    def test_game_offers_play_plan_and_owned_statuses(self):
+        """A game can be played, planned or only owned."""
         values = [v for v, _label in config.statuses_for(MediaTypes.GAME.value)]
         self.assertEqual(
-            values, ["In progress", "Paused", "Dropped", "Completed", "Endless"]
+            values,
+            [
+                "In progress",
+                "Paused",
+                "Dropped",
+                "Completed",
+                "Endless",
+                "Planning",
+                "Backlog",
+                "Wishlist",
+                "Owned",
+            ],
         )
 
     def test_game_calls_in_progress_playing(self):

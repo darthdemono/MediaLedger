@@ -585,14 +585,18 @@ def get_journal_accent(accent):
     return JOURNAL_ACCENT_EXTRA.get(accent, JOURNAL_ACCENT_EXTRA["default"])
 
 
-# Statuses a game can have on the list. Owning without playing is library, and
-# intending to play is a plan; neither is a status of the game list.
+# Statuses a game can have: playing states, plans (planning, backlog, wishlist) and
+# owning without playing. The Steam import lists unplayed games as Owned.
 GAME_STATUSES = (
     Status.IN_PROGRESS.value,
     Status.PAUSED.value,
     Status.DROPPED.value,
     Status.COMPLETED.value,
     Status.ENDLESS.value,
+    Status.PLANNING.value,
+    Status.BACKLOG.value,
+    Status.WISHLIST.value,
+    Status.OWNED.value,
 )
 BASIC_STATUSES = (
     Status.IN_PROGRESS.value,
