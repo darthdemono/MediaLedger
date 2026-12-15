@@ -119,9 +119,8 @@ form.htmx-request button, button.htmx-request { opacity: 0.5; pointer-events: no
 [data-status="Completed"] { --st: #22c55e; } [data-status="In progress"] { --st: #6366f1; } [data-status="Planning"] { --st: #94a3b8; }
 [data-status="Paused"] { --st: #f59e0b; } [data-status="Dropped"] { --st: #ef4444; } [data-status="Endless"] { --st: #38bdf8; }
 [data-status="Backlog"], [data-status="Wishlist"], [data-status="Owned"], [data-status="Available"] { --st: #a78bfa; }
-.ml-card { position: relative; display: flex; gap: 1rem; padding: 0.75rem; background: #2a2f35; border-radius: 0.75rem; box-shadow: inset 3px 0 0 var(--st), 0 0 0 1px rgba(255,255,255,0.1); transition: all 0.2s; min-width: 0; }
-.ml-card:hover { background: #30363d; box-shadow: inset 3px 0 0 var(--st), 0 0 0 1px rgba(99,102,241,0.55); }
-.ml-card-poster { box-shadow: 0 0 0 2px var(--st); border-radius: 0.5rem; }
+.ml-card { position: relative; display: flex; gap: 1rem; padding: 0.75rem; background: #2a2f35; border-radius: 0.75rem; box-shadow: 0 0 0 1px rgba(255,255,255,0.05); transition: all 0.2s; min-width: 0; }
+.ml-card:hover { background: #30363d; box-shadow: 0 0 0 1px rgba(99,102,241,0.4); }
 .ml-card-poster { flex: none; align-self: flex-start; width: 6rem; }
 .ml-card-poster img { width: 100%; aspect-ratio: 2 / 3; border-radius: 0.5rem; background: #3e454d; box-shadow: 0 2px 6px rgba(0,0,0,0.4); }
 .ml-card-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.25rem; padding: 0.125rem 0; }
