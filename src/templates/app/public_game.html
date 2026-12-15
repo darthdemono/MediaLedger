@@ -1,11 +1,9 @@
-{% extends "base.html" %}
+{% extends "app/visitor_base.html" %}
 {% load i18n app_tags %}
 {% block title %}{{ entry.item.title }} - {{ target_user.username }}{% endblock title %}
-{% block sidebar_own_media %}{% if request.user.is_authenticated %}{{ block.super }}{% endif %}{% endblock sidebar_own_media %}
-{% block search_bar %}{% if request.user.is_authenticated %}{{ block.super }}{% endif %}{% endblock search_bar %}
 {% block content %}
   <script type="application/ld+json">{{ ld|safe }}</script>
-  <p class="mb-4 text-sm"><a class="text-indigo-300 hover:underline" href="{% url 'public_games' target_user.username %}">&larr; {{ target_user.username }} {% trans "Games" %}</a></p>
+  <p class="mb-4 text-sm"><a class="text-indigo-300 hover:underline" href="{% url 'medialist' target_user.username 'game' %}">&larr; {{ target_user.username }} {% trans "Games" %}</a></p>
   <div class="flex flex-col md:flex-row gap-6">
     <img src="{{ entry.item.image }}" alt="{{ entry.item.title }}" class="w-48 rounded-lg shadow-lg bg-[#2a2f35] object-cover self-start">
     <div class="flex-1 min-w-0">

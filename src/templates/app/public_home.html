@@ -1,12 +1,10 @@
-{% extends "base.html" %}
+{% extends "app/visitor_base.html" %}
 {% load app_tags i18n %}
 {% block title %}{{ target_user.username }} - MediaLedger{% endblock title %}
 {% block extra_head %}
   <meta name="description" content="{{ target_user.username }} on MediaLedger: what they watch, play, read and listen to.">
   <script type="application/ld+json">{{ ld|safe }}</script>
 {% endblock extra_head %}
-{% block sidebar_own_media %}{% if request.user.is_authenticated %}{{ block.super }}{% endif %}{% endblock sidebar_own_media %}
-{% block search_bar %}{% if request.user.is_authenticated %}{{ block.super }}{% endif %}{% endblock search_bar %}
 {% block content %}
   <header class="mb-6">
     <h1 class="text-3xl font-bold">{{ target_user.username }}</h1>
@@ -14,7 +12,7 @@
       <a href="{% url 'public_home' target_user.username %}" class="px-3 py-1 rounded-full bg-indigo-600 text-white">{% trans "Home" %}</a>
       <a href="{% url 'public_journal' target_user.username %}" class="px-3 py-1 rounded-full bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]">{% trans "Journal" %}</a>
       <a href="{% url 'public_library' target_user.username %}" class="px-3 py-1 rounded-full bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]">{% trans "Library" %}</a>
-      <a href="{% url 'public_games' target_user.username %}" class="px-3 py-1 rounded-full bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]">{% trans "Games" %}</a>
+      <a href="{% url 'medialist' target_user.username 'game' %}" class="px-3 py-1 rounded-full bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]">{% trans "Games" %}</a>
       <a href="{% url 'public_music' target_user.username %}" class="px-3 py-1 rounded-full bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]">{% trans "Music" %}</a>
       {% for t in media_types %}
         <a href="{% url 'medialist' target_user.username t %}" class="px-3 py-1 rounded-full bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]">{{ t|media_type_readable_plural }}</a>

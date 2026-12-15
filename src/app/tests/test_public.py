@@ -82,7 +82,7 @@ class PublicGamesTests(TestCase):
             title="Account",
             fields=[["Username", "DarthDemono"]],
         )
-        listing = self.client.get(reverse("public_games", args=["joy"]))
+        listing = self.client.get(reverse("medialist", args=["joy", "game"]))
         self.assertContains(listing, "DarthDemono")
         detail = self.client.get(reverse("public_game", args=["joy", item.pk]))
         self.assertContains(detail, "DarthDemono")
@@ -96,7 +96,7 @@ class PublicGamesTests(TestCase):
             404,
         )
         self.assertNotContains(
-            self.client.get(reverse("public_games", args=["joy"])), "Warframe"
+            self.client.get(reverse("medialist", args=["joy", "game"])), "Warframe"
         )
 
 

@@ -17,6 +17,18 @@ ACCOUNT_DEFAULT = ["Platform", "Account name", "Level", "Hours", "Notes"]
 MAX_UPLOAD = 5_000_000
 
 
+def account_facts(user, item_ids):
+    """Return {item_id: [[name, value], ...]} from each game's account records."""
+    found = {}
+    rows = GameRecord.objects.filter(
+        user=user, item_id__in=item_ids, kind=KINDS.ACCOUNT
+    ).order_by("-updated_at")
+    for rec in rows:
+        shown = [[n, v] for n, v in rec.fields if str(v).strip()]
+        found.setdefault(rec.item_id, []).extend(shown)
+    return {k: v[:4] for k, v in found.items()}
+
+
 def _item(item_id):
     return get_object_or_404(Item, pk=item_id, media_type=MediaTypes.GAME.value)
 

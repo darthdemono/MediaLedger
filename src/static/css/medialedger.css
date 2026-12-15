@@ -131,7 +131,7 @@ form.htmx-request button, button.htmx-request { opacity: 0.5; pointer-events: no
 .ml-facts { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; font-size: 0.75rem; color: #cbd5e1; }
 .ml-fact { display: inline-flex; align-items: center; gap: 0.3rem; }
 .ml-snip { position: relative; margin-top: 0.25rem; padding-right: 1.75rem; }
-.ml-snip-text { font-size: 0.8rem; color: #d1d5db; max-height: 7.5rem; overflow: hidden; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
+.ml-snip-text { font-size: 0.8rem; color: #d1d5db; max-height: 7.5rem; overflow: hidden; }
 .ml-md p { margin: 0 0 0.35rem; line-height: 1.35; } .ml-md p:last-child { margin-bottom: 0; }
 .ml-md ul { margin: 0 0 0.35rem 1rem; list-style: disc; } .ml-md strong { color: #fff; } .ml-md em { color: #e5e7eb; }
 .ml-md code { background: rgba(255,255,255,0.08); padding: 0 0.25rem; border-radius: 0.25rem; }

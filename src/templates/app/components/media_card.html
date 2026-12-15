@@ -3,7 +3,7 @@
 {% with user=target_user|default:user %}
 <article class="group relative flex gap-4 bg-[#2a2f35] rounded-xl p-3 ring-1 ring-white/5 hover:ring-indigo-500/40 hover:bg-[#30363d] transition-all duration-200"
          x-data="{ trackOpen: false, listsOpen: false, historyOpen: false }">
-  <a href="{{ item|media_url }}" class="relative shrink-0">
+  <a href="{% if visitor and media_type == 'game' %}{% url 'public_game' target_user.username item.id %}{% else %}{{ item|media_url }}{% endif %}" class="relative shrink-0">
     <img alt="{{ title }}"
          class="lazyload w-30 aspect-2/3 rounded-lg object-cover bg-[#3e454d] shadow-md group-hover:opacity-90 transition-opacity"
          data-src="{{ item.image }}"
@@ -12,15 +12,16 @@
   </a>
   <div class="min-w-0 flex-1 flex flex-col py-0.5">
     <div class="flex items-start justify-between gap-3">
-      <a href="{{ item|media_url }}"
+      <a href="{% if visitor and media_type == 'game' %}{% url 'public_game' target_user.username item.id %}{% else %}{{ item|media_url }}{% endif %}"
          class="font-semibold text-white group-hover:text-indigo-400 transition-colors duration-200 line-clamp-2">{{ title }}</a>
-      {% if request.user == user %}{% include "app/components/media_card_actions.html" %}{% endif %}
+      {% if request.user == user and not preview %}{% include "app/components/media_card_actions.html" %}{% endif %}
     </div>
     <span class="mt-1 inline-flex items-center gap-2 text-xs font-medium {{ media.status|status_color }}">
       <span class="inline-flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-current"></span>{{ media.status }}</span>
       {% if item.release_year %}<span class="text-gray-400">{{ item.release_year }}</span>{% endif %}
     </span>
     {% include "app/components/media_facts.html" %}
+    {% if media.facts %}<dl class="ml-rec-fields mt-1">{% for name, value in media.facts %}<div><dt>{{ name }}</dt><dd>{% field_display name value %}</dd></div>{% endfor %}</dl>{% endif %}
     {% include "app/components/media_snippet.html" %}
     {% if media.end_date or media.start_date %}
       <time class="mt-auto self-end pt-2 text-xs text-gray-500">{% if media.end_date is not None %}{{ media.end_date|date_format:user }}{% else %}{{ media.start_date|date_format:user }}{% endif %}</time>

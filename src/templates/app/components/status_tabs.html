@@ -1,17 +1,23 @@
 {% load i18n app_tags %}
 {# Status tabs with counts, and the system filter for games. Plain links, no reload tricks. #}
+{% if media_type == "game" and request.user == target_user %}
+  <p class="mb-3 text-sm">
+    {% if preview %}<span class="text-amber-300">{% trans "This is what visitors see: hidden games are left out and the public system filter applies." %}</span> <a class="ml-add ml-2" href="?preview=">{% trans "Back to my view" %}</a>
+    {% else %}<a class="ml-add" href="?preview=1">{% trans "See what visitors see" %}</a>{% endif %}
+  </p>
+{% endif %}
 <div class="mb-4 flex flex-wrap items-center gap-2 text-sm">
   {% for value, label, count, active in status_tabs %}
-    <a href="?status={{ value }}{% if os_filter %}&os={{ os_filter }}{% endif %}&layout={{ current_layout }}"
+    <a href="?status={{ value }}{% if os_filter %}&os={{ os_filter }}{% endif %}&layout={{ current_layout }}{% if preview %}&preview=1{% endif %}"
        class="px-3 py-1 rounded-full {% if active %}bg-indigo-600 text-white{% else %}bg-[#2a2f35] {% if value != 'all' %}{{ value|status_color }}{% else %}text-gray-300{% endif %} hover:bg-[#30363d]{% endif %}">{{ label }} <span class="opacity-60">{{ count }}</span></a>
   {% endfor %}
 </div>
 {% if os_choices %}
   <div class="mb-4 flex flex-wrap items-center gap-2 text-sm">
     <span class="text-gray-400">{% trans "System" %}</span>
-    <a href="?os=&status={{ current_status }}&layout={{ current_layout }}" class="px-3 py-1 rounded-full {% if not os_filter %}bg-indigo-600 text-white{% else %}bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]{% endif %}">{% trans "All" %}</a>
+    <a href="?os=&status={{ current_status }}&layout={{ current_layout }}{% if preview %}&preview=1{% endif %}" class="px-3 py-1 rounded-full {% if not os_filter %}bg-indigo-600 text-white{% else %}bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]{% endif %}">{% trans "All" %}</a>
     {% for key, label in os_choices %}
-      <a href="?os={{ key }}&status={{ current_status }}&layout={{ current_layout }}" class="px-3 py-1 rounded-full {% if os_filter == key %}bg-indigo-600 text-white{% else %}bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]{% endif %}">{{ label }}</a>
+      <a href="?os={{ key }}&status={{ current_status }}&layout={{ current_layout }}{% if preview %}&preview=1{% endif %}" class="px-3 py-1 rounded-full {% if os_filter == key %}bg-indigo-600 text-white{% else %}bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]{% endif %}">{{ label }}</a>
     {% endfor %}
     {% if request.user == target_user %}
       <form method="post" action="{% url 'set_public_os' %}" class="ml-auto flex items-center gap-2 text-xs text-gray-400">

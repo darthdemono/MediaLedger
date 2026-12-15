@@ -18,6 +18,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from app import (
     config,
     details,
+    game_records,
     helpers,
     history_processor,
     overview,
@@ -187,6 +188,23 @@ def _fall_back_to_all(
     return queryset, MediaStatusChoices.ALL, status_filter
 
 
+def _for_visitors(request, target_user, media_type, queryset):
+    """Return (is_visitor_view, queryset): hidden games leave a visitor's list."""
+    visitor = request.user != target_user or request.GET.get("preview") == "1"
+    if visitor and media_type == MediaTypes.GAME.value:
+        queryset = queryset.filter(hidden=False)
+    return visitor, _hide_linked(target_user, media_type, queryset)
+
+
+def _attach_facts(user, media_type, page):
+    """Put each game's account details on its list entry."""
+    if media_type != MediaTypes.GAME.value:
+        return
+    facts = game_records.account_facts(user, [m.item_id for m in page.object_list])
+    for m in page.object_list:
+        m.facts = facts.get(m.item_id, [])
+
+
 def _hide_linked(user, media_type, queryset):
     """Anime seasons and specials show under their parent, not as separate rows."""
     if media_type != MediaTypes.ANIME.value:
@@ -198,7 +216,9 @@ def _hide_linked(user, media_type, queryset):
 def _by_system(request, target_user, media_type, queryset):
     """Filter games by system; visitors get the owner's public default."""
     choice = request.GET.get("os")
-    if choice is None and request.user != target_user:
+    if choice is None and (
+        request.user != target_user or request.GET.get("preview") == "1"
+    ):
         choice = target_user.public_os_filter
     if media_type == MediaTypes.GAME.value and choice in platforms.OS_LABEL:
         return queryset.filter(item__oses__contains=f",{choice},"), choice
@@ -300,7 +320,9 @@ def media_list(request, username, media_type):
         search=search_query,
     )
 
-    media_queryset = _hide_linked(target_user, media_type, media_queryset)
+    visitor, media_queryset = _for_visitors(
+        request, target_user, media_type, media_queryset
+    )
     media_queryset, os_filter = _by_system(
         request, target_user, media_type, media_queryset
     )
@@ -325,7 +347,11 @@ def media_list(request, username, media_type):
         media_type,
     )
 
+    _attach_facts(target_user, media_type, media_page)
+
     context = {
+        "visitor": visitor,
+        "preview": request.GET.get("preview") == "1",
         "media_type": media_type,
         "media_type_plural": app_tags.media_type_readable_plural(media_type).lower(),
         "media_list": media_page,
