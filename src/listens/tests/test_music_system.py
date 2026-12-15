@@ -185,7 +185,7 @@ class PageTests(TestCase):
         self.client.post(
             url,
             {
-                "rating": "4.5",
+                "rating": "9",
                 "text": "Great bass",
                 "loved": "on",
                 "tags": "Gym, gym, night",

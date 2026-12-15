@@ -16,8 +16,8 @@
     </nav>
   </header>
   <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 mb-6">
-    {% for value, label in tiles %}
-      <div class="bg-[#2a2f35] rounded-xl p-4 ring-1 ring-white/5"><div class="text-2xl font-bold">{{ value }}</div><div class="text-xs text-gray-400">{{ label }}</div></div>
+    {% for value, label, hint in tiles %}
+      <div class="bg-[#2a2f35] rounded-xl p-4 ring-1 ring-white/5" title="{{ hint }}"><div class="text-2xl font-bold">{{ value }}</div><div class="text-sm text-gray-200">{{ label }}</div><div class="text-[11px] leading-tight text-gray-500 mt-1">{{ hint }}</div></div>
     {% endfor %}
   </div>
   <div class="grid lg:grid-cols-2 gap-4 mb-6">

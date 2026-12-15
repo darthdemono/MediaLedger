@@ -1,9 +1,7 @@
 <nav class="mm-nav">
   <a href="{% url 'ml_music' user.username %}" class="{% if section == 'history' %}on{% endif %}">History</a>
   <a href="{% url 'ml_commentary' user.username %}" class="{% if section == 'commentary' %}on{% endif %}">Commentary</a>
-  <a href="{% url 'ml_now' user.username %}" class="{% if section == 'now' %}on{% endif %}">Now playing</a>
-  <a href="{% url 'ml_connections' user.username %}" class="{% if section == 'connections' %}on{% endif %}">Connections</a>
-  <a href="{% url 'ml_import_music' user.username %}" class="{% if section == 'import' %}on{% endif %}">Import</a>
+  {% if section == 'now' or section == 'connections' or section == 'import' %}<a href="{% url 'home' %}" class="on">Back to Home</a>{% endif %}
 </nav>
 {% if section == "history" %}
   <nav class="mm-nav mm-sub">

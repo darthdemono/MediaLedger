@@ -15,6 +15,9 @@
           hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}"}'
           hx-target="#{% component_id 'lists' item %}" hx-trigger="click once"
           @click="listsOpen = true">{% include "app/icons/list-add.svg" with classes="w-4 h-4" %}</button>
+  {% if item.media_type == MediaTypes.GAME.value and item.work %}
+    <a class="ml-act ml-act-lib" title="{% trans 'Open in your library' %}" href="{% url 'ml_work' item.work.id %}">{% include "app/icons/book-open.svg" with classes="w-4 h-4" %}</a>
+  {% endif %}
   <button type="button" class="ml-act ml-act-history" title="{% trans 'View your activity history' %}"
           hx-get="{% media_view_url 'history_modal' item %}"
           hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}"}'

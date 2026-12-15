@@ -4,6 +4,8 @@ from django.test import TestCase
 from django.urls import reverse
 
 from app import platforms
+from app.models import Game, Item, MediaTypes, Sources, Status
+from catalog.models import Work
 from users.models import User
 
 
@@ -53,6 +55,27 @@ class JournalLibraryTests(TestCase):
         self.assertEqual(
             self.client.get(reverse("public_library", args=["joy"])).status_code, 200
         )
+
+
+class LibraryLinkTests(TestCase):
+    """A tracked game with no store entry still shows in the library."""
+
+    def test_played_game_without_store_is_listed(self):
+        """Sekiro-like: tracked, no entitlement, still a library tile."""
+        user = User.objects.create_user(username="joy", password="x")  # noqa: S106
+        item = Item.objects.create(
+            media_id="9",
+            source=Sources.MANUAL.value,
+            media_type=MediaTypes.GAME.value,
+            title="Sekiro",
+            image="x",
+        )
+        Game.objects.create(item=item, user=user, status=Status.COMPLETED.value)
+        Work.objects.create(kind="game", title="Sekiro", item=item)
+        self.client.login(username="joy", password="x")  # noqa: S106
+        page = self.client.get(reverse("ml_library"))
+        self.assertContains(page, "Sekiro")
+        self.assertContains(page, "played")
 
 
 class PlatformTests(TestCase):

@@ -19,7 +19,6 @@ MODELS = {"artist": Artist, "album": Release, "song": Track}
 URLS = {"artist": "ml_artist_page", "album": "ml_album_page", "song": "ml_track_page"}
 MAX_TAGS = 12
 FEED = 150
-HALF_STARS = {str(n / 2) for n in range(1, 11)}
 
 
 def _back(request, kind, pk):
@@ -40,14 +39,13 @@ def _tags(text):
     return out[:MAX_TAGS]
 
 
-def _stars_to_score(value):
-    """Return a 0 to 10 score from a stars string (0.5 to 5), or None."""
-    if value not in HALF_STARS and value not in {"1", "2", "3", "4", "5"}:
-        return None
+def _score(value):
+    """Return a 0.0 to 10.0 score from the form value, or None."""
     try:
-        return Decimal(value) * 2
+        score = Decimal(value).quantize(Decimal("0.1"))
     except InvalidOperation:
         return None
+    return score if 0 <= score <= 10 else None  # noqa: PLR2004
 
 
 @login_required
@@ -65,12 +63,17 @@ def take_save(request, username, kind, pk):
         messages.success(request, "Take removed.")
         return _back(request, kind, pk)
     values = {
-        "rating": _stars_to_score(post.get("rating", "").strip()),
+        "rating": _score(post.get("rating", "").strip()),
         "text": post.get("text", "").strip()[:20000],
         "loved": bool(post.get("loved")),
         "tags": _tags(post.get("tags", "")),
     }
-    if not (values["rating"] or values["text"] or values["loved"] or values["tags"]):
+    if not (
+        values["rating"] is not None
+        or values["text"]
+        or values["loved"]
+        or values["tags"]
+    ):
         Take.objects.filter(**where).delete()
         messages.info(request, "Nothing to save, so no take.")
     else:
@@ -144,6 +147,19 @@ def _take_cover(take):
     )
 
 
+def _plays(user, take):
+    """Count live listens of the take's artist, album or song."""
+    where = {
+        "artist_id": {"song__artists": take.artist_id},
+        "release_id": {"song__release": take.release_id},
+        "track_id": {"song": take.track_id},
+    }
+    for field, lookup in where.items():
+        if getattr(take, field):
+            return Listen.objects.filter(user=user, deleted_at=None, **lookup).count()
+    return 0
+
+
 @login_required
 def commentary(request, username):
     """Everything you have said about music: takes and notes, newest first."""
@@ -166,6 +182,7 @@ def commentary(request, username):
             "take": t,
             "cover": _take_cover(t),
             "label": (t.artist or t.release or t.track).__str__(),
+            "plays": _plays(request.user, t),
         }
         for t in takes[:FEED]
     ]
@@ -177,6 +194,9 @@ def commentary(request, username):
                 "note": n,
                 "cover": n.track.release_id,
                 "label": n.track.title,
+                "plays": Listen.objects.filter(
+                    user=request.user, deleted_at=None, song=n.track
+                ).count(),
             }
             for n in notes[:FEED]
         ]

@@ -27,9 +27,10 @@
       {% if not found.0 and not found.1 and not found.2 %}<p class="text-sm text-gray-500">Nothing in your history matches.</p>{% endif %}
     </section>
   {% endif %}
+  <div class="ml-take-grid">
   {% for item in items %}
-    <div class="mm-row" id="feed-{% if item.take %}take-{{ item.take.pk }}{% else %}note-{{ item.note.pk }}{% endif %}" style="align-items: flex-start">
-      {% include "listens/_cover.html" with cover_id=item.cover label=item.label size="small" %}
+    <div class="mm-row ml-take-card" id="feed-{% if item.take %}take-{{ item.take.pk }}{% else %}note-{{ item.note.pk }}{% endif %}" style="align-items: flex-start">
+      {% include "listens/_cover.html" with cover_id=item.cover label=item.label size="take" %}
       {% if item.take %}
         {% with t=item.take %}
           <div class="mm-main">
@@ -39,6 +40,7 @@
             {% else %}<a class="mm-title" style="display:inline" href="{% url 'ml_track_page' user.username t.track_id %}">{{ t.track.title }}</a> <span class="text-gray-400 text-sm">{% artist_links t.track.artist_text %}</span>{% endif %}
             <div class="mm-facts">
               {% if t.rating is not None %}<span class="mm-stars">{{ t.rating|rating_display:user }}</span>{% endif %}
+              <span title="Times you listened to it">{{ item.plays }} listen{{ item.plays|pluralize }}</span>
               {% if t.loved %}<span>loved</span>{% endif %}
               {% for tag in t.tags %}<span>#{{ tag }}</span>{% endfor %}
               <span>{{ t.updated_at|date:"Y-m-d" }}</span>
@@ -55,7 +57,7 @@
             <span class="mm-chip mm-react">{% if n.reaction %}{{ n.reaction }}{% else %}note{% endif %}</span>
             <a class="mm-title" style="display:inline" href="{% url 'ml_track_page' user.username n.track_id %}">{{ n.track.title }}</a> <span class="text-gray-400 text-sm">{% artist_links n.track.artist_text %}</span>
             {% if n.text %}<p class="text-sm mt-1">{{ n.text }}</p>{% endif %}
-            <div class="mm-facts"><span>{{ n.created_at|date:"Y-m-d H:i" }}</span></div>
+            <div class="mm-facts"><span>{{ item.plays }} listen{{ item.plays|pluralize }}</span><span>{{ n.created_at|date:"Y-m-d H:i" }}</span></div>
           </div>
           <button type="button" class="ml-icon-btn" title="Delete this comment" aria-label="Delete this comment"
                   hx-delete="{% url 'ml_note_remove' user.username n.pk %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
@@ -66,4 +68,5 @@
   {% empty %}
     <p class="text-sm text-gray-400">Nothing yet. Open any artist, album or song from History and write a take, or react to a recent listen.</p>
   {% endfor %}
+  </div>
 {% endblock content %}

@@ -117,6 +117,32 @@ def rate(request, work_id):
     return redirect("ml_work", work_id=work.id)
 
 
+class _Played:
+    """A tracked game with no store entry, shown so nothing you play is missing."""
+
+    pk = None
+    hidden = False
+    store = "played"
+
+    def __init__(self, work):
+        """Wrap the work of a tracked game."""
+        self.work = work
+
+
+def _played_without_store(user, query):
+    """Works of tracked games that have no entitlement, as library tiles."""
+    owned = Entitlement.objects.filter(user=user).values("work")
+    works = (
+        Work.objects.filter(item__game__user=user)
+        .exclude(pk__in=owned)
+        .select_related("item")
+        .distinct()
+    )
+    if query:
+        works = works.filter(title__icontains=query)
+    return [_Played(w) for w in works.order_by("title")]
+
+
 @login_required
 def library(request):
     """List entitlements, filtered by store, never played or subscription only."""
@@ -165,13 +191,21 @@ def library(request):
         .values_list("store", flat=True)
         .distinct()
     )
+    tiles = list(rows.order_by("work__title"))
+    played = _played_without_store(request.user, query)
+    chips = sorted(counts.items())
+    if played and not mode and kind in {"", "game"}:
+        if not store or store == "played":
+            tiles = sorted([*tiles, *played], key=lambda t: t.work.title.lower())
+        chips.append(("played", len(played)))
+        counts["played"] = len(played)
     return render(
         request,
         "ledger/library.html",
         {
-            "rows": rows.order_by("work__title"),
+            "rows": tiles,
             "stores": sorted(stores),
-            "chips": sorted(counts.items()),
+            "chips": chips,
             "total": sum(counts.values()),
             "n_addons": n_addons,
             "kind": kind,
