@@ -513,6 +513,20 @@ class LinkAndCoverTests(TestCase):
             self.assertEqual(
                 covers.navidrome_id(self.release, get=lambda *_a, **_k: reply), "9"
             )
+        self.release.nav_id = ""
+        various = mock.Mock()
+        various.json.return_value = {
+            "subsonic-response": {
+                "searchResult3": {
+                    "album": [{"id": "7", "name": "Bebop", "artist": "Various Artists"}]
+                }
+            }
+        }
+        with self.settings(NAVIDROME_URL="http://nd", NAVIDROME_API_KEY="k"):
+            # a compilation's album artist differs from the track's artist
+            self.assertEqual(
+                covers.navidrome_id(self.release, get=lambda *_a, **_k: various), "7"
+            )
         good = mock.Mock()
         good.json.return_value = {"release-groups": [{"id": "mb1", "score": 100}]}
         weak = mock.Mock()
