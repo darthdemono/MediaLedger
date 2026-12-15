@@ -425,6 +425,17 @@ def import_hltb(request):
 
 
 @require_POST
+def import_jellyfin(request):
+    """Queue the import of your Jellyfin watch history."""
+    tasks.import_jellyfin.delay(user_id=request.user.id, mode="new")
+    messages.info(
+        request,
+        _("The task to import your watch history from Jellyfin has been queued."),
+    )
+    return redirect("import_data")
+
+
+@require_POST
 def import_steam(request):
     """View for importing game data from Steam."""
     steam_id = request.POST.get("user")

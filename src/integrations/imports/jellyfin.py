@@ -1,0 +1,160 @@
+"""Import the watch history of a Jellyfin account (movies and episodes)."""
+
+import logging
+
+import requests
+from django.conf import settings
+from django.utils.dateparse import parse_datetime
+from django.utils.translation import gettext as _
+
+from app.models import Episode, MediaTypes, Movie, Sources, Status
+from integrations.imports.helpers import MediaImportError
+from integrations.webhooks.jellyfin import JellyfinWebhookProcessor
+
+logger = logging.getLogger(__name__)
+
+PAGE = 500
+TIMEOUT = 30
+
+
+def jellyfin_name(user):
+    """Return the Jellyfin account name tied to this user in ML_JELLYFIN_USERS."""
+    for pair in settings.ML_JELLYFIN_USERS.split(","):
+        server, _sep, mine = pair.partition(":")
+        if server.strip() and mine.strip().lower() == user.username.lower():
+            return server.strip()
+    return ""
+
+
+def _get(path, **params):
+    url = settings.JELLYFIN_URL.rstrip("/") + path
+    headers = {"X-Emby-Token": settings.JELLYFIN_NOW_KEY}
+    try:
+        response = requests.get(url, params=params, headers=headers, timeout=TIMEOUT)
+        response.raise_for_status()
+    except requests.RequestException as error:
+        msg = _("Could not reach Jellyfin")
+        raise MediaImportError(msg) from error
+    return response.json()
+
+
+def _played(jf_user):
+    """Yield every played movie and episode of one Jellyfin account."""
+    start = 0
+    while True:
+        data = _get(
+            f"/Users/{jf_user}/Items",
+            Recursive="true",
+            Filters="IsPlayed",
+            IncludeItemTypes="Movie,Episode",
+            Fields="ProviderIds",
+            EnableUserData="true",
+            StartIndex=start,
+            Limit=PAGE,
+        )
+        items = data.get("Items", [])
+        yield from items
+        start += PAGE
+        if not items or start >= data.get("TotalRecordCount", 0):
+            return
+
+
+def _series_ids(jf_user):
+    """Map Jellyfin series id to its provider ids."""
+    data = _get(
+        f"/Users/{jf_user}/Items",
+        Recursive="true",
+        IncludeItemTypes="Series",
+        Fields="ProviderIds",
+    )
+    return {s["Id"]: s.get("ProviderIds", {}) for s in data.get("Items", [])}
+
+
+def _when(item):
+    return parse_datetime((item.get("UserData") or {}).get("LastPlayedDate") or "")
+
+
+def importer(_identifier, user, _mode):
+    """Import played movies and episodes; what is already tracked stays as it is."""
+    if not (settings.JELLYFIN_URL and settings.JELLYFIN_NOW_KEY):
+        msg = _("Jellyfin is not configured on this server")
+        raise MediaImportError(msg)
+    name = jellyfin_name(user)
+    if not name:
+        msg = _("No Jellyfin account is tied to your user (ML_JELLYFIN_USERS)")
+        raise MediaImportError(msg)
+    accounts = {a["Name"].lower(): a["Id"] for a in _get("/Users")}
+    jf_user = accounts.get(name.lower())
+    if not jf_user:
+        msg = _("Jellyfin has no account named %(name)s") % {"name": name}
+        raise MediaImportError(msg)
+
+    series = _series_ids(jf_user)
+    processor = JellyfinWebhookProcessor()
+    counts = {MediaTypes.MOVIE.value: 0, MediaTypes.TV.value: 0}
+    skipped = 0
+    for item in _played(jf_user):
+        when = _when(item)
+        ids = item.get("ProviderIds", {})
+        payload = {
+            "Event": "MarkPlayed",
+            "Item": {**item, "UserData": {"Played": True}},
+            "Series": {"ProviderIds": series.get(item.get("SeriesId"), {})},
+        }
+        tmdb = ids.get("Tmdb")
+        if item.get("Type") == "Movie":
+            if (
+                not tmdb
+                or Movie.objects.filter(
+                    user=user, item__source=Sources.TMDB.value, item__media_id=tmdb
+                ).exists()
+            ):
+                skipped += 1
+                continue
+            processor._process_media(
+                payload,
+                user,
+                {"tmdb_id": tmdb, "imdb_id": ids.get("Imdb"), "tvdb_id": None},
+            )
+            movie = Movie.objects.filter(user=user, item__media_id=tmdb).first()
+            if movie and when and movie.status == Status.COMPLETED.value:
+                movie.end_date = when
+                movie.save()
+            counts[MediaTypes.MOVIE.value] += 1
+        else:
+            show = series.get(item.get("SeriesId"), {}).get("Tmdb")
+            if (
+                not show
+                or Episode.objects.filter(
+                    related_season__user=user,
+                    item__media_id=show,
+                    item__season_number=item.get("ParentIndexNumber"),
+                    item__episode_number=item.get("IndexNumber"),
+                ).exists()
+            ):
+                skipped += 1
+                continue
+            processor._process_media(
+                payload,
+                user,
+                processor._extract_external_ids(payload),
+            )
+            episode = (
+                Episode.objects.filter(
+                    related_season__user=user,
+                    item__media_id=show,
+                    item__season_number=item.get("ParentIndexNumber"),
+                    item__episode_number=item.get("IndexNumber"),
+                )
+                .order_by("-created_at")
+                .first()
+            )
+            if episode and when:
+                episode.end_date = when
+                episode.save()
+            counts[MediaTypes.TV.value] += 1
+    logger.info(
+        "Jellyfin import for %s: %s, skipped %s", user.username, counts, skipped
+    )
+    note = _("%(n)s already tracked or without a TMDB id were skipped") % {"n": skipped}
+    return {k: v for k, v in counts.items() if v}, note if skipped else ""
