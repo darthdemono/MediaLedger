@@ -16,7 +16,7 @@
          class="font-semibold text-white group-hover:text-indigo-400 transition-colors duration-200 line-clamp-2">{{ title }}</a>
       {% if request.user == user %}{% include "app/components/media_card_actions.html" %}{% endif %}
     </div>
-    <span class="mt-1 inline-flex items-center gap-2 text-xs font-medium {{ item.media_type|media_color }}">
+    <span class="mt-1 inline-flex items-center gap-2 text-xs font-medium {{ media.status|status_color }}">
       <span class="inline-flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-current"></span>{{ media.status }}</span>
       {% if item.release_year %}<span class="text-gray-400">{{ item.release_year }}</span>{% endif %}
     </span>

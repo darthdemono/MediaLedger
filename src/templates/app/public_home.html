@@ -37,7 +37,7 @@
           </a>
           <div class="min-w-0 flex-1 flex flex-col py-0.5">
             <a href="{{ media.item|media_url }}" class="font-semibold text-white group-hover:text-indigo-400 line-clamp-1">{{ media.item.title }}</a>
-            <span class="mt-1 text-xs font-medium {{ media.item.media_type|media_color }}">{{ media.status }}</span>
+            <span class="mt-1 text-xs font-medium {{ media.status|status_color }}">{{ media.status }}</span>
             {% if media.notes %}<div class="ml-snip"><div class="ml-snip-text ml-md">{{ media.notes|md }}</div></div>{% endif %}
           </div>
         </article>
