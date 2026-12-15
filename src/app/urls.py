@@ -1,6 +1,6 @@
 from django.urls import path, register_converter
 
-from app import converters, game_records, views
+from app import converters, game_records, public, views
 
 register_converter(converters.MediaTypeChecker, "media_type")
 register_converter(converters.SourceChecker, "source")
@@ -10,6 +10,11 @@ urlpatterns = [
     path("", views.home, name="home"),
     path("<str:username>/<media_type:media_type>", views.media_list, name="medialist"),
     path("search", views.media_search, name="search"),
+    path("public-os", views.set_public_os, name="set_public_os"),
+    path("u/<str:username>/", public.home, name="public_home"),
+    path("u/<str:username>/music", public.music, name="public_music"),
+    path("u/<str:username>/journal", public.journal, name="public_journal"),
+    path("u/<str:username>/library", public.library, name="public_library"),
     path("game-data/<int:item_id>/", game_records.panel, name="game_panel"),
     path(
         "game-data/<int:item_id>/add/<str:kind>",
@@ -103,6 +108,8 @@ urlpatterns = [
         name="search_parent_season",
     ),
     path("statistics", views.statistics, name="statistics"),
-    path("journal", views.journal, name="journal"),
+    path("journal", views.journal_overview, name="journal_overview"),
+    # The old timeline of edits and watched items; kept, just not in the menu.
+    path("journal/feed", views.journal, name="journal"),
     path("serviceworker.js", views.service_worker, name="service_worker"),
 ]

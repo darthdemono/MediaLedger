@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{{ target_user.username }} - Music{% endblock title %}
+{% block sidebar_own_media %}{% if request.user.is_authenticated %}{{ block.super }}{% endif %}{% endblock sidebar_own_media %}
+{% block search_bar %}{% if request.user.is_authenticated %}{{ block.super }}{% endif %}{% endblock search_bar %}
+{% block content %}
+  <header class="mb-6">
+    <h1 class="text-3xl font-bold">{{ target_user.username }} <span class="text-gray-400 text-xl">{% trans "Music" %}</span></h1>
+    <nav class="mt-3 flex flex-wrap gap-2 text-sm">
+      <a href="{% url 'public_home' target_user.username %}" class="px-3 py-1 rounded-full bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]">{% trans "Home" %}</a>
+      <a href="{% url 'public_journal' target_user.username %}" class="px-3 py-1 rounded-full bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]">{% trans "Journal" %}</a>
+      <a href="{% url 'public_library' target_user.username %}" class="px-3 py-1 rounded-full bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]">{% trans "Library" %}</a>
+      {% for p in periods %}<a href="?period={{ p }}" class="px-3 py-1 rounded-full {% if p == period %}bg-indigo-600 text-white{% else %}bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]{% endif %}">{{ p }}</a>{% endfor %}
+    </nav>
+    <p class="mt-3 text-gray-300">{{ listens }} {% trans "listens" %}, {{ hours }} {% trans "hours" %}</p>
+  </header>
+  <div class="grid md:grid-cols-3 gap-4">
+    <section class="bg-[#2a2f35] rounded-xl p-4"><h2 class="font-bold mb-2">{% trans "Top artists" %}</h2><ol class="space-y-1">{% for a in artists %}<li class="flex justify-between"><span>{{ a.artist }}</span><span class="text-gray-400">{{ a.n }}</span></li>{% endfor %}</ol></section>
+    <section class="bg-[#2a2f35] rounded-xl p-4"><h2 class="font-bold mb-2">{% trans "Top tracks" %}</h2><ol class="space-y-1">{% for t in tracks %}<li class="flex justify-between"><span>{{ t.track }} <span class="text-gray-400">{{ t.artist }}</span></span><span class="text-gray-400">{{ t.n }}</span></li>{% endfor %}</ol></section>
+    <section class="bg-[#2a2f35] rounded-xl p-4"><h2 class="font-bold mb-2">{% trans "Recent listens" %}</h2><ol class="space-y-1">{% for l in recent %}<li>{{ l.track }} <span class="text-gray-400">{{ l.artist }}</span></li>{% endfor %}</ol></section>
+  </div>
+{% endblock content %}

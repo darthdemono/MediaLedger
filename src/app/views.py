@@ -5,9 +5,9 @@ from urllib.parse import urlencode
 from django.apps import apps
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth.decorators import login_not_required
+from django.contrib.auth.decorators import login_not_required, login_required
 from django.core.paginator import Paginator
-from django.db.models import Prefetch, prefetch_related_objects
+from django.db.models import Count, Prefetch, prefetch_related_objects
 from django.http import Http404, HttpResponse, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -15,7 +15,16 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from app import config, details, helpers, history_processor, sync, tracking
+from app import (
+    config,
+    details,
+    helpers,
+    history_processor,
+    overview,
+    platforms,
+    sync,
+    tracking,
+)
 from app import home as home_helpers
 from app import statistics as stats
 from app.forms import EpisodeForm, get_form_class
@@ -177,6 +186,44 @@ def _fall_back_to_all(
     return queryset, MediaStatusChoices.ALL, status_filter
 
 
+def _by_system(request, target_user, media_type, queryset):
+    """Filter games by system; visitors get the owner's public default."""
+    choice = request.GET.get("os")
+    if choice is None and request.user != target_user:
+        choice = target_user.public_os_filter
+    if media_type == MediaTypes.GAME.value and choice in platforms.OS_LABEL:
+        return queryset.filter(item__oses__contains=f",{choice},"), choice
+    return queryset, ""
+
+
+def _status_tabs(user, media_type, current):
+    """Return [(value, label, count, active)] for the tabs above a list."""
+    model = apps.get_model("app", media_type)
+    counts = dict(
+        model.objects.filter(user=user)
+        .values_list("status")
+        .annotate(n=Count("id"))
+        .order_by()
+    )
+    tabs = [("all", _("All"), sum(counts.values()), current == "all")]
+    tabs += [
+        (value, label, counts[value], current == value)
+        for value, label in config.statuses_for(media_type)
+        if counts.get(value)
+    ]
+    return tabs
+
+
+@login_required
+@require_POST
+def set_public_os(request):
+    """Save which system the public game list shows by default."""
+    choice = request.POST.get("os", "")
+    request.user.public_os_filter = choice if choice in platforms.OS_LABEL else ""
+    request.user.save(update_fields=["public_os_filter"])
+    return redirect(request.POST.get("next") or "home")
+
+
 @login_not_required
 @require_GET
 def media_list(request, username, media_type):
@@ -244,6 +291,10 @@ def media_list(request, username, media_type):
         search=search_query,
     )
 
+    media_queryset, os_filter = _by_system(
+        request, target_user, media_type, media_queryset
+    )
+
     media_queryset, status_filter, fell_back_from = _fall_back_to_all(
         request,
         target_user,
@@ -279,6 +330,11 @@ def media_list(request, username, media_type):
         ],
         "target_user": target_user,
         "fell_back_from": fell_back_from,
+        "status_tabs": _status_tabs(target_user, media_type, status_filter),
+        "os_filter": os_filter,
+        "os_choices": platforms.OS_CHOICES
+        if media_type == MediaTypes.GAME.value
+        else [],
     }
 
     # Handle HTMX requests for partial updates. Soft-navigation requests (e.g.
@@ -905,6 +961,18 @@ def statistics(request):
     }
 
     return render(request, "app/statistics.html", context)
+
+
+@login_required
+@require_GET
+def journal_overview(request):
+    """Return the Journal: an overview of a period, with stats from every medium."""
+    period = request.GET.get("period", "month")
+    context = overview.build(
+        request.user, period if period in overview.KEYS else "month"
+    )
+    context["target_user"] = request.user
+    return render(request, "app/journal_overview.html", context)
 
 
 @require_GET

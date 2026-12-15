@@ -60,6 +60,8 @@ class Entitlement(models.Model):
     source = models.CharField(max_length=40, default="manual")
     source_ref = models.CharField(max_length=120, blank=True, default="")
     notes = models.TextField(blank=True, default="")
+    # Hidden entries stay in your library but never show on your public pages.
+    hidden = models.BooleanField(default=False)
 
     class Meta:
         """Model options."""

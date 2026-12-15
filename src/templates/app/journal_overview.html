@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load app_tags i18n %}
+{% block title %}{% trans "Journal" %} - MediaLedger{% endblock title %}
+{% if public %}
+  {% block sidebar_own_media %}{% if request.user.is_authenticated %}{{ block.super }}{% endif %}{% endblock sidebar_own_media %}
+  {% block search_bar %}{% if request.user.is_authenticated %}{{ block.super }}{% endif %}{% endblock search_bar %}
+{% endif %}
+{% block content %}
+  <header class="mb-6">
+    <h1 class="text-3xl font-bold">{% trans "Journal" %}{% if public %} <span class="text-gray-400 text-xl">{{ target_user.username }}</span>{% endif %}</h1>
+    <p class="text-gray-400">{% trans "An overview of what you watched, played, read and heard." %}</p>
+    <nav class="mt-3 flex flex-wrap gap-2 text-sm">
+      {% for key, label in periods %}
+        <a href="?period={{ key }}" class="px-3 py-1 rounded-full {% if key == period %}bg-indigo-600 text-white{% else %}bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]{% endif %}">{{ label }}</a>
+      {% endfor %}
+    </nav>
+  </header>
+  <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 mb-6">
+    {% for value, label in tiles %}
+      <div class="bg-[#2a2f35] rounded-xl p-4 ring-1 ring-white/5"><div class="text-2xl font-bold">{{ value }}</div><div class="text-xs text-gray-400">{{ label }}</div></div>
+    {% endfor %}
+  </div>
+  <div class="grid lg:grid-cols-2 gap-4 mb-6">
+    <section class="bg-[#2a2f35] rounded-xl p-4 ring-1 ring-white/5">
+      <h2 class="font-bold mb-3">{% trans "By medium" %}</h2>
+      {% for row in by_medium %}
+        <div class="mb-2">
+          <div class="flex justify-between text-sm"><span>{{ row.type|media_type_readable_plural }}</span><span class="text-gray-400">{{ row.completed }} {% trans "finished" %}, {{ row.added }} {% trans "added" %}</span></div>
+          <div class="h-1.5 rounded bg-white/10 overflow-hidden"><div class="h-full bg-indigo-500" style="width: {% widthratio row.completed|add:row.added max_medium 100 %}%"></div></div>
+        </div>
+      {% empty %}<p class="text-sm text-gray-400">{% trans "Nothing in this period." %}</p>{% endfor %}
+    </section>
+    <section class="bg-[#2a2f35] rounded-xl p-4 ring-1 ring-white/5">
+      <h2 class="font-bold mb-3">{% trans "Most played games" %}</h2>
+      <ol class="space-y-2">
+        {% for g in top_games %}
+          <li class="flex items-center gap-3">
+            <img class="w-9 h-12 rounded object-cover bg-[#3e454d]" src="{{ g.item.image }}" alt="" loading="lazy">
+            <a class="flex-1 min-w-0 truncate hover:text-indigo-400" href="{{ g.item|media_url }}">{{ g.item.title }}</a>
+            <span class="text-sm text-gray-400">{{ g.formatted_progress }}</span>
+          </li>
+        {% empty %}<li class="text-sm text-gray-400">{% trans "No play time in this period." %}</li>{% endfor %}
+      </ol>
+    </section>
+  </div>
+  <div class="grid md:grid-cols-3 gap-4">
+    <section class="bg-[#2a2f35] rounded-xl p-4 ring-1 ring-white/5"><h2 class="font-bold mb-3">{% trans "Top artists" %}</h2><ol class="space-y-1">{% for a in artists %}<li class="flex justify-between"><span class="truncate">{{ a.artist }}</span><span class="text-gray-400">{{ a.n }}</span></li>{% endfor %}</ol></section>
+    <section class="bg-[#2a2f35] rounded-xl p-4 ring-1 ring-white/5"><h2 class="font-bold mb-3">{% trans "Top tracks" %}</h2><ol class="space-y-1">{% for t in tracks %}<li class="flex justify-between"><span class="truncate">{{ t.track }} <span class="text-gray-400">{{ t.artist }}</span></span><span class="text-gray-400">{{ t.n }}</span></li>{% endfor %}</ol></section>
+    <section class="bg-[#2a2f35] rounded-xl p-4 ring-1 ring-white/5"><h2 class="font-bold mb-3">{% trans "Top albums" %}</h2><ol class="space-y-1">{% for r in releases %}<li class="flex justify-between"><span class="truncate">{{ r.release }} <span class="text-gray-400">{{ r.artist }}</span></span><span class="text-gray-400">{{ r.n }}</span></li>{% endfor %}</ol></section>
+  </div>
+{% endblock content %}

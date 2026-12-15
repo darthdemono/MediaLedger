@@ -1,0 +1,15 @@
+<div id="lib-{{ e.pk }}" class="ml-lib-tile group relative {% if e.hidden %}opacity-40{% endif %}">
+  {% if public %}<div class="block">{% else %}<a href="{% url 'ml_work' e.work.id %}" class="block">{% endif %}
+    {% if e.work.cover %}
+      <img loading="lazy" src="{{ e.work.cover }}" alt="{{ e.work.title }}" class="w-full aspect-[3/4] object-cover rounded-md bg-[#2c3136] ring-1 ring-white/5 group-hover:ring-indigo-500/40 transition">
+    {% else %}
+      <div class="w-full aspect-[3/4] rounded-md bg-[#2c3136] flex items-center justify-center text-xs text-gray-500 p-2 text-center">{{ e.work.title }}</div>
+    {% endif %}
+    <div class="mt-1.5 text-xs font-medium text-white line-clamp-1" title="{{ e.work.title }}">{{ e.work.title }}</div>
+    <div class="text-[10px] uppercase text-gray-500">{{ e.store }}</div>
+  {% if public %}</div>{% else %}</a>{% endif %}
+  {% if not public %}
+    <button type="button" class="ml-icon-btn absolute top-1 right-1 bg-black/60 opacity-0 group-hover:opacity-100 focus:opacity-100" title="{% if e.hidden %}Show on public pages{% else %}Hide from public pages{% endif %}"
+            hx-post="{% url 'ml_library_hide' e.pk %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' hx-target="#lib-{{ e.pk }}" hx-swap="outerHTML">{% if e.hidden %}show{% else %}hide{% endif %}</button>
+  {% endif %}
+</div>

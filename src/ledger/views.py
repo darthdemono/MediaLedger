@@ -1,11 +1,14 @@
 """Pages: item page, ownership library, data (export and import)."""
 
+from urllib.parse import quote
+
 import requests
 from django.contrib import messages
 from django.contrib.auth.decorators import login_not_required, login_required
 from django.db.models import Count, Q
 from django.http import HttpResponse, JsonResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils.dateparse import parse_datetime
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_http_methods, require_POST
@@ -182,6 +185,26 @@ def library(request):
             "mode": mode,
         },
     )
+
+
+@login_required
+@require_POST
+def library_hide(request, pk):
+    """Flip one library entry between public and hidden; return its tile."""
+    e = get_object_or_404(Entitlement, pk=pk, user=request.user)
+    e.hidden = not e.hidden
+    e.save(update_fields=["hidden"])
+    return render(request, "ledger/_lib_tile.html", {"e": e})
+
+
+@login_required
+@require_POST
+def library_hide_store(request):
+    """Hide or show every entry of one store on the public pages."""
+    store = request.POST.get("store", "")
+    hide = request.POST.get("action") == "hide"
+    Entitlement.objects.filter(user=request.user, store=store).update(hidden=hide)
+    return redirect(f"{reverse('ml_library')}?store={quote(store)}")
 
 
 def _next(request):
