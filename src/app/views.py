@@ -269,7 +269,7 @@ def media_list(request, username, media_type):
         "media_type_plural": app_tags.media_type_readable_plural(media_type).lower(),
         "media_list": media_page,
         "current_layout": layout,
-        "layout_class": ".media-grid" if layout == "grid" else "tbody",
+        "layout_class": ".media-grid" if layout == "grid" else ".ml-list",
         "current_sort": sort_filter,
         "current_status": status_filter,
         "sort_choices": MediaSortChoices.choices,
@@ -299,7 +299,7 @@ def media_list(request, username, media_type):
         if layout == "grid":
             template_name = "app/components/media_grid_items.html"
         else:
-            template_name = "app/components/media_table_items.html"
+            template_name = "app/components/media_row_items.html"
     else:
         template_name = "app/media_list.html"
 
@@ -811,6 +811,18 @@ def history_modal(
             "return_url": request.GET["return_url"],
         },
     )
+
+
+@require_POST
+def clear_media_notes(request, media_type, instance_id):
+    """Delete the comment (notes) of one of your tracked items."""
+    if media_type not in MediaTypes.values:
+        raise Http404
+    model = apps.get_model(app_label="app", model_name=media_type)
+    media = get_object_or_404(model, id=instance_id, user=request.user)
+    media.notes = ""
+    media.save(update_fields=["notes"])
+    return HttpResponse()
 
 
 @require_http_methods(["DELETE"])

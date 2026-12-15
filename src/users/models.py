@@ -68,7 +68,7 @@ class LayoutChoices(models.TextChoices):
     """Choices for media list layout options."""
 
     GRID = "grid", _("Grid")
-    TABLE = "table", _("Table")
+    TABLE = "table", _("List")
 
 
 class CalendarLayoutChoices(models.TextChoices):

@@ -88,8 +88,8 @@ class IntegrationTest(StaticLiveServerTestCase):
         self.page.get_by_label("Status").select_option("Completed")
         self.page.get_by_role("button", name="Add", exact=True).click()
         self.page.get_by_role("link", name="TV Shows").click()
-        self.page.get_by_role("link", name="Table View").click()
-        expect(self.page.locator("tbody")).to_contain_text("62")
+        self.page.get_by_role("link", name="List View").click()
+        expect(self.page.locator(".ml-list")).to_contain_text("62")
 
     def test_season_completed(self):
         """Test the completed status of a season."""
@@ -104,9 +104,9 @@ class IntegrationTest(StaticLiveServerTestCase):
         expect(self.page.locator("#track-season-1396-1")).to_contain_text("Score")
         self.page.get_by_role("button", name="Add", exact=True).click()
         self.page.get_by_role("link", name="TV Seasons").click()
-        self.page.get_by_role("link", name="Table View").click()
-        expect(self.page.locator("tbody")).to_contain_text("Completed")
-        expect(self.page.locator("tbody")).to_contain_text("7")
+        self.page.get_by_role("link", name="List View").click()
+        expect(self.page.locator(".ml-list")).to_contain_text("Completed")
+        expect(self.page.locator(".ml-list")).to_contain_text("7")
 
     def test_tv_manual(self):
         """Test the manual creation of a TV show."""

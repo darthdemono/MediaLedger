@@ -113,8 +113,8 @@
           <a :href="`{% url 'medialist' target_user.username media_type %}?${search ? 'search=' + search + '&' : ''}${status !== 'all' ? 'status=' + status + '&' : ''}${sort !== 'score' ? 'sort=' + sort + '&' : ''}layout=table`"
              class="p-2 cursor-pointer"
              :class="layout === 'table' ? 'bg-indigo-600 text-white' : 'bg-[#39404b] hover:bg-[#454d5a]'"
-             title="{% trans 'Table View' %}"
-             @click="layout = 'table'">{% include "app/icons/table.svg" with classes="w-5 h-5" %}</a>
+             title="{% trans 'List View' %}"
+             @click="layout = 'table'">{% include "app/icons/list.svg" with classes="w-5 h-5" %}</a>
         </div>
       </div>
     </div>
@@ -143,29 +143,7 @@
     {% elif current_layout == "grid" %}
       <div class="media-grid ml-journal-grid">{% include "app/components/media_grid_items.html" %}</div>
     {% else %}
-      <div class="bg-[#2a2f35] p-4 rounded-lg overflow-hidden max-w-[calc(100svw-4rem)] overflow-x-scroll">
-        <table class="w-full bg-[#2a2f35]">
-          <thead class="text-left text-gray-400 text-sm">
-            <tr>
-              <th class="p-2 w-15"></th>
-              <th class="p-2 pe-8 w-2/5">{% trans "Title" %}</th>
-              <th class="p-2 text-center">{% trans "Score" %}</th>
-              {% if media_type != MediaTypes.MOVIE.value %}
-                <th class="p-2 text-center">{% trans "Progress" %}</th>
-              {% endif %}
-              {% if media_type == MediaTypes.TV.value %}
-                <th class="p-2 text-center">{% trans "Last Watched" %}</th>
-              {% endif %}
-              <th class="p-2 text-center">{% trans "Status" %}</th>
-              <th class="p-2 text-center">{% trans "Start Date" %}</th>
-              <th class="p-2 text-center">{% trans "End Date" %}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% include "app/components/media_table_items.html" %}
-          </tbody>
-        </table>
-      </div>
+      <div class="ml-list">{% include "app/components/media_row_items.html" %}</div>
     {% endif %}
 
     <div id="loading-indicator" class="htmx-indicator text-center pt-8">

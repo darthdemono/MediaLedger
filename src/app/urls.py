@@ -78,6 +78,11 @@ urlpatterns = [
         views.delete_history_record,
         name="delete_history_record",
     ),
+    path(
+        "media/notes/<str:media_type>/<int:instance_id>/clear/",
+        views.clear_media_notes,
+        name="clear_media_notes",
+    ),
     path("create", views.create_entry, name="create_entry"),
     path("search/parent_tv", views.search_parent_tv, name="search_parent_tv"),
     path(
