@@ -18,6 +18,7 @@
     <p class="text-xs text-gray-500 mt-2">The same listen seen by two sources is stored once and counted under both.</p>
   </section>
   <section class="mm-panel"><h2>Playing now sources</h2>
+    <p class="text-sm text-gray-300">Games: POST JSON <code class="mm-chip">{"title": "...", "source": "my tool", "details": "...", "image": "https://..."}</code> to <code class="mm-chip">/ml/games/playing</code> with <code class="mm-chip">Authorization: Token ...</code> every 30 seconds; send <code class="mm-chip">{"stopped": true, "source": "my tool"}</code> to clear. <code class="mm-chip">tools/ml-game-watcher.py</code> forwards Discord Rich Presence from games. Steam shows up by itself when <code class="mm-chip">ML_STEAM_USERS</code> is set.</p>
     <p class="text-sm text-gray-300">Music players on your music server (Feishin on the PC, Symfonium or any Subsonic app on the phone): {{ navidrome|yesno:"connected,not connected" }}. Video and music playing on your media server: {{ jellyfin|yesno:"connected,not connected" }}. Players that send ListenBrainz playing_now (Lumae and scrobblers) appear on their own. Each player shows separately, with its own name.</p>
     <p class="text-sm mt-2">History file imports are on the <a class="text-indigo-300 hover:underline" href="{% url 'ml_import_music' user.username %}">Import</a> page.</p>
   </section>

@@ -1,6 +1,10 @@
 from django.urls import path
 
 from listens import (
+    games_live,
+    views,
+)
+from listens import (
     pages_commentary as c,
 )
 from listens import (
@@ -14,9 +18,6 @@ from listens import (
 )
 from listens import (
     pages_tools as t,
-)
-from listens import (
-    views,
 )
 
 urlpatterns = [
@@ -53,6 +54,7 @@ urlpatterns = [
     path("<str:username>/music/cover/<int:pk>", t.cover, name="ml_cover"),
     path("ml/music/", views.legacy_music),
     path("ml/now/strip", t.now_strip, name="ml_now_strip"),
+    path("ml/games/playing", games_live.playing, name="ml_games_playing"),
     path(
         "<str:username>/music/journal/<str:day>",
         j.day_delete,
