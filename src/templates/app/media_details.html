@@ -290,7 +290,7 @@
                 </div>
                 <p x-ref="notesText"
                    :class="isExpanded ? '' : 'line-clamp-3'"
-                   class="text-sm text-gray-300 italic">"{{ current_instance.notes|linebreaksbr }}"</p>
+                   class="text-sm text-gray-300 ml-md">{{ current_instance.notes|md }}</p>
                 <button x-show="isClamped"
                         @click="isExpanded = !isExpanded"
                         class="text-indigo-400 hover:text-indigo-300 text-xs mt-1 focus:outline-none transition-colors cursor-pointer">
@@ -465,6 +465,10 @@
         {% endif %}
 
         {# Repeats #}
+        {% if media_type == MediaTypes.GAME.value and current_instance %}
+          <div class="mb-6" hx-get="{% url 'game_panel' current_instance.item.id %}" hx-trigger="load" hx-swap="outerHTML"></div>
+        {% endif %}
+
         {% if user_medias|length > 1 %}
           <section class="mb-8" x-show="tab === 'overview' || tab === 'repeats'">
             <h2 class="text-xl font-bold mb-4">{% blocktrans with repeats=user_medias|length|add:"-1" %}Repeats ({{ repeats }}){% endblocktrans %}</h2>

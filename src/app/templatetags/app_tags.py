@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 from django import template
@@ -5,7 +6,8 @@ from django.conf import settings
 from django.urls import reverse
 from django.utils import formats, timezone
 from django.utils.dateparse import parse_date
-from django.utils.html import format_html
+from django.utils.html import escape, format_html
+from django.utils.safestring import mark_safe
 from django.utils.translation import pgettext
 from unidecode import unidecode
 
@@ -355,6 +357,86 @@ def get_sidebar_media_types(user):
 def media_color(media_type):
     """Return the color associated with the media type."""
     return config.get_text_color(media_type)
+
+
+_MD_INLINE = [
+    (re.compile(r"`([^`]+)`"), r"<code>\1</code>"),
+    (
+        re.compile(r"\*\*(.+?)\*\*|__(.+?)__"),
+        lambda m: f"<strong>{m.group(1) or m.group(2)}</strong>",
+    ),
+    (re.compile(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])"), r"<em>\1</em>"),
+    (re.compile(r"~~(.+?)~~"), r"<s>\1</s>"),
+    (
+        re.compile(r"\[([^\]]+)\]\((https?://[^\s)]+)\)"),
+        r'<a href="\2" rel="noopener noreferrer" target="_blank">\1</a>',
+    ),
+]
+
+
+@register.filter
+def md(text):
+    """Render a small safe Markdown subset: escape first, then format."""
+    out, in_list = [], False
+    for raw in str(text or "").replace("\r", "").split("\n"):
+        line = escape(raw.rstrip())
+        for pattern, repl in _MD_INLINE:
+            line = pattern.sub(repl, line)
+        bullet = re.match(r"^\s*[-*+]\s+(.*)", line)
+        if bullet and not line.startswith("<strong>"):
+            if not in_list:
+                out.append("<ul>")
+                in_list = True
+            out.append(f"<li>{bullet.group(1)}</li>")
+            continue
+        if in_list:
+            out.append("</ul>")
+            in_list = False
+        head = re.match(r"^(#{1,4})\s+(.*)", line)
+        if head:
+            out.append(
+                (
+                    re.compile(r"\[([^\]]+)\]\((https?://[^\s)]+)\)"),
+                    r'<a href="\2" rel="noopener noreferrer" target="_blank">\1</a>',
+                ),
+            )
+        elif line.strip() in {"---", "***"}:
+            out.append("<hr>")
+        elif line.strip():
+            out.append(f"<p>{line}</p>")
+    if in_list:
+        out.append("</ul>")
+    return mark_safe("".join(out))  # noqa: S308
+
+
+_PROGRESS = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*/\s*(\d+(?:\.\d+)?)\s*$")
+_HANDLE = re.compile(
+    r"user ?name|handle|gamertag|account name|display name|player", re.IGNORECASE
+)
+_RANK = re.compile(
+    r"rank|level|town ?hall|tier|league|division|\bmr\b|elo|rating|trophies", re.IGNORECASE
+)
+
+
+@register.simple_tag
+def field_display(name, value):
+    """Show a record field: x/y as a bar, names as a handle, ranks as a badge."""
+    text = str(value).strip()
+    if not text:
+        return "-"
+    bar = _PROGRESS.match(text)
+    if bar and float(bar.group(2)):
+        pct = min(100, round(100 * float(bar.group(1)) / float(bar.group(2))))
+        return format_html(
+            '<span class="ml-fv-bar"><span style="width:{}%"></span><b>{}</b></span>',
+            pct,
+            text,
+        )
+    if _HANDLE.search(name):
+        return format_html('<span class="ml-fv-handle">@{}</span>', text.lstrip("@"))
+    if _RANK.search(name):
+        return format_html('<span class="ml-fv-rank">{}</span>', text)
+    return text
 
 
 @register.filter

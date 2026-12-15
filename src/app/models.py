@@ -2133,3 +2133,41 @@ class BoardGame(Media):
     """Model for board games."""
 
     tracker = FieldTracker()
+
+
+class GameRecord(models.Model):
+    """A free-form, editable block of data about one game: a playthrough, a review, ...
+
+    `text` is Markdown. `fields` is an ordered list of [name, value] pairs the user
+    edits freely (PC specs, OS settings, account stats, run facts).
+    """
+
+    class Kind(models.TextChoices):
+        """What a record holds."""
+
+        PLAYTHROUGH = "playthrough", _("Playthrough")
+        REVIEW = "review", _("Comment or review")
+        SYSTEM = "system", _("System data")
+        ACCOUNT = "account", _("Account data")
+        NOTE = "note", _("Note")
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    item = models.ForeignKey(Item, on_delete=models.CASCADE, related_name="records")
+    kind = models.CharField(max_length=12, choices=Kind, default=Kind.NOTE)
+    title = models.CharField(max_length=200, blank=True)
+    text = models.TextField(blank=True)
+    fields = models.JSONField(default=list, blank=True)
+    happened_on = models.DateField(null=True, blank=True)
+    source = models.CharField(max_length=40, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        """Newest first."""
+
+        ordering = ["-happened_on", "-updated_at"]
+        indexes = [models.Index(fields=["user", "item", "kind"])]
+
+    def __str__(self):
+        """Return the kind and title."""
+        return f"{self.kind}: {self.title or self.item}"

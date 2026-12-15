@@ -1,8 +1,8 @@
-{% load i18n %}
-{# A short clamped comment under a card or row, with a delete button for the owner. #}
+{% load i18n app_tags %}
+{# A comment under a card or row, Markdown rendered, with a delete button for the owner. #}
 {% if media.notes %}
   <div class="ml-snip">
-    <p class="ml-snip-text">{{ media.notes|truncatechars:220 }}</p>
+    <div class="ml-snip-text ml-md">{{ media.notes|md }}</div>
     {% if request.user == user and media.id %}
       <button type="button" class="ml-icon-btn ml-snip-del" title="{% trans 'Delete this comment' %}" aria-label="{% trans 'Delete this comment' %}"
               hx-post="{% url 'clear_media_notes' item.media_type media.id %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'

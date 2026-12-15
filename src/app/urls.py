@@ -1,6 +1,6 @@
 from django.urls import path, register_converter
 
-from app import converters, views
+from app import converters, game_records, views
 
 register_converter(converters.MediaTypeChecker, "media_type")
 register_converter(converters.SourceChecker, "source")
@@ -10,6 +10,18 @@ urlpatterns = [
     path("", views.home, name="home"),
     path("<str:username>/<media_type:media_type>", views.media_list, name="medialist"),
     path("search", views.media_search, name="search"),
+    path("game-data/<int:item_id>/", game_records.panel, name="game_panel"),
+    path(
+        "game-data/<int:item_id>/add/<str:kind>",
+        game_records.add,
+        name="game_record_add",
+    ),
+    path(
+        "game-data/<int:item_id>/import",
+        game_records.import_file,
+        name="game_record_import",
+    ),
+    path("game-data/record/<int:pk>/", game_records.record, name="game_record"),
     path(
         "details/<source:source>/<media_type:media_type>/<str:media_id>/<str:title>",
         views.media_details,
