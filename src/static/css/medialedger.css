@@ -151,6 +151,10 @@ form.htmx-request button, button.htmx-request { opacity: 0.5; pointer-events: no
 .ml-fv-handle { color: #a5b4fc; font-weight: 600; } .ml-fv-rank { display: inline-block; padding: 0 0.6rem; border-radius: 999px; background: rgba(245,158,11,0.18); color: #fbbf24; font-weight: 700; }
 .ml-rec-text { margin-top: 0.5rem; font-size: 0.9rem; }
 .ml-input { background: #1d2125; border-radius: 0.4rem; padding: 0.35rem 0.6rem; color: #fff; box-shadow: 0 0 0 1px rgba(255,255,255,0.12); }
+.ml-lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 9.5rem)); gap: 1rem 0.9rem; justify-content: start; }
+.ml-lib-tile img, .ml-lib-tile > a > div:first-child, .ml-lib-tile > div > div:first-child { aspect-ratio: 3 / 4; width: 100%; object-fit: cover; }
+.ml-lib-tile .uppercase { font-size: 0.65rem; color: #6b7280; }
+.ml-lib-tile .line-clamp-1 { font-size: 0.75rem; }
 .ml-md-h { font-weight: 700; color: #fff; margin: 0.3rem 0 0.2rem; }
 .ml-snip-del { position: absolute; top: -0.25rem; right: 0; font-size: 1.1rem; opacity: 0; }
 .ml-snip:hover .ml-snip-del, .ml-snip-del:focus { opacity: 1; }
@@ -164,7 +168,8 @@ form.htmx-request button, button.htmx-request { opacity: 0.5; pointer-events: no
 .ml-act-lists:hover { color: #fff; background: #059669; }
 .ml-act-history:hover { color: #fff; background: #d97706; }
 .ml-list { display: flex; flex-direction: column; gap: 0.5rem; }
-.ml-row-card { position: relative; display: flex; align-items: center; gap: 1rem; padding: 0.6rem 1rem; border-radius: 0.75rem; overflow: hidden; background: #1d2125; box-shadow: 0 0 0 1px rgba(255,255,255,0.05); container-type: inline-size; }
+.ml-row-card { position: relative; display: flex; align-items: center; gap: 1rem; padding: 0.6rem 1rem; border-radius: 0.75rem; overflow: hidden; background: #2a2f35; box-shadow: 0 0 0 1px rgba(255,255,255,0.05); container-type: inline-size; transition: all 0.2s; }
+.ml-row-card:hover { background: #30363d; box-shadow: 0 0 0 1px rgba(99,102,241,0.4); }
 .ml-row-backdrop { position: absolute; inset: -20%; background-size: cover; background-position: center; filter: blur(28px) saturate(1.2); opacity: 0.22; pointer-events: none; }
 .ml-row-card > *:not(.ml-row-backdrop) { position: relative; }
 .ml-row-rank { flex: none; width: 2rem; text-align: center; font-weight: 700; color: #6b7280; font-variant-numeric: tabular-nums; }

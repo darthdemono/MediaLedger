@@ -13,6 +13,7 @@ from unidecode import unidecode
 
 from app import config, formatters, helpers
 from app.models import MediaTypes, Sources, Status
+from ledger.richtext import _spoilers as richtext_spoilers
 from users.models import WATCH_PROVIDER_REGION_UNSET
 
 register = template.Library()
@@ -379,7 +380,7 @@ def md(text):
     """Render a small safe Markdown subset: escape first, then format."""
     out, in_list = [], False
     for raw in str(text or "").replace("\r", "").split("\n"):
-        line = escape(raw.rstrip())
+        line = richtext_spoilers(escape(raw.rstrip()))
         for pattern, repl in _MD_INLINE:
             line = pattern.sub(repl, line)
         bullet = re.match(r"^\s*[-*+]\s+(.*)", line)
@@ -414,7 +415,8 @@ _HANDLE = re.compile(
     r"user ?name|handle|gamertag|account name|display name|player", re.IGNORECASE
 )
 _RANK = re.compile(
-    r"rank|level|town ?hall|tier|league|division|\bmr\b|elo|rating|trophies", re.IGNORECASE
+    r"rank|level|town ?hall|tier|league|division|\bmr\b|elo|rating|trophies",
+    re.IGNORECASE,
 )
 
 
