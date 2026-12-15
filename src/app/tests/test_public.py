@@ -4,7 +4,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from app import platforms
-from app.models import Anime, Game, Item, MediaTypes, Sources, Status
+from app.models import Anime, Game, GameRecord, Item, MediaTypes, Sources, Status
 from catalog.models import Work
 from users.models import User
 
@@ -54,6 +54,49 @@ class JournalLibraryTests(TestCase):
         self.assertContains(page, "All time")
         self.assertEqual(
             self.client.get(reverse("public_library", args=["joy"])).status_code, 200
+        )
+
+
+class PublicGamesTests(TestCase):
+    """The public Games pages show account details and honour hidden games."""
+
+    def test_games_list_detail_and_hide(self):
+        """A public game shows its account record; hiding removes it."""
+        user = User.objects.create_user(username="joy", password="x")  # noqa: S106
+        user.profile_private = False
+        user.save()
+        item = Item.objects.create(
+            media_id="5",
+            source=Sources.MANUAL.value,
+            media_type=MediaTypes.GAME.value,
+            title="Warframe",
+            image="x",
+        )
+        game = Game.objects.create(
+            item=item, user=user, status=Status.IN_PROGRESS.value
+        )
+        GameRecord.objects.create(
+            user=user,
+            item=item,
+            kind="account",
+            title="Account",
+            fields=[["Username", "DarthDemono"]],
+        )
+        listing = self.client.get(reverse("public_games", args=["joy"]))
+        self.assertContains(listing, "DarthDemono")
+        detail = self.client.get(reverse("public_game", args=["joy", item.pk]))
+        self.assertContains(detail, "DarthDemono")
+        self.client.login(username="joy", password="x")  # noqa: S106
+        self.client.post(reverse("game_hide", args=[item.pk]))
+        game.refresh_from_db()
+        self.assertTrue(game.hidden)
+        self.client.logout()
+        self.assertEqual(
+            self.client.get(reverse("public_game", args=["joy", item.pk])).status_code,
+            404,
+        )
+        self.assertNotContains(
+            self.client.get(reverse("public_games", args=["joy"])), "Warframe"
         )
 
 

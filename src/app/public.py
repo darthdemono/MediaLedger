@@ -14,8 +14,8 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.http import require_GET
 
-from app import overview
-from app.models import MediaTypes
+from app import config, overview, platforms
+from app.models import Game, GameRecord, MediaTypes
 from listens import live
 from listens import stats as listen_stats
 from ownership.models import Entitlement
@@ -38,11 +38,10 @@ def _recent(user):
         if media_type in (MediaTypes.SEASON.value, MediaTypes.EPISODE.value):
             continue
         model = apps.get_model("app", media_type)
-        rows.append(
-            model.objects.filter(user=user)
-            .select_related("item")
-            .order_by("-created_at")[:6]
-        )
+        mine = model.objects.filter(user=user)
+        if media_type == MediaTypes.GAME.value:
+            mine = mine.filter(hidden=False)
+        rows.append(mine.select_related("item").order_by("-created_at")[:6])
     merged = sorted(chain(*rows), key=lambda m: m.created_at, reverse=True)
     return merged[:RECENT]
 
@@ -155,6 +154,108 @@ def library(request, username):
             "mode": "",
             "kind": "",
             "n_addons": 0,
+        },
+    )
+
+
+PUBLIC_KINDS = ["playthrough", "review", "system", "account"]
+
+
+def _highlights(user, game_ids):
+    """Return {item_id: [[name, value], ...]} from each game's account records."""
+    found = {}
+    rows = GameRecord.objects.filter(
+        user=user, item_id__in=game_ids, kind="account"
+    ).order_by("-updated_at")
+    for rec in rows:
+        shown = [[n, v] for n, v in rec.fields if str(v).strip()][:4]
+        found.setdefault(rec.item_id, []).extend(shown)
+    return {k: v[:4] for k, v in found.items()}
+
+
+@login_not_required
+@require_GET
+def games(request, username):
+    """Public game list: cover, status, systems and the account details you set."""
+    user = _profile(request, username)
+    rows = Game.objects.filter(user=user, hidden=False).select_related("item")
+    choice = request.GET.get("os")
+    if choice is None:
+        choice = user.public_os_filter
+    if choice in platforms.OS_LABEL:
+        rows = rows.filter(item__oses__contains=f",{choice},")
+    status = request.GET.get("status", "")
+    if status:
+        rows = rows.filter(status=status)
+    query = request.GET.get("q", "").strip()
+    if query:
+        rows = rows.filter(item__title__icontains=query)
+    rows = list(rows.order_by("item__title"))
+    notes = _highlights(user, [g.item_id for g in rows])
+    cards = [
+        {
+            "game": g,
+            "oses": [
+                platforms.OS_LABEL[k]
+                for k in g.item.oses.strip(",").split(",")
+                if k in platforms.OS_LABEL
+            ],
+            "facts": notes.get(g.item_id, []),
+        }
+        for g in rows
+    ]
+    return render(
+        request,
+        "app/public_games.html",
+        {
+            "target_user": user,
+            "cards": cards,
+            "os": choice if choice in platforms.OS_LABEL else "",
+            "os_choices": platforms.OS_CHOICES,
+            "status": status,
+            "statuses": config.statuses_for(MediaTypes.GAME.value),
+            "q": query,
+            "media_type": MediaTypes.GAME.value,
+        },
+    )
+
+
+@login_not_required
+@require_GET
+def game(request, username, item_id):
+    """One public game: your status, systems and every public record."""
+    user = _profile(request, username)
+    entry = get_object_or_404(
+        Game.objects.select_related("item"), user=user, item_id=item_id, hidden=False
+    )
+    records = GameRecord.objects.filter(
+        user=user, item_id=item_id, kind__in=PUBLIC_KINDS
+    )
+    oses = [
+        platforms.OS_LABEL[k]
+        for k in entry.item.oses.strip(",").split(",")
+        if k in platforms.OS_LABEL
+    ]
+    ld = json.dumps(
+        {
+            "@context": "https://schema.org",
+            "@type": "VideoGame",
+            "name": entry.item.title,
+            "image": entry.item.image,
+            "gamePlatform": oses,
+            "author": {"@type": "Person", "name": user.username},
+        }
+    ).replace("</", "<\\/")
+    return render(
+        request,
+        "app/public_game.html",
+        {
+            "target_user": user,
+            "entry": entry,
+            "records": records,
+            "oses": oses,
+            "ld": ld,
+            "media_type": MediaTypes.GAME.value,
         },
     )
 

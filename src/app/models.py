@@ -2100,6 +2100,8 @@ class Game(Media):
     """Model for games."""
 
     tracker = FieldTracker()
+    # Hidden games stay on your list but never show on your public pages.
+    hidden = models.BooleanField(default=False)
 
     @property
     def formatted_progress(self):

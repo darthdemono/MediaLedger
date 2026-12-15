@@ -472,6 +472,8 @@
           <div hx-get="{% url 'anime_panel' current_instance.item.id %}" hx-trigger="load" hx-swap="outerHTML"></div>
         {% endif %}
         {% if media_type == MediaTypes.GAME.value and current_instance %}
+          <p class="mb-3">{% include "app/components/game_hide.html" with item=current_instance.item hidden=current_instance.hidden %}
+            <a class="ml-add ml-2" href="{% url 'public_game' user.username current_instance.item.id %}">{% trans "View public page" %}</a></p>
           <div class="mb-6" hx-get="{% url 'game_panel' current_instance.item.id %}" hx-trigger="load" hx-swap="outerHTML"></div>
         {% endif %}
 

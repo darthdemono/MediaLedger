@@ -9,7 +9,7 @@ from django.shortcuts import get_object_or_404, render
 from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_http_methods, require_POST
 
-from app.models import GameRecord, Item, MediaTypes
+from app.models import Game, GameRecord, Item, MediaTypes
 
 KINDS = GameRecord.Kind
 SYSTEM_DEFAULT = ["CPU", "GPU", "RAM", "OS", "Kernel", "Launcher", "Settings"]
@@ -32,6 +32,21 @@ def _panel(request, item, kind=""):
         request,
         "app/components/game_records.html",
         {"item": item, "records": shown, "kinds": kinds, "active": kind},
+    )
+
+
+@login_required
+@require_POST
+def hide(request, item_id):
+    """Flip one game between public and hidden; return the toggle button."""
+    item = _item(item_id)
+    game = get_object_or_404(Game, user=request.user, item=item)
+    game.hidden = not game.hidden
+    game.save(update_fields=["hidden"])
+    return render(
+        request,
+        "app/components/game_hide.html",
+        {"item": item, "hidden": game.hidden},
     )
 
 

@@ -15,6 +15,9 @@
           hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}"}'
           hx-target="#{% component_id 'lists' item %}" hx-trigger="click once"
           @click="listsOpen = true">{% include "app/icons/list-add.svg" with classes="w-4 h-4" %}</button>
+  {% if item.media_type == MediaTypes.GAME.value and media %}
+    <button type="button" class="ml-act" title="{% trans 'Hide or show on your public pages' %}" hx-post="{% url 'game_hide' item.id %}" hx-swap="none" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>{% include "app/icons/eye-closed.svg" with classes="w-4 h-4" %}</button>
+  {% endif %}
   {% if item.media_type == MediaTypes.GAME.value and item.work %}
     <a class="ml-act ml-act-lib" title="{% trans 'Open in your library' %}" href="{% url 'ml_work' item.work.id %}">{% include "app/icons/book-open.svg" with classes="w-4 h-4" %}</a>
   {% endif %}

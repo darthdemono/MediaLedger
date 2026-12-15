@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load i18n app_tags %}
+{% block title %}{{ entry.item.title }} - {{ target_user.username }}{% endblock title %}
+{% block sidebar_own_media %}{% if request.user.is_authenticated %}{{ block.super }}{% endif %}{% endblock sidebar_own_media %}
+{% block search_bar %}{% if request.user.is_authenticated %}{{ block.super }}{% endif %}{% endblock search_bar %}
+{% block content %}
+  <script type="application/ld+json">{{ ld|safe }}</script>
+  <p class="mb-4 text-sm"><a class="text-indigo-300 hover:underline" href="{% url 'public_games' target_user.username %}">&larr; {{ target_user.username }} {% trans "Games" %}</a></p>
+  <div class="flex flex-col md:flex-row gap-6">
+    <img src="{{ entry.item.image }}" alt="{{ entry.item.title }}" class="w-48 rounded-lg shadow-lg bg-[#2a2f35] object-cover self-start">
+    <div class="flex-1 min-w-0">
+      <h1 class="text-3xl font-bold">{{ entry.item.title }}</h1>
+      <p class="mt-1 text-sm font-medium {{ entry.status|status_color }}">{{ entry.status }}{% if entry.score is not None %} <span class="text-gray-300">&middot; {{ entry.score }}/10</span>{% endif %}{% if entry.progress %} <span class="text-gray-300">&middot; {{ entry.formatted_progress }}</span>{% endif %}</p>
+      {% if oses %}<p class="mt-2 flex flex-wrap gap-1">{% for o in oses %}<span class="ml-os">{{ o }}</span>{% endfor %}</p>{% endif %}
+      <div class="mt-5 space-y-3">
+        {% for rec in records %}
+          <article class="ml-rec">
+            <header class="flex items-center gap-2"><span class="ml-rec-kind">{{ rec.get_kind_display }}</span><h3 class="font-semibold text-white mr-auto">{{ rec.title|default:"Untitled" }}</h3>{% if rec.happened_on %}<time class="text-xs text-gray-500">{{ rec.happened_on|date:"Y-m-d" }}</time>{% endif %}</header>
+            {% if rec.fields %}<dl class="ml-rec-fields">{% for name, value in rec.fields %}{% if value %}<div><dt>{{ name }}</dt><dd>{% field_display name value %}</dd></div>{% endif %}{% endfor %}</dl>{% endif %}
+            {% if rec.text %}<div class="ml-md ml-rec-text">{{ rec.text|md }}</div>{% endif %}
+          </article>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+{% endblock content %}
