@@ -455,8 +455,8 @@ def status_config(status):
 
 @register.filter
 def status_color(status):
-    """Return the color associated with the status."""
-    return config.get_status_text_color(status)
+    """Return the color associated with the status, or none when unset."""
+    return config.get_status_text_color(status) if status else "text-gray-400"
 
 
 @register.filter

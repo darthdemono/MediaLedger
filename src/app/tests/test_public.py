@@ -57,6 +57,16 @@ class JournalLibraryTests(TestCase):
         )
 
 
+class StatusColorTests(TestCase):
+    """Untracked items have no status and must not break cards."""
+
+    def test_empty_status_has_a_colour(self):
+        """The details page lists related items that are not tracked yet."""
+        from app.templatetags.app_tags import status_color  # noqa: PLC0415
+
+        self.assertTrue(status_color(""))
+
+
 class LibraryLinkTests(TestCase):
     """A tracked game with no store entry still shows in the library."""
 
