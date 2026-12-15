@@ -1,7 +1,7 @@
 {% load app_tags i18n %}
 {# Journal-style card for every medium: poster left, title, facts, comment, date. No type label. #}
 {% with user=target_user|default:user %}
-<div class="ml-card group {% if active %}ring-slate-400{% endif %}"
+<div class="ml-card group" data-status="{{ media.status }}"
      x-data="{ trackOpen: false, listsOpen: false, historyOpen: false }">
   <a href="{{ item|media_url }}" class="ml-card-poster">
     <img alt="{{ title }}" class="lazyload {% if item.image != IMG_NONE %}object-cover{% endif %}"

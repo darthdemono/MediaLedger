@@ -155,7 +155,7 @@ class User(AbstractUser):
         max_length=8, default=RatingScaleChoices.FIVE, choices=RatingScaleChoices
     )
     theme = models.CharField(
-        max_length=20, default=ThemeChoices.DARK, choices=ThemeChoices
+        max_length=20, default=ThemeChoices.AMOLED, choices=ThemeChoices
     )
     parent = models.ForeignKey(
         "self",

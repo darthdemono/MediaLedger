@@ -106,7 +106,7 @@ form.htmx-request button, button.htmx-request { opacity: 0.5; pointer-events: no
 /* Grid view: poster on the left, text on the right, like the journal. */
 .media-grid.ml-journal-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 25rem), 1fr));
   gap: var(--ml-gap);
 }
 .ml-journal-card { display: flex; }
@@ -115,19 +115,44 @@ form.htmx-request button, button.htmx-request { opacity: 0.5; pointer-events: no
 .ml-journal-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.25rem; }
 .ml-journal-text .ml-card-meta { margin-top: auto; }
 /* Journal-style card: used by every Grid, search and season grid */
-.ml-card { position: relative; display: flex; gap: 1rem; padding: 0.75rem; background: #2a2f35; border-radius: 0.75rem; box-shadow: 0 0 0 1px rgba(255,255,255,0.05); transition: all 0.2s; min-width: 0; }
-.ml-card:hover { background: #30363d; box-shadow: 0 0 0 1px rgba(99,102,241,0.4); }
+.ml-card, .ml-row-card { --st: #64748b; }
+[data-status="Completed"] { --st: #22c55e; } [data-status="In progress"] { --st: #6366f1; } [data-status="Planning"] { --st: #94a3b8; }
+[data-status="Paused"] { --st: #f59e0b; } [data-status="Dropped"] { --st: #ef4444; } [data-status="Endless"] { --st: #38bdf8; }
+[data-status="Backlog"], [data-status="Wishlist"], [data-status="Owned"], [data-status="Available"] { --st: #a78bfa; }
+.ml-card { position: relative; display: flex; gap: 1rem; padding: 0.75rem; background: #2a2f35; border-radius: 0.75rem; box-shadow: inset 3px 0 0 var(--st), 0 0 0 1px rgba(255,255,255,0.1); transition: all 0.2s; min-width: 0; }
+.ml-card:hover { background: #30363d; box-shadow: inset 3px 0 0 var(--st), 0 0 0 1px rgba(99,102,241,0.55); }
+.ml-card-poster { box-shadow: 0 0 0 2px var(--st); border-radius: 0.5rem; }
 .ml-card-poster { flex: none; align-self: flex-start; width: 6rem; }
 .ml-card-poster img { width: 100%; aspect-ratio: 2 / 3; border-radius: 0.5rem; background: #3e454d; box-shadow: 0 2px 6px rgba(0,0,0,0.4); }
 .ml-card-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.25rem; padding: 0.125rem 0; }
 .ml-card-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-height: 1.75rem; }
-.ml-card-title { font-weight: 600; color: #fff; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ml-card-title { font-weight: 600; color: #fff; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .ml-card:hover .ml-card-title { color: #818cf8; }
 .ml-card-sub { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; font-size: 0.75rem; color: #9ca3af; }
 .ml-facts { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; font-size: 0.75rem; color: #cbd5e1; }
 .ml-fact { display: inline-flex; align-items: center; gap: 0.3rem; }
 .ml-snip { position: relative; margin-top: 0.25rem; padding-right: 1.75rem; }
-.ml-snip-text { font-size: 0.8rem; color: #d1d5db; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ml-snip-text { font-size: 0.8rem; color: #d1d5db; max-height: 7.5rem; overflow: hidden; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
+.ml-md p { margin: 0 0 0.35rem; line-height: 1.35; } .ml-md p:last-child { margin-bottom: 0; }
+.ml-md ul { margin: 0 0 0.35rem 1rem; list-style: disc; } .ml-md strong { color: #fff; } .ml-md em { color: #e5e7eb; }
+.ml-md code { background: rgba(255,255,255,0.08); padding: 0 0.25rem; border-radius: 0.25rem; }
+.ml-md a { color: #818cf8; text-decoration: underline; } .ml-md hr { border-color: rgba(255,255,255,0.12); margin: 0.4rem 0; }
+.ml-tab { padding: 0.2rem 0.7rem; border-radius: 999px; font-size: 0.8rem; color: #9ca3af; cursor: pointer; background: rgba(255,255,255,0.05); }
+.ml-tab span { opacity: 0.6; margin-left: 0.2rem; } .ml-tab.on, .ml-tab:hover { color: #fff; background: #4f46e5; }
+.ml-add { padding: 0.25rem 0.7rem; border-radius: 0.4rem; background: rgba(255,255,255,0.07); color: #e5e7eb; cursor: pointer; } .ml-add:hover, .ml-add.on { background: #4f46e5; color: #fff; }
+.ml-rec { padding: 0.75rem; border-radius: 0.6rem; background: rgba(0,0,0,0.25); box-shadow: inset 3px 0 0 #6366f1, 0 0 0 1px rgba(255,255,255,0.08); }
+.ml-rec[data-kind="system"] { box-shadow: inset 3px 0 0 #38bdf8, 0 0 0 1px rgba(255,255,255,0.08); } .ml-rec[data-kind="account"] { box-shadow: inset 3px 0 0 #f59e0b, 0 0 0 1px rgba(255,255,255,0.08); }
+.ml-rec[data-kind="review"] { box-shadow: inset 3px 0 0 #22c55e, 0 0 0 1px rgba(255,255,255,0.08); }
+.ml-rec-kind { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.08em; color: #a5b4fc; }
+.ml-rec-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.4rem 1rem; margin: 0.6rem 0; }
+.ml-rec-fields dt { font-size: 0.7rem; color: #9ca3af; } .ml-rec-fields dd { color: #fff; font-size: 0.9rem; overflow-wrap: anywhere; }
+.ml-fv-bar { position: relative; display: block; height: 1.4rem; border-radius: 0.4rem; background: rgba(255,255,255,0.08); overflow: hidden; }
+.ml-fv-bar span { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #4f46e5, #818cf8); }
+.ml-fv-bar b { position: relative; display: block; text-align: center; font-size: 0.8rem; line-height: 1.4rem; color: #fff; }
+.ml-fv-handle { color: #a5b4fc; font-weight: 600; } .ml-fv-rank { display: inline-block; padding: 0 0.6rem; border-radius: 999px; background: rgba(245,158,11,0.18); color: #fbbf24; font-weight: 700; }
+.ml-rec-text { margin-top: 0.5rem; font-size: 0.9rem; }
+.ml-input { background: #1d2125; border-radius: 0.4rem; padding: 0.35rem 0.6rem; color: #fff; box-shadow: 0 0 0 1px rgba(255,255,255,0.12); }
+.ml-md-h { font-weight: 700; color: #fff; margin: 0.3rem 0 0.2rem; }
 .ml-snip-del { position: absolute; top: -0.25rem; right: 0; font-size: 1.1rem; opacity: 0; }
 .ml-snip:hover .ml-snip-del, .ml-snip-del:focus { opacity: 1; }
 .ml-card-date { margin-top: auto; align-self: flex-end; padding-top: 0.5rem; font-size: 0.7rem; color: #6b7280; }

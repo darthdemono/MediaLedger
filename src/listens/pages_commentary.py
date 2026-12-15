@@ -161,12 +161,23 @@ def commentary(request, username):
     if subject in TAKE_FIELD:
         takes = takes.filter(**{TAKE_FIELD[subject] + "__isnull": False})
     items = [
-        {"when": t.updated_at, "take": t, "cover": _take_cover(t)} for t in takes[:FEED]
+        {
+            "when": t.updated_at,
+            "take": t,
+            "cover": _take_cover(t),
+            "label": (t.artist or t.release or t.track).__str__(),
+        }
+        for t in takes[:FEED]
     ]
     if show in {"all", "notes"} and subject in {"", "song"}:
         notes = Note.objects.filter(user=request.user).select_related("track")
         items += [
-            {"when": n.created_at, "note": n, "cover": n.track.release_id}
+            {
+                "when": n.created_at,
+                "note": n,
+                "cover": n.track.release_id,
+                "label": n.track.title,
+            }
             for n in notes[:FEED]
         ]
     items.sort(key=lambda i: i["when"], reverse=True)
