@@ -1,10 +1,6 @@
-{% extends "base.html" %}
+{% extends "app/visitor_base.html" %}
 {% load app_tags i18n %}
 {% block title %}{% trans "Journal" %} - MediaLedger{% endblock title %}
-{% if public %}
-  {% block sidebar_own_media %}{% if request.user.is_authenticated %}{{ block.super }}{% endif %}{% endblock sidebar_own_media %}
-  {% block search_bar %}{% if request.user.is_authenticated %}{{ block.super }}{% endif %}{% endblock search_bar %}
-{% endif %}
 {% block content %}
   <header class="mb-6">
     <h1 class="text-3xl font-bold">{% trans "Journal" %}{% if public %} <span class="text-gray-400 text-xl">{{ target_user.username }}</span>{% endif %}</h1>

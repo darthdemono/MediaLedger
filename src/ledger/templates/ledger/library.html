@@ -1,9 +1,5 @@
-{% extends "base.html" %}
+{% extends "app/visitor_base.html" %}
 {% block title %}Library{% endblock title %}
-{% if public %}
-  {% block sidebar_own_media %}{% if request.user.is_authenticated %}{{ block.super }}{% endif %}{% endblock sidebar_own_media %}
-  {% block search_bar %}{% if request.user.is_authenticated %}{{ block.super }}{% endif %}{% endblock search_bar %}
-{% endif %}
 {% block content %}
   <div class="flex flex-wrap items-end justify-between gap-4 mb-5">
     <div>
