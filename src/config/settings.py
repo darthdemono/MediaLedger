@@ -630,6 +630,7 @@ JELLYFIN_NOW_KEY = config("JELLYFIN_NOW_KEY", default="")
 # Who is who: "navidrome_name:medialedger_name,..." for each server. A player that
 # is not listed here is not shown to anyone, unless MediaLedger has one account.
 ML_NAVIDROME_USERS = config("ML_NAVIDROME_USERS", default="")
+ML_NAVIDROME_DB = config("ML_NAVIDROME_DB", default="")  # path to navidrome.db
 ML_STEAM_USERS = config("ML_STEAM_USERS", default="")  # "steamid64:medialedger_name"
 ML_JELLYFIN_USERS = config("ML_JELLYFIN_USERS", default="")
 JELLYFIN_URL = config("JELLYFIN_URL", default="")
@@ -694,6 +695,7 @@ JOBS_SCHEDULE = {
         "task": "Refresh relations",
         "schedule": 60 * 60 * 24 * 7,  # weekly
     },
+    "sync_navidrome": {"task": "Sync Navidrome listens", "schedule": 60 * 10},
     "cleanup_user_messages": {
         "task": "Cleanup user messages",
         "schedule": 60 * 60 * 24,  # every 24 hours

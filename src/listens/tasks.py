@@ -4,8 +4,8 @@ from django.conf import settings
 from django.db.models import Max
 
 from config.jobs import shared_task
-from listens import relay
-from listens.importers import sync_lastfm
+from listens import koito, relay
+from listens.importers import import_koito, sync_lastfm
 from listens.models import Listen
 from users.models import User
 
@@ -21,6 +21,15 @@ def sync_lastfm_job():
     )["t"]
     since = int(newest.timestamp()) + 1 if newest else None
     return sync_lastfm(user, settings.LASTFM_API_KEY, settings.LASTFM_USER, since)
+
+
+@shared_task(name="Sync Navidrome listens")
+def sync_navidrome_job():
+    """Read new plays from Navidrome's own database (mounted read-only)."""
+    user = User.objects.order_by("id").first()
+    if user is None or not settings.ML_NAVIDROME_DB:
+        return None
+    return import_koito(user, koito.read_path(settings.ML_NAVIDROME_DB))
 
 
 @shared_task(name="Sync ListenBrainz")
