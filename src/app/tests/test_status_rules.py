@@ -123,12 +123,12 @@ class EndDateRules(TestCase):
         self.assertIsNone(game.end_date)
 
     def test_game_form_rejects_a_status_the_list_does_not_have(self):
-        """Planning is a plan, not a game status."""
+        """A status outside the game list is refused."""
         data = {
             "media_type": "game",
             "source": "manual",
             "media_id": "2",
-            "status": "Planning",
+            "status": "Watching",
             "progress": "0:00",
             "notes": "",
         }

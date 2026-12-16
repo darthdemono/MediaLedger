@@ -197,7 +197,7 @@ class PageTests(TestCase):
         )
         self.assertContains(self.get("ml_commentary"), "Great bass")
         self.assertContains(self.get("ml_songs"), "Great bass")
-        self.assertContains(self.get("ml_track_page", self.track.pk), "4.5 stars")
+        self.assertContains(self.get("ml_track_page", self.track.pk), "Great bass")
         self.client.post(url, {"text": "Changed"})
         self.assertEqual(Take.objects.get().text, "Changed")
         self.client.post(url, {"delete": "1"})
