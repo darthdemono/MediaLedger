@@ -10,6 +10,7 @@ a game that stops reporting disappears after 90 seconds.
 import json
 from datetime import UTC, datetime
 
+from django.contrib.auth.decorators import login_not_required
 from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
@@ -27,6 +28,7 @@ def _label(body):
     return f"game:{source}"
 
 
+@login_not_required
 @csrf_exempt
 @require_POST
 def playing(request):
