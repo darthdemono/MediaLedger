@@ -459,7 +459,8 @@ def md(text):  # noqa: C901, PLR0912, PLR0915
 
 _PROGRESS = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*/\s*(\d+(?:\.\d+)?)\s*$")
 _HANDLE = re.compile(
-    r"user ?name|handle|gamertag|account name|display name|player", re.IGNORECASE
+    r"user ?name|handle|gamertag|account name|display name|player|^\s*(?:\w+ )?id\s*$",
+    re.IGNORECASE,
 )
 _RANK = re.compile(
     r"rank|level|town ?hall|tier|league|division|\bmr\b|elo|rating|trophies",

@@ -106,8 +106,9 @@ form.htmx-request button, button.htmx-request { opacity: 0.5; pointer-events: no
 /* Grid view: poster on the left, text on the right, like the journal. */
 .media-grid.ml-journal-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 25rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
   gap: var(--ml-gap);
+  align-items: start;
 }
 .ml-journal-card { display: flex; }
 .ml-journal-poster { width: 6.5rem; flex-shrink: 0; }
@@ -148,15 +149,19 @@ form.htmx-request button, button.htmx-request { opacity: 0.5; pointer-events: no
 .ml-fv-bar { position: relative; display: block; height: 1.4rem; border-radius: 0.4rem; background: rgba(255,255,255,0.08); overflow: hidden; }
 .ml-fv-bar span { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #4f46e5, #818cf8); }
 .ml-fv-bar b { position: relative; display: block; text-align: center; font-size: 0.8rem; line-height: 1.4rem; color: #fff; }
-.ml-fv-handle { color: #a5b4fc; font-weight: 600; } .ml-fv-rank { display: inline-block; padding: 0 0.6rem; border-radius: 999px; background: rgba(245,158,11,0.18); color: #fbbf24; font-weight: 700; }
+.ml-fv-handle { color: #a5b4fc; font-weight: 600; font-size: 0.9rem; } .ml-fv-rank { display: inline-block; padding: 0 0.6rem; border-radius: 999px; background: rgba(245,158,11,0.18); color: #fbbf24; font-weight: 700; }
 .ml-rec-text { margin-top: 0.5rem; font-size: 0.9rem; }
 .ml-input { background: #1d2125; border-radius: 0.4rem; padding: 0.35rem 0.6rem; color: #fff; box-shadow: 0 0 0 1px rgba(255,255,255,0.12); }
 .ml-lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 9.5rem)); gap: 1rem 0.9rem; justify-content: start; }
 .ml-lib-tile img, .ml-lib-tile > a > div:first-child, .ml-lib-tile > div > div:first-child { aspect-ratio: 3 / 4; width: 100%; object-fit: cover; }
 .ml-lib-tile .uppercase { font-size: 0.65rem; color: #6b7280; }
 .ml-lib-tile .line-clamp-1 { font-size: 0.75rem; }
-.ml-lib-name { font-size: 0.9rem; line-height: 1.2; margin-top: 0.4rem; overflow-wrap: anywhere; }
-.ml-card-title { font-size: 1.05rem; line-height: 1.25; overflow-wrap: anywhere; }
+.ml-lib-tile { position: relative; }
+.ml-lib-game { position: absolute; top: 0.25rem; left: 0.25rem; padding: 0.1rem 0.4rem; border-radius: 0.25rem; background: rgba(0,0,0,0.7); font-size: 0.65rem; color: #a5b4fc; }
+.ml-lib-game:hover { color: #fff; }
+.ml-lib-hide { position: absolute; top: 0.25rem; right: 0.25rem; }
+.ml-lib-name { font-size: 0.9rem; line-height: 1.2; margin-top: 0.4rem; overflow-wrap: break-word; word-break: normal; hyphens: none; }
+.ml-game-title { display: block; flex: 1 1 auto; min-width: min-content; font-size: 1.05rem; line-height: 1.25; overflow-wrap: break-word; word-break: normal; hyphens: none; }
 .ml-os { font-size: 0.65rem; padding: 0.1rem 0.45rem; border-radius: 999px; background: #3e454d; color: #d1d5db; }
 .ml-md-code { background: #0c0c0d; border-radius: 0.5rem; padding: 0.6rem 0.8rem; font-size: 0.8rem; overflow-x: auto; white-space: pre; margin: 0.5rem 0; }
 pre.mermaid { background: #0c0c0d; border-radius: 0.5rem; padding: 0.8rem; overflow-x: auto; margin: 0.5rem 0; text-align: center; }
@@ -168,6 +173,8 @@ pre.mermaid { background: #0c0c0d; border-radius: 0.5rem; padding: 0.8rem; overf
 .ml-snip:hover .ml-snip-del, .ml-snip-del:focus { opacity: 1; }
 .ml-card-date { margin-top: auto; align-self: flex-end; padding-top: 0.5rem; font-size: 0.7rem; color: #6b7280; }
 /* Edit, lists and history buttons: one row, centred on the title line, right edge */
+article.group { position: relative; }
+article.group .ml-actions { position: absolute; top: 0.4rem; right: 0.4rem; z-index: 2; background: rgba(12,12,13,0.92); border-radius: 0.5rem; padding: 0.15rem 0.25rem; }
 .ml-actions { display: flex; align-items: center; gap: 0.25rem; flex: none; opacity: 0; transition: opacity 0.2s; }
 .group:hover .ml-actions, .ml-actions:focus-within { opacity: 1; }
 @media (pointer: coarse) { .ml-actions { opacity: 1; } }

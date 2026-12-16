@@ -9,7 +9,7 @@
 <div class="mb-4 flex flex-wrap items-center gap-2 text-sm">
   {% for value, label, count, active in status_tabs %}
     <a href="?status={{ value }}{% if os_filter %}&os={{ os_filter }}{% endif %}&layout={{ current_layout }}{% if preview %}&preview=1{% endif %}"
-       class="px-3 py-1 rounded-full {% if active %}bg-indigo-600 text-white{% else %}bg-[#2a2f35] {% if value != 'all' %}{{ value|status_color }}{% else %}text-gray-300{% endif %} hover:bg-[#30363d]{% endif %}">{{ label }} <span class="opacity-60">{{ count }}</span></a>
+       class="px-3 py-1 rounded-full {% if active %}bg-indigo-600 text-white{% else %}bg-[#2a2f35] {% if value != 'All' %}{{ value|status_color }}{% else %}text-gray-300{% endif %} hover:bg-[#30363d]{% endif %}">{{ label }} <span class="opacity-60">{{ count }}</span></a>
   {% endfor %}
 </div>
 {% if os_choices %}

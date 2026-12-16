@@ -245,7 +245,9 @@ def _status_tabs(user, media_type, current):
         .annotate(n=Count("id"))
         .order_by()
     )
-    tabs = [("all", _("All"), sum(counts.values()), current == "all")]
+    tabs = [
+        (MediaStatusChoices.ALL.value, _("All"), sum(counts.values()), current == "All")
+    ]
     tabs += [
         (value, label, counts[value], current == value)
         for value, label in config.statuses_for(media_type)
