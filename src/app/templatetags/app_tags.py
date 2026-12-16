@@ -376,11 +376,14 @@ _MD_INLINE = [
 
 
 @register.filter
-def md(text):
+def md(text):  # noqa: C901, PLR0912
     """Render a small safe Markdown subset: escape first, then format."""
-    out, in_list = [], False
+    out, in_list, in_table = [], False, False
     for raw in str(text or "").replace("\r", "").split("\n"):
         line = richtext_spoilers(escape(raw.rstrip()))
+        if in_table and not line.lstrip().startswith("|"):
+            out.append("</table>")
+            in_table = False
         for pattern, repl in _MD_INLINE:
             line = pattern.sub(repl, line)
         bullet = re.match(r"^\s*[-*+]\s+(.*)", line)
@@ -395,18 +398,27 @@ def md(text):
             in_list = False
         head = re.match(r"^(#{1,4})\s+(.*)", line)
         if head:
-            out.append(
-                (
-                    re.compile(r"\[([^\]]+)\]\((https?://[^\s)]+)\)"),
-                    r'<a href="\2" rel="noopener noreferrer" target="_blank">\1</a>',
-                ),
-            )
+            level = len(head.group(1)) + 1
+            out.append(f'<h{level} class="ml-md-h">{head.group(2)}</h{level}>')
+        elif line.lstrip().startswith("|"):
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if not all(re.fullmatch(r":?-{2,}:?", c) for c in cells):
+                tag = "th" if not in_table else "td"
+                row = "".join(f"<{tag}>{c}</{tag}>" for c in cells)
+                out.append(
+                    ("" if in_table else "<table class='ml-md-table'>")
+                    + f"<tr>{row}</tr>"
+                )
+                in_table = True
+            continue
         elif line.strip() in {"---", "***"}:
             out.append("<hr>")
         elif line.strip():
             out.append(f"<p>{line}</p>")
     if in_list:
         out.append("</ul>")
+    if in_table:
+        out.append("</table>")
     return mark_safe("".join(out))  # noqa: S308
 
 
