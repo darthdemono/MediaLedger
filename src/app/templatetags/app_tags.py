@@ -360,6 +360,9 @@ def media_color(media_type):
     return config.get_text_color(media_type)
 
 
+_MD_SAFE_TAGS = re.compile(r"&lt;(/?)(br/?|b|details|summary)&gt;")
+_MD_BLOCK_TAG = re.compile(r"^(</?details>|<summary>.*</summary>)$")
+
 _MD_INLINE = [
     (re.compile(r"`([^`]+)`"), r"<code>\1</code>"),
     (
@@ -376,11 +379,41 @@ _MD_INLINE = [
 
 
 @register.filter
-def md(text):  # noqa: C901, PLR0912
+def md(text):  # noqa: C901, PLR0912, PLR0915
     """Render a small safe Markdown subset: escape first, then format."""
     out, in_list, in_table = [], False, False
+    fence = None  # (language, lines) while inside a ``` block
     for raw in str(text or "").replace("\r", "").split("\n"):
+        mark = re.match(r"^\s*```(\w*)\s*$", raw)
+        if fence is not None:
+            if mark:
+                lang, body = fence
+                cls = "mermaid" if lang == "mermaid" else "ml-md-code"
+                out.append(f'<pre class="{cls}">{escape(chr(10).join(body))}</pre>')
+                fence = None
+            else:
+                fence[1].append(raw)
+            continue
+        if mark:
+            if in_list:
+                out.append("</ul>")
+                in_list = False
+            if in_table:
+                out.append("</table>")
+                in_table = False
+            fence = (mark.group(1).lower(), [])
+            continue
         line = richtext_spoilers(escape(raw.rstrip()))
+        line = _MD_SAFE_TAGS.sub(r"<\1\2>", line)
+        if _MD_BLOCK_TAG.match(line.strip()):
+            if in_table:
+                out.append("</table>")
+                in_table = False
+            if in_list:
+                out.append("</ul>")
+                in_list = False
+            out.append(line.strip())
+            continue
         if in_table and not line.lstrip().startswith("|"):
             out.append("</table>")
             in_table = False
@@ -419,6 +452,8 @@ def md(text):  # noqa: C901, PLR0912
         out.append("</ul>")
     if in_table:
         out.append("</table>")
+    if fence is not None:
+        out.append(f'<pre class="ml-md-code">{escape(chr(10).join(fence[1]))}</pre>')
     return mark_safe("".join(out))  # noqa: S308
 
 

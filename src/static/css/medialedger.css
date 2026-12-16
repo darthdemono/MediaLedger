@@ -155,7 +155,11 @@ form.htmx-request button, button.htmx-request { opacity: 0.5; pointer-events: no
 .ml-lib-tile img, .ml-lib-tile > a > div:first-child, .ml-lib-tile > div > div:first-child { aspect-ratio: 3 / 4; width: 100%; object-fit: cover; }
 .ml-lib-tile .uppercase { font-size: 0.65rem; color: #6b7280; }
 .ml-lib-tile .line-clamp-1 { font-size: 0.75rem; }
+.ml-lib-name { font-size: 0.9rem; line-height: 1.2; margin-top: 0.4rem; overflow-wrap: anywhere; }
+.ml-card-title { font-size: 1.05rem; line-height: 1.25; overflow-wrap: anywhere; }
 .ml-os { font-size: 0.65rem; padding: 0.1rem 0.45rem; border-radius: 999px; background: #3e454d; color: #d1d5db; }
+.ml-md-code { background: #0c0c0d; border-radius: 0.5rem; padding: 0.6rem 0.8rem; font-size: 0.8rem; overflow-x: auto; white-space: pre; margin: 0.5rem 0; }
+pre.mermaid { background: #0c0c0d; border-radius: 0.5rem; padding: 0.8rem; overflow-x: auto; margin: 0.5rem 0; text-align: center; }
 .ml-md-table { border-collapse: collapse; margin: 0.5rem 0; font-size: 0.8rem; display: block; overflow-x: auto; }
 .ml-md-table th, .ml-md-table td { padding: 0.25rem 0.6rem; border: 1px solid rgba(255,255,255,0.08); text-align: left; }
 .ml-md-table th { color: #e5e7eb; background: rgba(255,255,255,0.04); }
