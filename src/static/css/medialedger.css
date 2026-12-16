@@ -156,6 +156,9 @@ form.htmx-request button, button.htmx-request { opacity: 0.5; pointer-events: no
 .ml-lib-tile .uppercase { font-size: 0.65rem; color: #6b7280; }
 .ml-lib-tile .line-clamp-1 { font-size: 0.75rem; }
 .ml-os { font-size: 0.65rem; padding: 0.1rem 0.45rem; border-radius: 999px; background: #3e454d; color: #d1d5db; }
+.ml-md-table { border-collapse: collapse; margin: 0.5rem 0; font-size: 0.8rem; display: block; overflow-x: auto; }
+.ml-md-table th, .ml-md-table td { padding: 0.25rem 0.6rem; border: 1px solid rgba(255,255,255,0.08); text-align: left; }
+.ml-md-table th { color: #e5e7eb; background: rgba(255,255,255,0.04); }
 .ml-md-h { font-weight: 700; color: #fff; margin: 0.3rem 0 0.2rem; }
 .ml-snip-del { position: absolute; top: -0.25rem; right: 0; font-size: 1.1rem; opacity: 0; }
 .ml-snip:hover .ml-snip-del, .ml-snip-del:focus { opacity: 1; }
@@ -176,6 +179,7 @@ form.htmx-request button, button.htmx-request { opacity: 0.5; pointer-events: no
 .ml-row-card > *:not(.ml-row-backdrop) { position: relative; }
 .ml-row-rank { flex: none; width: 2rem; text-align: center; font-weight: 700; color: #6b7280; font-variant-numeric: tabular-nums; }
 .ml-row-cover { flex: none; width: 4.5rem; }
+.ml-cover-game, .ml-row-cover img.ml-cover-game, .ml-lib-tile img { aspect-ratio: 264 / 374 !important; }
 .ml-row-cover img { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 0.5rem; background: #3e454d; }
 .ml-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.2rem; }
 .ml-row-title { font-weight: 700; font-size: 1.05rem; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -166,9 +166,10 @@ PUBLIC_KINDS = ["playthrough", "review", "system", "account"]
 def game(request, username, item_id):
     """One public game: your status, systems and every public record."""
     user = _profile(request, username)
-    entry = get_object_or_404(
-        Game.objects.select_related("item"), user=user, item_id=item_id, hidden=False
-    )
+    games = Game.objects.select_related("item").filter(user=user, item_id=item_id)
+    if request.user != user:
+        games = games.filter(hidden=False)
+    entry = get_object_or_404(games)
     records = GameRecord.objects.filter(
         user=user, item_id=item_id, kind__in=PUBLIC_KINDS
     )
