@@ -4,10 +4,11 @@ import logging
 
 import requests
 from django.conf import settings
+from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from django.utils.translation import gettext as _
 
-from app.models import Episode, MediaTypes, Movie, Sources, Status
+from app.models import Anime, Episode, MediaTypes, Movie, Sources, Status
 from app.providers.services import ProviderAPIError
 from integrations.imports.helpers import MediaImportError
 from integrations.webhooks.jellyfin import JellyfinWebhookProcessor
@@ -95,6 +96,7 @@ def importer(_identifier, user, _mode):
     counts = {MediaTypes.MOVIE.value: 0, MediaTypes.TV.value: 0}
     skipped = 0
     failed = 0
+    started = timezone.now()
     for item in _played(jf_user):
         try:
             result = _import_item(item, user, series, processor)
@@ -106,6 +108,7 @@ def importer(_identifier, user, _mode):
             skipped += 1
         else:
             counts[result] += 1
+    _drop_rewatch_copies(user, started)
     logger.info(
         "Jellyfin import for %s: %s, skipped %s, failed %s",
         user.username,
@@ -117,6 +120,26 @@ def importer(_identifier, user, _mode):
         "n": skipped + failed
     }
     return {k: v for k, v in counts.items() if v}, note if skipped + failed else ""
+
+
+def _drop_rewatch_copies(user, since):
+    """Remove anime copies this run created for shows that were already tracked.
+
+    The webhook path starts a new rewatch entry when the old one is completed;
+    an import of past plays must never do that.
+    """
+    for fresh in Anime.objects.filter(user=user, created_at__gte=since):
+        older = Anime.objects.filter(
+            user=user, item=fresh.item, created_at__lt=since
+        ).exists()
+        twin = (
+            Anime.objects.filter(user=user, item=fresh.item, created_at__gte=since)
+            .exclude(pk=fresh.pk)
+            .filter(pk__lt=fresh.pk)
+            .exists()
+        )
+        if older or twin:
+            fresh.delete()
 
 
 def _import_item(item, user, series, processor):
