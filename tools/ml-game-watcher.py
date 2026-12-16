@@ -158,17 +158,18 @@ def running(pattern):
 def watch_processes(args):
     """Report a game while its process runs: --proc 'regex=Game name'."""
     rules = [p.split("=", 1) for p in args.proc if "=" in p]
+    details = [p.split("=", 1) for p in args.detail if "=" in p]
     live = {}
     while True:
         for pattern, title in rules:
             started = running(pattern)
             if started:
                 live[title] = started
-                post(
-                    args.url,
-                    args.token,
-                    {"title": title, "source": "This PC", "started_at": started},
-                )
+                body = {"title": title, "source": "This PC", "started_at": started}
+                text = next((t for pat, t in details if running(pat)), "")
+                if text:
+                    body["details"] = text
+                post(args.url, args.token, body)
             elif title in live:
                 del live[title]
                 post(args.url, args.token, {"stopped": True, "source": "This PC"})
@@ -191,6 +192,12 @@ def main():
         nargs="*",
         default=[],
         help="regex=Game name: report that game while a matching process runs",
+    )
+    ap.add_argument(
+        "--detail",
+        nargs="*",
+        default=[],
+        help="regex=Text: show Text under the game while a matching process runs",
     )
     ap.add_argument("--no-ipc", action="store_true", help="skip the Discord socket")
     args = ap.parse_args()

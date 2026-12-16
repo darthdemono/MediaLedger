@@ -35,7 +35,7 @@ curl -X POST http://localhost:8000/ml/games/playing \
 `tools/ml-game-watcher.py` uses only the Python standard library and has two modes:
 
 - Discord Rich Presence: it listens on a `discord-ipc-N` socket and forwards what games announce.
-- Process watching: `--proc 'regex=Game name'` reports a game while a process whose command line matches the regex is running. Add `--no-ipc` to skip the Discord socket.
+- Process watching: `--proc 'regex=Game name'` reports a game while a process whose command line matches the regex is running. Add `--no-ipc` to skip the Discord socket. `--detail 'regex=Text'` shows Text under the game while a process matching the regex runs.
 
 ```
 ML_URL=http://localhost:8000 ML_TOKEN=... python3 tools/ml-game-watcher.py --no-ipc --proc 'eldenring=Elden Ring'
