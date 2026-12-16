@@ -165,6 +165,7 @@ form.htmx-request button, button.htmx-request { opacity: 0.5; pointer-events: no
 .ml-os { font-size: 0.65rem; padding: 0.1rem 0.45rem; border-radius: 999px; background: #3e454d; color: #d1d5db; }
 .ml-md-code { background: #0c0c0d; border-radius: 0.5rem; padding: 0.6rem 0.8rem; font-size: 0.8rem; overflow-x: auto; white-space: pre; margin: 0.5rem 0; }
 pre.mermaid { background: #0c0c0d; border-radius: 0.5rem; padding: 0.8rem; overflow-x: auto; margin: 0.5rem 0; text-align: center; }
+.ml-md-table { min-width: 24rem; }
 .ml-md-table { border-collapse: collapse; margin: 0.5rem 0; font-size: 0.8rem; display: block; overflow-x: auto; }
 .ml-md-table th, .ml-md-table td { padding: 0.25rem 0.6rem; border: 1px solid rgba(255,255,255,0.08); text-align: left; }
 .ml-md-table th { color: #e5e7eb; background: rgba(255,255,255,0.04); }
@@ -174,7 +175,8 @@ pre.mermaid { background: #0c0c0d; border-radius: 0.5rem; padding: 0.8rem; overf
 .ml-card-date { margin-top: auto; align-self: flex-end; padding-top: 0.5rem; font-size: 0.7rem; color: #6b7280; }
 /* Edit, lists and history buttons: one row, centred on the title line, right edge */
 article.group { position: relative; }
-article.group .ml-actions { position: absolute; top: 0.4rem; right: 0.4rem; z-index: 2; background: rgba(12,12,13,0.92); border-radius: 0.5rem; padding: 0.15rem 0.25rem; }
+article.group:has(.ml-actions) { padding-right: 3rem; }
+article.group .ml-actions { position: absolute; top: 0.5rem; right: 0.5rem; bottom: 0.5rem; z-index: 2; flex-direction: column; justify-content: flex-start; gap: 0.35rem; }
 .ml-actions { display: flex; align-items: center; gap: 0.25rem; flex: none; opacity: 0; transition: opacity 0.2s; }
 .group:hover .ml-actions, .ml-actions:focus-within { opacity: 1; }
 @media (pointer: coarse) { .ml-actions { opacity: 1; } }

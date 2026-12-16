@@ -140,7 +140,19 @@ def _played_without_store(user, query):
     )
     if query:
         works = works.filter(title__icontains=query)
-    return [_Played(w) for w in works.order_by("title")]
+    # "Bloodborne: Complete Edition" is the same game as an owned "Bloodborne"
+    owned_titles = {
+        t.lower()
+        for t in Entitlement.objects.filter(user=user).values_list(
+            "work__title", flat=True
+        )
+    }
+
+    def has_entry(title):
+        t = title.lower()
+        return any(t.startswith((o + ":", o + " -")) for o in owned_titles)
+
+    return [_Played(w) for w in works.order_by("title") if not has_entry(w.title)]
 
 
 @login_required
