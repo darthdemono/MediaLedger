@@ -1,7 +1,7 @@
 {% load listens_tags %}
 <div class="ml-now-item {% if hero %}ml-now-hero{% endif %}">
   {% if hero and item.art %}<div class="ml-now-backdrop" style="background-image: url('{{ item.art }}')"></div>{% endif %}
-  <div class="ml-now-cover"><span>{{ item.title|slice:":1"|upper }}</span>{% if item.art %}<img src="{{ item.art }}" alt="" loading="lazy">{% endif %}</div>
+  <div class="ml-now-cover{% if item.kind != 'music' %} ml-now-tall{% endif %}"><span>{{ item.title|slice:":1"|upper }}</span>{% if item.art %}<img src="{{ item.art }}" alt="" loading="lazy">{% endif %}</div>
   <div class="ml-now-main">
     <div class="ml-now-source"><span class="ml-now-dot {% if not item.playing %}paused{% endif %}"></span>{{ item.source }}{% if not item.playing %} &middot; paused{% endif %}</div>
     <div class="ml-now-title">{% if item.track_id %}<a href="{% url 'ml_track_page' user.username item.track_id %}">{{ item.title }}</a>{% else %}{{ item.title }}{% endif %}</div>

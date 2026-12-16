@@ -261,7 +261,7 @@ class PageTests(TestCase):
     def test_connections_and_import_pages(self):
         """Connections lists sources; the import page lists adapters once."""
         page = self.get("ml_connections")
-        self.assertContains(page, "Playing now sources")
+        self.assertContains(page, "Services")
         self.assertContains(page, "playing-now")
         self.assertContains(self.get("ml_import_music"), "YouTube Music")
 

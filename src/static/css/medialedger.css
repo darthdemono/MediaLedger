@@ -292,6 +292,13 @@ article.group .ml-actions { position: absolute; top: 0.5rem; right: 0.5rem; bott
 .ml-now-item > *:not(.ml-now-backdrop) { position: relative; }
 .ml-now-cover { flex: none; width: 4.5rem; aspect-ratio: 1 / 1; border-radius: 0.6rem; overflow: hidden; background: #3e454d; position: relative; display: grid; place-items: center; font-size: 1.6rem; font-weight: 700; color: #9ca3af; box-shadow: 0 6px 18px rgba(0,0,0,0.5); }
 .ml-now-hero .ml-now-cover { width: 10rem; border-radius: 0.9rem; font-size: 3rem; }
+.ml-conn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.8rem; }
+.ml-conn-card { padding: 0.8rem 1rem; border-radius: 0.7rem; background: #0c0c0d; }
+.ml-conn-name { display: flex; align-items: center; gap: 0.5rem; font-weight: 700; color: #fff; }
+.ml-conn-state { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: #a5b4fc; margin-top: 0.2rem; }
+.ml-conn-detail { font-size: 0.8rem; color: #9ca3af; margin-top: 0.3rem; }
+.ml-now-cover.ml-now-tall { width: 5.5rem; aspect-ratio: 2 / 3; }
+.ml-now-hero .ml-now-cover.ml-now-tall { width: 11rem; }
 .ml-now-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .ml-now-main { flex: 1; min-width: 0; }
 .ml-now-source { display: flex; align-items: center; gap: 0.45rem; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: #a5b4fc; }

@@ -1,4 +1,5 @@
 from django.urls import path
+from django.views.generic import RedirectView
 
 from listens import (
     games_live,
@@ -50,7 +51,11 @@ urlpatterns = [
     ),
     path("<str:username>/music/now", t.now_page, name="ml_now"),
     path("<str:username>/music/now/card", t.now_card, name="ml_now_card"),
-    path("<str:username>/music/connections", t.connections, name="ml_connections"),
+    path("<str:username>/connections", t.connections, name="ml_connections"),
+    path(
+        "<str:username>/music/connections",
+        RedirectView.as_view(pattern_name="ml_connections"),
+    ),
     path("<str:username>/music/cover/<int:pk>", t.cover, name="ml_cover"),
     path("ml/music/", views.legacy_music),
     path("ml/now/strip", t.now_strip, name="ml_now_strip"),
