@@ -214,15 +214,26 @@ def _hide_linked(user, media_type, queryset):
 
 
 def _by_system(request, target_user, media_type, queryset):
-    """Filter games by system; visitors get the owner's public default."""
+    """Filter games by system group. Default: your saved choice, else PC, Xbox, PS."""
+    if media_type != MediaTypes.GAME.value:
+        return queryset, []
     choice = request.GET.get("os")
-    if choice is None and (
-        request.user != target_user or request.GET.get("preview") == "1"
-    ):
-        choice = target_user.public_os_filter
-    if media_type == MediaTypes.GAME.value and choice in platforms.OS_LABEL:
-        return queryset.filter(item__oses__contains=f",{choice},"), choice
-    return queryset, ""
+    if choice is None:
+        saved = target_user.public_os_filter
+        choice = {"": ",".join(platforms.DEFAULT_GROUPS), "all": ""}.get(saved, saved)
+    groups = platforms.parse_groups(choice)
+    if not groups:
+        return queryset, []
+    return queryset.filter(platforms.group_q(groups)), groups
+
+
+def _os_pills(active):
+    """Return [(label, is_on, os_value_after_click)] so each pill toggles a group."""
+    pills = []
+    for key, label, _systems in platforms.GROUPS:
+        after = [k for k in active if k != key] if key in active else [*active, key]
+        pills.append((label, key in active, ",".join(after)))
+    return pills
 
 
 def _status_tabs(user, media_type, current):
@@ -247,8 +258,8 @@ def _status_tabs(user, media_type, current):
 @require_POST
 def set_public_os(request):
     """Save which system the public game list shows by default."""
-    choice = request.POST.get("os", "")
-    request.user.public_os_filter = choice if choice in platforms.OS_LABEL else ""
+    groups = platforms.parse_groups(request.POST.get("os", ""))
+    request.user.public_os_filter = ",".join(groups) or "all"
     request.user.save(update_fields=["public_os_filter"])
     return redirect(request.POST.get("next") or "home")
 
@@ -367,10 +378,9 @@ def media_list(request, username, media_type):
         "target_user": target_user,
         "fell_back_from": fell_back_from,
         "status_tabs": _status_tabs(target_user, media_type, status_filter),
-        "os_filter": os_filter,
-        "os_choices": platforms.OS_CHOICES
-        if media_type == MediaTypes.GAME.value
-        else [],
+        "os_filter": ",".join(os_filter),
+        "os_pills": _os_pills(os_filter),
+        "os_choices": platforms.GROUPS if media_type == MediaTypes.GAME.value else [],
     }
 
     # Handle HTMX requests for partial updates. Soft-navigation requests (e.g.

@@ -34,6 +34,37 @@ def buckets(names):
     return [key for key, _label in OS_CHOICES if key in found]
 
 
+# What the filter pills offer. PC covers Windows, Linux and macOS.
+GROUPS = [
+    ("pc", "PC", ("windows", "linux", "macos")),
+    ("xbox", "Xbox", ("xbox",)),
+    ("playstation", "PlayStation", ("playstation",)),
+    ("nintendo", "Nintendo", ("nintendo",)),
+    ("mobile", "Mobile", ("mobile",)),
+    ("web", "Web", ("web",)),
+]
+GROUP_LABEL = {key: label for key, label, _systems in GROUPS}
+DEFAULT_GROUPS = ["pc", "xbox", "playstation"]
+
+
+def parse_groups(raw):
+    """Return the valid group keys in a comma string, in menu order."""
+    wanted = {part.strip() for part in str(raw or "").split(",")}
+    return [key for key, _label, _systems in GROUPS if key in wanted]
+
+
+def group_q(groups):
+    """Return a Q that keeps games on any chosen group, or of unknown system."""
+    from django.db.models import Q  # noqa: PLC0415
+
+    keep = Q(item__oses="")
+    for key, _label, systems in GROUPS:
+        if key in groups:
+            for system in systems:
+                keep |= Q(item__oses__contains=f",{system},")
+    return keep
+
+
 def pack(keys):
     """Store keys as ',windows,linux,' so a plain contains filter works."""
     return f",{','.join(keys)}," if keys else ""

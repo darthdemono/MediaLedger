@@ -57,6 +57,36 @@ class JournalLibraryTests(TestCase):
         )
 
 
+class SystemGroupTests(TestCase):
+    """PC covers Windows, Linux and macOS; unknown systems stay visible."""
+
+    def test_groups_parse_and_filter(self):
+        """Default groups: PC, Xbox, PlayStation; a Switch game is left out."""
+        user = User.objects.create_user(username="joy", password="x")  # noqa: S106
+        self.client.login(username="joy", password="x")  # noqa: S106
+        for n, (title, oses) in enumerate(
+            [("Pc game", ",linux,"), ("Switch game", ",nintendo,"), ("Manual game", "")]
+        ):
+            item = Item.objects.create(
+                media_id=str(n),
+                source=Sources.MANUAL.value,
+                media_type=MediaTypes.GAME.value,
+                title=title,
+                image="x",
+                oses=oses,
+            )
+            Game.objects.create(item=item, user=user, status=Status.IN_PROGRESS.value)
+        page = self.client.get(reverse("medialist", args=["joy", "game"]))
+        self.assertContains(page, "Pc game")
+        self.assertContains(page, "Manual game")
+        self.assertNotContains(page, "Switch game")
+        everything = self.client.get(
+            reverse("medialist", args=["joy", "game"]) + "?os="
+        )
+        self.assertContains(everything, "Switch game")
+        self.assertEqual(platforms.parse_groups("xbox, junk,pc"), ["pc", "xbox"])
+
+
 class PublicGamesTests(TestCase):
     """The public Games pages show account details and honour hidden games."""
 

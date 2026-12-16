@@ -184,7 +184,7 @@ class User(AbstractUser):
         default=True, help_text=_("Toggle profile visibility to anonymous users")
     )
     # Which system the public game list shows when a visitor picks none ("" = all)
-    public_os_filter = models.CharField(max_length=12, blank=True, default="")
+    public_os_filter = models.CharField(max_length=60, blank=True, default="")
 
     last_search_type = models.CharField(
         max_length=10,
