@@ -60,6 +60,7 @@ urlpatterns = [
     path("ml/music/", views.legacy_music),
     path("ml/now/strip", t.now_strip, name="ml_now_strip"),
     path("ml/games/playing", games_live.playing, name="ml_games_playing"),
+    path("ml/games/titles", games_live.titles, name="ml_games_titles"),
     path(
         "<str:username>/music/journal/<str:day>",
         j.day_delete,

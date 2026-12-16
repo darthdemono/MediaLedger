@@ -137,10 +137,10 @@ def started_at(pid):
 
 def running(pattern):
     """Start time of the oldest process whose command line matches, or None."""
-    me = os.getpid()
+    skip = own_family()  # the service wrapper repeats the pattern in its own arguments
     found = []
     for pid in filter(str.isdigit, os.listdir("/proc")):
-        if int(pid) == me:
+        if int(pid) in skip:
             continue
         try:
             with open(f"/proc/{pid}/cmdline", "rb") as f:
@@ -153,6 +153,100 @@ def running(pattern):
             except (OSError, ValueError, IndexError):
                 found.append(time.time())
     return min(found) if found else None
+
+
+def short_title(title):
+    """Drop the edition: 'Bloodborne: Complete Edition' -> 'Bloodborne'."""
+    return re.split(r":| - ", title)[0].strip()
+
+
+def squash(text):
+    return re.sub(r"[^a-z0-9]", "", text.lower())
+
+
+def fetch_titles(args):
+    """Ask the server which games you track: {squashed short title: display name}."""
+    req = urllib.request.Request(  # noqa: S310
+        args.url.rstrip("/") + "/ml/games/titles",
+        headers={"Authorization": f"Token {args.token}"},
+    )
+    try:
+        data = json.loads(urllib.request.urlopen(req, timeout=10).read())  # noqa: S310
+    except (OSError, ValueError):
+        return None
+    found = {}
+    for title in data.get("titles", []):
+        name = short_title(title)
+        key = squash(name)
+        if len(key) >= 5 and not key.isdigit():  # noqa: PLR2004
+            found[key] = name
+    return found
+
+
+def own_family():
+    """This script's pid plus its parents, so the service that runs it is never a game."""
+    pids, pid = set(), os.getpid()
+    while pid > 1 and pid not in pids:
+        pids.add(pid)
+        try:
+            with open(f"/proc/{pid}/stat") as f:
+                pid = int(f.read().rsplit(")", 1)[1].split()[1])
+        except (OSError, ValueError, IndexError):
+            break
+    return pids
+
+
+def candidates(pid):
+    """What a process calls itself: its program, not every word of its arguments."""
+    out = []
+    try:
+        out.append(os.readlink(f"/proc/{pid}/exe"))
+        with open(f"/proc/{pid}/cmdline", "rb") as f:
+            parts = f.read().decode(errors="replace").split("\0")
+    except OSError:
+        return out
+    out.append(parts[0])
+    out += [p for p in parts[1:] if re.search(r"\.(exe|appimage|x86_64|bin)$", p, re.I)]
+    return out
+
+
+def detect(titles):
+    """Return {display name: start time} for tracked games running right now."""
+    skip, hits = own_family(), {}
+    for pid in filter(str.isdigit, os.listdir("/proc")):
+        if int(pid) in skip:
+            continue
+        text = squash(" ".join(candidates(pid)))
+        for key, name in titles.items():
+            if key in text:
+                try:
+                    start = started_at(pid)
+                except (OSError, ValueError, IndexError):
+                    start = time.time()
+                hits[name] = min(start, hits.get(name, start))
+    return hits
+
+
+def watch_auto(args):
+    """Report whichever tracked game is running, with nothing set up per game."""
+    titles, fetched, live = {}, 0, {}
+    details = [p.split("=", 1) for p in args.detail if "=" in p]
+    while True:
+        if time.time() - fetched > 300:  # noqa: PLR2004
+            titles = fetch_titles(args) or titles
+            fetched = time.time()
+        now = detect(titles)
+        for name, start in now.items():
+            live[name] = start
+            body = {"title": name, "source": "This PC", "started_at": start}
+            text = next((t for pat, t in details if running(pat)), "")
+            if text:
+                body["details"] = text
+            post(args.url, args.token, body)
+        for name in set(live) - set(now):
+            del live[name]
+            post(args.url, args.token, {"stopped": True, "source": "This PC"})
+        time.sleep(HEARTBEAT / 2)
 
 
 def watch_processes(args):
@@ -199,6 +293,11 @@ def main():
         default=[],
         help="regex=Text: show Text under the game while a matching process runs",
     )
+    ap.add_argument(
+        "--auto",
+        action="store_true",
+        help="recognise the games you track by their program name, no rules needed",
+    )
     ap.add_argument("--no-ipc", action="store_true", help="skip the Discord socket")
     args = ap.parse_args()
     args.names = dict(n.split("=", 1) for n in args.names if "=" in n)
@@ -206,6 +305,8 @@ def main():
         raise SystemExit("set ML_TOKEN (your MediaLedger token) or pass --token")
     if args.proc:
         threading.Thread(target=watch_processes, args=(args,), daemon=True).start()
+    if args.auto:
+        threading.Thread(target=watch_auto, args=(args,), daemon=True).start()
     if args.no_ipc:
         threading.Event().wait()
     base = os.environ.get("XDG_RUNTIME_DIR") or os.environ.get("TMPDIR") or "/tmp"  # noqa: S108

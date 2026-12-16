@@ -40,3 +40,7 @@ curl -X POST http://localhost:8000/ml/games/playing \
 ```
 ML_URL=http://localhost:8000 ML_TOKEN=... python3 tools/ml-game-watcher.py --no-ipc --proc 'eldenring=Elden Ring'
 ```
+
+## Recognising games automatically
+
+`GET /ml/games/titles` (same token) returns `{"titles": [...]}`, the games you track. `tools/ml-game-watcher.py --auto` fetches that list every five minutes and reports any tracked game whose program is running, using the real process start time, and clears it when the program ends. No per-game rule is needed: add a game to your library and it is recognised. `--detail 'regex=Text'` still adds a detail line while a matching process runs.

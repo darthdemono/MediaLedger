@@ -30,7 +30,7 @@ def fetch_items():
             "IncludeItemTypes": "Movie,Series",
             "Fields": "ProviderIds",
         },
-        headers={"X-Emby-Token": settings.JELLYFIN_API_KEY},
+        headers={"Authorization": f'MediaBrowser Token="{settings.JELLYFIN_API_KEY}"'},
         timeout=settings.REQUEST_TIMEOUT,
     )
     response.raise_for_status()

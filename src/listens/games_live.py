@@ -15,7 +15,7 @@ from django.contrib.auth.decorators import login_not_required
 from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 
 from app.models import Game
 from listens.api import _error, _user
@@ -72,6 +72,17 @@ def playing(request):
         },
     )
     return JsonResponse({"status": "ok"})
+
+
+@login_not_required
+@require_GET
+def titles(request):
+    """List the games you track, so a watcher can recognise them by themselves."""
+    user = _user(request)
+    if user is None:
+        return _error(401, "Invalid authorization token.")
+    names = Game.objects.filter(user=user).values_list("item__title", flat=True)
+    return JsonResponse({"titles": sorted(set(names))})
 
 
 def alive(row):

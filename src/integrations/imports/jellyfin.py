@@ -8,6 +8,7 @@ from django.utils.dateparse import parse_datetime
 from django.utils.translation import gettext as _
 
 from app.models import Episode, MediaTypes, Movie, Sources, Status
+from app.providers.services import ProviderAPIError
 from integrations.imports.helpers import MediaImportError
 from integrations.webhooks.jellyfin import JellyfinWebhookProcessor
 
@@ -28,7 +29,7 @@ def jellyfin_name(user):
 
 def _get(path, **params):
     url = settings.JELLYFIN_URL.rstrip("/") + path
-    headers = {"X-Emby-Token": settings.JELLYFIN_NOW_KEY}
+    headers = {"Authorization": f'MediaBrowser Token="{settings.JELLYFIN_NOW_KEY}"'}
     try:
         response = requests.get(url, params=params, headers=headers, timeout=TIMEOUT)
         response.raise_for_status()
@@ -93,68 +94,86 @@ def importer(_identifier, user, _mode):
     processor = JellyfinWebhookProcessor()
     counts = {MediaTypes.MOVIE.value: 0, MediaTypes.TV.value: 0}
     skipped = 0
+    failed = 0
     for item in _played(jf_user):
-        when = _when(item)
-        ids = item.get("ProviderIds", {})
-        payload = {
-            "Event": "MarkPlayed",
-            "Item": {**item, "UserData": {"Played": True}},
-            "Series": {"ProviderIds": series.get(item.get("SeriesId"), {})},
-        }
-        tmdb = ids.get("Tmdb")
-        if item.get("Type") == "Movie":
-            if (
-                not tmdb
-                or Movie.objects.filter(
-                    user=user, item__source=Sources.TMDB.value, item__media_id=tmdb
-                ).exists()
-            ):
-                skipped += 1
-                continue
-            processor._process_media(
-                payload,
-                user,
-                {"tmdb_id": tmdb, "imdb_id": ids.get("Imdb"), "tvdb_id": None},
-            )
-            movie = Movie.objects.filter(user=user, item__media_id=tmdb).first()
-            if movie and when and movie.status == Status.COMPLETED.value:
-                movie.end_date = when
-                movie.save()
-            counts[MediaTypes.MOVIE.value] += 1
+        try:
+            result = _import_item(item, user, series, processor)
+        except ProviderAPIError:  # one episode TMDB cannot find must not stop the rest
+            logger.warning("Jellyfin import: no TMDB data for %s", item.get("Name"))
+            failed += 1
+            continue
+        if result is None:
+            skipped += 1
         else:
-            show = series.get(item.get("SeriesId"), {}).get("Tmdb")
-            if (
-                not show
-                or Episode.objects.filter(
-                    related_season__user=user,
-                    item__media_id=show,
-                    item__season_number=item.get("ParentIndexNumber"),
-                    item__episode_number=item.get("IndexNumber"),
-                ).exists()
-            ):
-                skipped += 1
-                continue
-            processor._process_media(
-                payload,
-                user,
-                processor._extract_external_ids(payload),
-            )
-            episode = (
-                Episode.objects.filter(
-                    related_season__user=user,
-                    item__media_id=show,
-                    item__season_number=item.get("ParentIndexNumber"),
-                    item__episode_number=item.get("IndexNumber"),
-                )
-                .order_by("-created_at")
-                .first()
-            )
-            if episode and when:
-                episode.end_date = when
-                episode.save()
-            counts[MediaTypes.TV.value] += 1
+            counts[result] += 1
     logger.info(
-        "Jellyfin import for %s: %s, skipped %s", user.username, counts, skipped
+        "Jellyfin import for %s: %s, skipped %s, failed %s",
+        user.username,
+        counts,
+        skipped,
+        failed,
     )
-    note = _("%(n)s already tracked or without a TMDB id were skipped") % {"n": skipped}
-    return {k: v for k, v in counts.items() if v}, note if skipped else ""
+    note = _("%(n)s already tracked, without a TMDB id or not found were skipped") % {
+        "n": skipped + failed
+    }
+    return {k: v for k, v in counts.items() if v}, note if skipped + failed else ""
+
+
+def _import_item(item, user, series, processor):
+    """Import one played item; return its media type, or None when skipped."""
+    when = _when(item)
+    ids = item.get("ProviderIds", {})
+    payload = {
+        "Event": "MarkPlayed",
+        "Item": {**item, "UserData": {"Played": True}},
+        "Series": {"ProviderIds": series.get(item.get("SeriesId"), {})},
+    }
+    tmdb = ids.get("Tmdb")
+    if item.get("Type") == "Movie":
+        if (
+            not tmdb
+            or Movie.objects.filter(
+                user=user, item__source=Sources.TMDB.value, item__media_id=tmdb
+            ).exists()
+        ):
+            return None
+        processor._process_media(
+            payload,
+            user,
+            {"tmdb_id": tmdb, "imdb_id": ids.get("Imdb"), "tvdb_id": None},
+        )
+        movie = Movie.objects.filter(user=user, item__media_id=tmdb).first()
+        if movie and when and movie.status == Status.COMPLETED.value:
+            movie.end_date = when
+            movie.save()
+        return MediaTypes.MOVIE.value
+    show = series.get(item.get("SeriesId"), {}).get("Tmdb")
+    if (
+        not show
+        or Episode.objects.filter(
+            related_season__user=user,
+            item__media_id=show,
+            item__season_number=item.get("ParentIndexNumber"),
+            item__episode_number=item.get("IndexNumber"),
+        ).exists()
+    ):
+        return None
+    processor._process_media(
+        payload,
+        user,
+        processor._extract_external_ids(payload),
+    )
+    episode = (
+        Episode.objects.filter(
+            related_season__user=user,
+            item__media_id=show,
+            item__season_number=item.get("ParentIndexNumber"),
+            item__episode_number=item.get("IndexNumber"),
+        )
+        .order_by("-created_at")
+        .first()
+    )
+    if episode and when:
+        episode.end_date = when
+        episode.save()
+    return MediaTypes.TV.value
