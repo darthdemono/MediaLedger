@@ -15,9 +15,11 @@ Only the Python standard library is used. Linux and macOS (unix sockets).
 import argparse
 import json
 import os
+import re
 import socket
 import struct
 import threading
+import time
 import urllib.request
 
 HEARTBEAT = 30
@@ -124,6 +126,41 @@ def serve(conn, args):
         conn.close()
 
 
+def running(pattern):
+    """True when any process command line matches the regex."""
+    me = os.getpid()
+    for pid in filter(str.isdigit, os.listdir("/proc")):
+        if int(pid) == me:
+            continue
+        try:
+            with open(f"/proc/{pid}/cmdline", "rb") as f:
+                line = f.read().replace(b"\0", b" ").decode(errors="replace")
+        except OSError:
+            continue
+        if re.search(pattern, line):
+            return True
+    return False
+
+
+def watch_processes(args):
+    """Report a game while its process runs: --proc 'regex=Game name'."""
+    rules = [p.split("=", 1) for p in args.proc if "=" in p]
+    live = {}
+    while True:
+        for pattern, title in rules:
+            if running(pattern):
+                started = live.setdefault(title, time.time())
+                post(
+                    args.url,
+                    args.token,
+                    {"title": title, "source": "This PC", "started_at": started},
+                )
+            elif title in live:
+                del live[title]
+                post(args.url, args.token, {"stopped": True, "source": "This PC"})
+        time.sleep(HEARTBEAT / 2)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--url", default=os.environ.get("ML_URL", "http://127.0.0.1:8100"))
@@ -135,10 +172,21 @@ def main():
         default=[],
         help="client_id=Game name, for games that send no name",
     )
+    ap.add_argument(
+        "--proc",
+        nargs="*",
+        default=[],
+        help="regex=Game name: report that game while a matching process runs",
+    )
+    ap.add_argument("--no-ipc", action="store_true", help="skip the Discord socket")
     args = ap.parse_args()
     args.names = dict(n.split("=", 1) for n in args.names if "=" in n)
     if not args.token:
         raise SystemExit("set ML_TOKEN (your MediaLedger token) or pass --token")
+    if args.proc:
+        threading.Thread(target=watch_processes, args=(args,), daemon=True).start()
+    if args.no_ipc:
+        threading.Event().wait()
     base = os.environ.get("XDG_RUNTIME_DIR") or os.environ.get("TMPDIR") or "/tmp"  # noqa: S108
     path = os.path.join(base, f"discord-ipc-{args.ipc}")
     if os.path.exists(path):
