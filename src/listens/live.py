@@ -28,7 +28,7 @@ def _pushed(user):
     items = []
     for row in now.active(user):
         if row.client == "game":
-            items.append(games_live.item(row))
+            items.append(games_live.item(row, user))
             continue
         track = Track.objects.filter(
             user=user, key=name_key(row.artist, row.track)
@@ -140,7 +140,9 @@ def items(user):
     ]
     seen = {i["key"] for i in nav}  # one song on one player counts once
     pushed = [i for i in _pushed(user) if i["key"] not in seen]
-    return [finish(i) for i in [*nav, *pushed, *jf, *steam]]
+    # Whatever is actually playing comes before paused players.
+    ordered = sorted([*nav, *pushed, *jf, *steam], key=lambda i: not i.get("playing"))
+    return [finish(i) for i in ordered]
 
 
 def art(kind, ident):

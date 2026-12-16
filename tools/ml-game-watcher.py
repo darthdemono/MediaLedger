@@ -126,9 +126,19 @@ def serve(conn, args):
         conn.close()
 
 
+def started_at(pid):
+    """Epoch start time of a process, from /proc."""
+    with open(f"/proc/{pid}/stat") as f:
+        ticks = int(f.read().rsplit(")", 1)[1].split()[19])
+    with open("/proc/uptime") as f:
+        up = float(f.read().split()[0])
+    return time.time() - up + ticks / os.sysconf("SC_CLK_TCK")
+
+
 def running(pattern):
-    """True when any process command line matches the regex."""
+    """Start time of the oldest process whose command line matches, or None."""
     me = os.getpid()
+    found = []
     for pid in filter(str.isdigit, os.listdir("/proc")):
         if int(pid) == me:
             continue
@@ -138,8 +148,11 @@ def running(pattern):
         except OSError:
             continue
         if re.search(pattern, line):
-            return True
-    return False
+            try:
+                found.append(started_at(pid))
+            except (OSError, ValueError, IndexError):
+                found.append(time.time())
+    return min(found) if found else None
 
 
 def watch_processes(args):
@@ -148,8 +161,9 @@ def watch_processes(args):
     live = {}
     while True:
         for pattern, title in rules:
-            if running(pattern):
-                started = live.setdefault(title, time.time())
+            started = running(pattern)
+            if started:
+                live[title] = started
                 post(
                     args.url,
                     args.token,

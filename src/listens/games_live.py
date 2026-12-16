@@ -10,12 +10,14 @@ a game that stops reporting disappears after 90 seconds.
 import json
 from datetime import UTC, datetime
 
+from django.conf import settings
 from django.contrib.auth.decorators import login_not_required
 from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
+from app.models import Game
 from listens.api import _error, _user
 from listens.models import NowPlaying
 
@@ -77,7 +79,17 @@ def alive(row):
     return (timezone.now() - row.updated_at).total_seconds() < HEARTBEAT
 
 
-def item(row):
+def _cover(user, title):
+    """Return the cover of the game you track under this name, or an empty string."""
+    game = (
+        Game.objects.filter(user=user, item__title__iexact=title).first()
+        or Game.objects.filter(user=user, item__title__istartswith=title).first()
+    )
+    image = game.item.image if game else ""
+    return image if image and image != settings.IMG_NONE else ""
+
+
+def item(row, user=None):
     """Shape a game row as a playing-now item."""
     return {
         "kind": GAME,
@@ -91,7 +103,7 @@ def item(row):
         "total": None,
         "playing": True,
         "owner": "",
-        "art": row.artist,
+        "art": row.artist or (_cover(user, row.track) if user else ""),
         "track_id": None,
         "key": f"game {row.track}".lower(),
     }
