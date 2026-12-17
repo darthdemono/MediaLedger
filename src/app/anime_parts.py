@@ -29,6 +29,7 @@ SAME = {
     "alternative_setting",
 }
 SERIES = {"prequel", "sequel"}
+SEASON_KINDS = {"tv", "ona"}  # a Netflix-style ONA can be a full season
 MAX_NODES = 80  # per anime, so a huge universe cannot run away
 URL = "https://api.myanimelist.net/v2/anime/{}"
 FIELDS = "title,start_date,media_type,related_anime"
@@ -39,7 +40,7 @@ def node(mal_id):
     """Return {id, title, start, kind, edges} for one MAL anime, cached."""
     from app.providers import services  # noqa: PLC0415
 
-    key = f"animepart_{mal_id}"
+    key = f"franchise_{mal_id}"  # cache key kept from the first dry run
     data = cache.get(key)
     if data is None:
         response = services.api_request(
@@ -99,16 +100,16 @@ def plan(tracked, fetch=node):
     out = {}
     for nodes, ours in groups:
         order = sorted(ours.values(), key=lambda n: (n["start"], int(n["id"])))
-        shows = [n for n in order if n["kind"] == "tv"]
+        shows = [n for n in order if n["kind"] in SEASON_KINDS]
         root = (shows or order)[0]
-        series_ids = _series_ids(nodes, root["id"])
+        series_ids = _linked(nodes)
         kids = defaultdict(list)
         for n in order:
             if n["id"] == root["id"]:
                 continue
             if n["kind"] == "movie":
                 kids["movie"].append(n["id"])
-            elif n["kind"] == "tv" and n["id"] in series_ids:
+            elif n["kind"] in SEASON_KINDS and n["id"] in series_ids:
                 kids["season"].append(n["id"])
             else:
                 kids["special"].append(n["id"])
@@ -120,15 +121,13 @@ def plan(tracked, fetch=node):
     return out
 
 
-def _series_ids(nodes, root_id):
-    """Ids reachable from the root through prequel and sequel edges only."""
-    found = {root_id}
-    queue = deque([root_id])
-    while queue:
-        for other, relation in nodes[queue.popleft()]["edges"]:
-            if relation in SERIES and other in nodes and other not in found:
-                found.add(other)
-                queue.append(other)
+def _linked(nodes):
+    """Ids with a prequel or sequel edge to or from another node of the group."""
+    found = set()
+    for mal_id, data in nodes.items():
+        for other, relation in data["edges"]:
+            if relation in SERIES and other in nodes:
+                found |= {mal_id, other}
     return found
 
 
