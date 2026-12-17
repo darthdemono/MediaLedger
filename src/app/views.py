@@ -1048,6 +1048,9 @@ def statistics(request):
         "consumption_stats": consumption_stats,
         "in_progress_count": in_progress_count,
         "rated_percent": rated_percent,
+        "episode_ratings": stats.get_episode_ratings(
+            request.user, start_date, end_date
+        ),
         "music": listen_stats.summary(request.user, start_date, end_date),
         "date_format_values": DateFormatChoices.values,
     }

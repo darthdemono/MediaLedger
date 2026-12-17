@@ -253,6 +253,15 @@
       </div>
     </div>
 
+    {% if episode_ratings %}
+      <div class="bg-[#2a2f35] rounded-lg p-6 mb-6">
+        <h2 class="text-xl font-semibold mb-1">{% trans "Episode ratings" %}</h2>
+        <p class="text-sm text-gray-400 mb-4">{{ episode_ratings.count }} {% trans "episodes rated, average" %} {{ episode_ratings.average }} / 10</p>
+        <ul class="text-sm space-y-1">
+          {% for e in episode_ratings.best %}<li><span class="text-amber-300">{{ e.score|floatformat:"-1" }}</span> {{ e.title }}</li>{% endfor %}
+        </ul>
+      </div>
+    {% endif %}
     <!-- Top Rated Media Section -->
     <div class="bg-[#2a2f35] rounded-lg p-6">
       <h2 class="text-xl font-semibold mb-4">{% trans "Top Rated Media" %}</h2>

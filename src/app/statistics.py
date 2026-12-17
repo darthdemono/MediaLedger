@@ -284,6 +284,34 @@ def _top_rated_group_key(media_type, media):
     return (media_type, media.item_id)
 
 
+def get_episode_ratings(user, start_date, end_date, top=8):
+    """Return how many episodes you rated in the range, their average and the best."""
+    from app.models import Episode  # noqa: PLC0415
+
+    rated = Episode.objects.filter(
+        related_season__user=user, score__isnull=False
+    ).select_related("item")
+    if start_date is not None or end_date is not None:
+        rated = rated.filter(end_date__range=(start_date, end_date))
+    scores = list(rated.values_list("score", flat=True))
+    if not scores:
+        return None
+    best = rated.order_by("-score", "-end_date")[:top]
+    return {
+        "count": len(scores),
+        "average": round(sum(float(s) for s in scores) / len(scores), 1),
+        "best": [
+            {
+                "title": (
+                    f"{e.item.title} S{e.item.season_number}E{e.item.episode_number}"
+                ),
+                "score": float(e.score),
+            }
+            for e in best
+        ],
+    }
+
+
 def get_score_distribution(user_media):
     """Get score distribution for each media type within date range."""
     distribution = {}
