@@ -1,4 +1,4 @@
-{% load app_tags %}
+{% load app_tags i18n %}
 {% if item.media_type == MediaTypes.EPISODE.value %}
   {% include "app/components/fill_track_episode.html" with request=request media=item episode=item episode_title=title csrf_token=csrf_token TRACK_TIME=TRACK_TIME only %}
 {% else %}
@@ -12,3 +12,14 @@
 <div x-show="historyOpen" x-cloak @keydown.escape.window="historyOpen = false" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
   <div class="w-96 max-h-[90vh] px-4 md:px-0 relative z-60" @click.outside="historyOpen = false"><div id="{% component_id 'history' item %}"></div></div>
 </div>
+{% if media and media.id and item.media_type != MediaTypes.EPISODE.value %}
+<div x-show="shareOpen" x-cloak @keydown.escape.window="shareOpen = false" class="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
+  <div class="ml-share-box relative z-60 bg-[#2a2f35] rounded-xl p-3 ring-1 ring-white/10" @click.outside="shareOpen = false">
+    <img alt="{% trans 'Share card' %}" class="block w-full aspect-square rounded-lg bg-[#1f2328]" x-bind:src="shareOpen ? '{% url 'share_card' item.media_type media.id %}' : null">
+    <div class="mt-3 flex justify-end gap-2">
+      <a class="ml-share-btn ml-share-primary" href="{% url 'share_card' item.media_type media.id %}?download=1" download>{% trans "Download PNG" %}</a>
+      <button type="button" class="ml-share-btn" @click="shareOpen = false">{% trans "Close" %}</button>
+    </div>
+  </div>
+</div>
+{% endif %}

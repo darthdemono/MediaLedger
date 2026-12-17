@@ -131,7 +131,7 @@ form.htmx-request button, button.htmx-request { opacity: 0.5; pointer-events: no
 .ml-card-sub { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; font-size: 0.75rem; color: #9ca3af; }
 .ml-facts { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; font-size: 0.75rem; color: #cbd5e1; }
 .ml-fact { display: inline-flex; align-items: center; gap: 0.3rem; }
-.ml-snip { position: relative; margin-top: 0.25rem; padding-right: 1.75rem; }
+.ml-snip { position: relative; margin-top: 0.25rem; }
 .ml-snip-text { font-size: 0.8rem; color: #d1d5db; max-height: 7.5rem; overflow: hidden; }
 .ml-md p { margin: 0 0 0.35rem; line-height: 1.35; } .ml-md p:last-child { margin-bottom: 0; }
 .ml-md ul { margin: 0 0 0.35rem 1rem; list-style: disc; } .ml-md strong { color: #fff; } .ml-md em { color: #e5e7eb; }
@@ -185,6 +185,12 @@ article.group .ml-actions { position: absolute; top: 0.5rem; right: 0.5rem; bott
 .ml-act-lists:hover { color: #fff; background: #059669; }
 .ml-act-lib:hover { color: #fff; background: #0891b2; }
 .ml-act-history:hover { color: #fff; background: #d97706; }
+.ml-act-share:hover { color: #fff; background: #db2777; }
+.ml-share-box { width: min(92vw, calc(100vh - 6.5rem), 640px); }
+.ml-share-btn { padding: 0.45rem 1rem; border-radius: 0.5rem; font-size: 0.875rem; color: #e5e7eb; background: #3e454d; cursor: pointer; transition: background 0.2s; }
+.ml-share-btn:hover { background: #4b535c; }
+.ml-share-primary { color: #fff; background: #4f46e5; }
+.ml-share-primary:hover { background: #4338ca; }
 .ml-list { display: flex; flex-direction: column; gap: 0.5rem; }
 .ml-row-card { position: relative; display: flex; align-items: center; gap: 1rem; padding: 0.6rem 1rem; border-radius: 0.75rem; overflow: hidden; background: #2a2f35; box-shadow: 0 0 0 1px rgba(255,255,255,0.05); container-type: inline-size; transition: all 0.2s; }
 .ml-row-card:hover { background: #30363d; box-shadow: 0 0 0 1px rgba(99,102,241,0.4); }
