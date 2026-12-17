@@ -17,6 +17,8 @@ from app import formatters
 logger = logging.getLogger(__name__)
 
 SIZE = 1080
+STORY_TOP = 250  # Instagram covers the top (profile, name) and bottom (reply bar)
+STORY_BOTTOM = 330
 SQUARE_MIN = 22  # smallest comment size a 1:1 card accepts before using 9:16
 MAX_EXTRA = 5000  # a long comment may make the card this much taller
 STORY_HEIGHT = 1920  # 9:16, the same card centred on a taller background
@@ -64,9 +66,13 @@ def _plain(text):
     return re.sub(r"\n{3,}", "\n\n", text).strip()
 
 
-def _tokens(para, hide):
-    """Split into (word, hidden) pairs; ||x|| is hidden, a lone || stays text."""
-    parts = para.split("||") if hide else [para]
+def _tokens(para):
+    """Split into (word, mask) pairs; mask has one 1 per ||hidden|| character.
+
+    A lone || stays text. Punctuation outside the tags keeps its mask of 0, so it
+    stays visible and sits exactly where it does in the revealed text.
+    """
+    parts = para.split("||")
     pairs = (len(parts) - 1) // 2
     if pairs == 0:
         segs = [(para, False)]
@@ -76,21 +82,9 @@ def _tokens(para, hide):
             segs += [(parts[i], True), (parts[i + 1], False)]
         tail = "".join("||" + p for p in parts[2 * pairs + 1 :])
         segs += [(tail, False)] if tail else []
-    # Punctuation touching a hidden run joins it, so it keeps the spacing of plain text.
-    for i, (seg, hidden) in enumerate(segs):
-        if not hidden:
-            continue
-        text = seg
-        if i and segs[i - 1][0] and not segs[i - 1][0][-1].isspace():
-            head, _, tail = segs[i - 1][0].rpartition(" ")
-            segs[i - 1] = (head + " " * bool(_), False)
-            text = tail + text
-        if i + 1 < len(segs) and segs[i + 1][0] and not segs[i + 1][0][0].isspace():
-            word, sep, rest = segs[i + 1][0].partition(" ")
-            segs[i + 1] = (sep + rest, False)
-            text += word
-        segs[i] = (text, True)
-    return [(w, h) for text, h in segs for w in text.split(" ") if w]
+    text = "".join(s for s, _ in segs)
+    mask = "".join(("1" if h else "0") * len(s) for s, h in segs)
+    return [(m.group(), mask[m.start() : m.end()]) for m in re.finditer(r"[^ ]+", text)]
 
 
 def _width(draw, tokens, font):
@@ -100,30 +94,30 @@ def _width(draw, tokens, font):
     )
 
 
-def _wrap(draw, text, font, width, hide=False):  # noqa: FBT002
+def _wrap(draw, text, font, width):
     """Split text into lines of (word, hidden) no wider than width."""
     lines = []
     for para in text.split("\n"):
         line = []
-        for token in _tokens(para, hide):
+        for token in _tokens(para):
             if _width(draw, [*line, token], font) <= width:
                 line.append(token)
                 continue
             if line:
                 lines.append(line)
-            rest, hidden = token
+            rest, mask = token
             while draw.textlength(rest, font=font) > width:  # CJK or a huge word
                 cut = len(rest)
                 while cut > 1 and draw.textlength(rest[:cut], font=font) > width:
                     cut -= 1
-                lines.append([(rest[:cut], hidden)])
-                rest = rest[cut:]
-            line = [(rest, hidden)]
+                lines.append([(rest[:cut], mask[:cut])])
+                rest, mask = rest[cut:], mask[cut:]
+            line = [(rest, mask)]
         lines.append(line)
     return lines
 
 
-def _fit(draw, text, name, box, sizes, spacing=1.28, *, hide=False, grow=0):  # noqa: PLR0913
+def _fit(draw, text, name, box, sizes, spacing=1.28, *, grow=0):
     """Return (font, lines, size) at the biggest size whose wrapped text fits.
 
     At the smallest size the text may still run up to grow pixels past the box;
@@ -132,41 +126,52 @@ def _fit(draw, text, name, box, sizes, spacing=1.28, *, hide=False, grow=0):  # 
     (width, height), (biggest, smallest) = box, sizes
     for size in range(biggest, smallest - 1, -2):
         font = _font(name, size, text)
-        lines = _wrap(draw, text, font, width, hide)
+        lines = _wrap(draw, text, font, width)
         if len(lines) * size * spacing <= height:
             return font, lines, size
     font = _font(name, smallest, text)
     room = max(int((height + grow) // (smallest * spacing)), 1)
-    lines = _wrap(draw, text, font, width, hide)
+    lines = _wrap(draw, text, font, width)
     if len(lines) <= room:
         return font, lines, smallest
     lines = lines[:room]
     last = lines[-1]
-    while last and _width(draw, [*last, (ELLIPSIS, False)], font) > width:
+    while last and _width(draw, [*last, (ELLIPSIS, "")], font) > width:
         last.pop()
-    last.append((ELLIPSIS, False))
+    last.append((ELLIPSIS, "0" * len(ELLIPSIS)))
     return font, lines, smallest
 
 
-def _draw_line(draw, xy, line, font, size):
-    """Draw words; a run of hidden words becomes one grey bar, never leaking text."""
+def _draw_line(draw, xy, line, font, size, *, reveal=False):
+    """Draw words; hidden characters become grey bars (or plain text if reveal).
+
+    Text and bars share one layout, so revealing a spoiler moves nothing.
+    """
     x, y = xy
     space = draw.textlength(" ", font=font)
-    run = None  # x where the current hidden run started
-    for i, (word, hidden) in enumerate(line):
-        length = draw.textlength(word, font=font)
-        if hidden and run is None:
-            run = x
-        if not hidden:
-            draw.text((x, y), word, font=font, fill="white")
-        x += length + space
-        if run is not None and (i + 1 == len(line) or not line[i + 1][1]):
-            draw.rounded_rectangle(
-                (run, y + size * 0.2, x - space, y + size * 1.02),
-                size * 0.18,
-                fill=SPOILER,
-            )
-            run = None
+    spans, joined = [], False  # bars as [x0, x1]; joined: previous word ended hidden
+    for word, mask in line:
+        i = 0
+        while i < len(word):
+            j = i
+            while j < len(word) and mask[j] == mask[i]:
+                j += 1
+            x0 = x + draw.textlength(word[:i], font=font)
+            x1 = x + draw.textlength(word[:j], font=font)
+            if mask[i] == "1" and not reveal:
+                if i == 0 and joined:  # one bar across the space between words
+                    spans[-1][1] = x1
+                else:
+                    spans.append([x0, x1])
+            else:
+                draw.text((x0, y), word[i:j], font=font, fill="white")
+            i = j
+        joined = mask[-1:] == "1"
+        x += draw.textlength(word, font=font) + space
+    for x0, x1 in spans:
+        draw.rounded_rectangle(
+            (x0, y + size * 0.2, x1, y + size * 1.02), size * 0.18, fill=SPOILER
+        )
 
 
 def _fetch_cover(url):
@@ -319,8 +324,6 @@ def render(media, user, *, spoilers=False, cover=None, story=False):  # noqa: C9
     canvas = Image.new("RGBA", (SIZE, STORY_HEIGHT + MAX_EXTRA), (0, 0, 0, 0))
     draw = ImageDraw.Draw(canvas)
     comment = _plain(media.notes)
-    if spoilers:  # show them as normal text, markers removed
-        comment = re.sub(r"\|\|(.+?)\|\|", r"\1", comment)
     scale = getattr(user, "rating_scale", formatters.TEN)
     scored = media.score is not None and (not user.hide_zero_rating or media.score > 0)
 
@@ -352,23 +355,26 @@ def render(media, user, *, spoilers=False, cover=None, story=False):  # noqa: C9
     header_h = base_h + (FACTS_ROW if facts_text else 0)
     pad, step_k, lines, font, fsize = 36, 1.28, [], None, 0
     top, page_h, extra, panel_h = MARGIN, STORY_HEIGHT if story else SIZE, 0, 0
+    above = below = MARGIN
     if comment:
         wide = SIZE - 2 * MARGIN - 2 * pad
         head = header_h + 44  # header, then the gap above the panel
 
-        def room(height):
-            return height - MARGIN - 56 - (MARGIN + head) - 2 * pad
+        def room(height, tall=None):
+            """Height left for comment text on a page of this height."""
+            tall = story if tall is None else tall
+            above, below = (STORY_TOP, STORY_BOTTOM) if tall else (MARGIN, MARGIN)
+            return height - below - 56 - (above + head) - 2 * pad
 
         font, lines, fsize = _fit(
             draw,
             comment,
             "Bold",
-            (wide, room(SIZE)),
+            (wide, room(SIZE, tall=False)),
             (150, SQUARE_MIN),
-            hide=True,
             grow=MAX_EXTRA,
         )
-        if len(lines) * int(fsize * step_k) > room(SIZE):
+        if len(lines) * int(fsize * step_k) > room(SIZE, tall=False):
             story = True  # 1:1 would only squeeze further: take the tall page
         page_h = STORY_HEIGHT if story else SIZE
         if story:  # the extra height lets the same text run bigger than in 1:1
@@ -378,20 +384,22 @@ def render(media, user, *, spoilers=False, cover=None, story=False):  # noqa: C9
                 "Bold",
                 (wide, room(page_h)),
                 (150, 20),
-                hide=True,
                 grow=MAX_EXTRA,
             )
+        above, below = (STORY_TOP, STORY_BOTTOM) if story else (MARGIN, MARGIN)
         needed = len(lines) * int(fsize * step_k)
-        panel_h = max(needed, room(SIZE)) + 2 * pad if not story else needed + 2 * pad
-        if story:  # never shorter than the 1:1 panel, so short comments match it
-            panel_h = max(panel_h, room(SIZE) + 2 * pad)
-        extra = max(0, MARGIN + head + panel_h + 56 + MARGIN - page_h)
-        # The block (art, title, comment) sits in the middle of the page: the longer
-        # the comment, the higher the art rises, until the comment reaches the bottom.
-        spare = page_h + extra - MARGIN - 56 - (MARGIN + head + panel_h)
-        top = MARGIN + max(0, spare // 2)
+        # Never shorter than the 1:1 panel, so short comments match it.
+        panel_h = max(needed, room(SIZE, tall=False)) + 2 * pad
+        extra = max(0, above + head + panel_h + 56 + below - page_h)
+        # The block (art, title, comment) sits in the middle of the safe area: the
+        # longer the comment, the higher the art rises, until the comment reaches the
+        # bottom.
+        spare = page_h + extra - below - 56 - (above + head + panel_h)
+        top = above + max(0, spare // 2)
     else:
         top = (page_h - header_h) // 2 - 30
+        if story:
+            below = STORY_BOTTOM
 
     if cover is not None:  # keep the cover's own shape
         thumb = cover.resize(size, Image.Resampling.LANCZOS).convert("RGBA")
@@ -441,10 +449,10 @@ def render(media, user, *, spoilers=False, cover=None, story=False):  # noqa: C9
         step = int(fsize * step_k)
         y = box[1] + pad + max(0, (panel_h - 2 * pad - len(lines) * step) // 2)
         for line in lines:
-            _draw_line(draw, (box[0] + pad, y), line, font, fsize)
+            _draw_line(draw, (box[0] + pad, y), line, font, fsize, reveal=spoilers)
             y += step
 
-    foot, fy = _font("Regular", 28, user.username), page_h + extra - MARGIN - 30
+    foot, fy = _font("Regular", 28, user.username), page_h + extra - below - 30
     draw.text(
         (MARGIN, fy), f"@{user.username}  {DOT}  MediaLedger", font=foot, fill=GREY
     )

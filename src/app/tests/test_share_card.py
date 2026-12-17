@@ -169,19 +169,42 @@ class ShareCardTests(TestCase):
         image = Image.open(io.BytesIO(share_card.render(self.movie, self.user)))
         self.assertEqual(image.size, (1080, 1080))
 
-    def test_punctuation_next_to_spoiler_keeps_spacing(self):
-        """A comma right after a hidden run joins it instead of gaining a space."""
-        tokens = share_card._tokens("RIP ||Vision||, ||Thor||. ok", hide=True)
+    def test_punctuation_outside_tags_stays_visible(self):
+        """A comma after a hidden run is plain text, with the spoiler words masked."""
+        tokens = share_card._tokens("RIP ||Vision||, ||Thor||. ok")
         self.assertEqual(
             tokens,
-            [("RIP", False), ("Vision,", True), ("Thor.", True), ("ok", False)],
+            [("RIP", "000"), ("Vision,", "1111110"), ("Thor.", "11110"), ("ok", "00")],
         )
 
+    def test_revealed_text_sits_where_the_bars_were(self):
+        """Hidden and shown cards share one layout, so nothing moves on reveal."""
+        self.movie.notes = "RIP ||Vision||, ||Thor and Loki||. Great film, ||end|| ok"
+        with mock.patch.object(share_card, "_fetch_cover", return_value=None):
+            both = [
+                Image.open(
+                    io.BytesIO(share_card.render(self.movie, self.user, spoilers=s))
+                ).size
+                for s in (False, True)
+            ]
+        self.assertEqual(both[0], both[1])
+
+    def test_story_keeps_clear_of_the_instagram_bars(self):
+        """Nothing but background sits in the top and bottom bands of a story."""
+        self.movie.notes = "Short."
+        with mock.patch.object(share_card, "_fetch_cover", return_value=None):
+            image = Image.open(
+                io.BytesIO(share_card.render(self.movie, self.user, story=True))
+            ).convert("RGB")
+        for y in (20, 120, 240, 1700, 1800, 1900):
+            row = {image.getpixel((x, y)) for x in range(0, 1080, 40)}
+            self.assertLess(len(row), 4, y)  # smooth gradient only
+
     def test_spoilers_are_hidden(self):
-        """||x|| words are marked hidden; a lone || stays text."""
-        tokens = share_card._tokens("a ||secret plot|| b", True)  # noqa: FBT003
+        """||x|| words get a 1 mask; a lone || stays text."""
+        tokens = share_card._tokens("a ||secret plot|| b")
         self.assertEqual(
-            tokens, [("a", False), ("secret", True), ("plot", True), ("b", False)]
+            tokens, [("a", "0"), ("secret", "111111"), ("plot", "1111"), ("b", "0")]
         )
-        lone = share_card._tokens("a || b", True)  # noqa: FBT003
-        self.assertFalse(any(hidden for _, hidden in lone))
+        lone = share_card._tokens("a || b")
+        self.assertFalse(any("1" in mask for _, mask in lone))
