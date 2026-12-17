@@ -12,6 +12,7 @@ TV, anime and films line up as one Watch family.
 - A rated or commented episode can be downloaded as a share card.
 - Anime parts: seasons, films and specials that MyAnimeList lists as separate entries now sit under their first show (Steins;Gate holds its special, its film and Steins;Gate 0). `group_anime_parts` plans it (dry run) and `--apply` links it; Anime Specials and TV Seasons left the menu, and the work page lists Seasons, Movies and Specials.
 - Franchises show how much of each is done, with a percent, and `franchise_outline FILE` builds a nested tree (headings nest, bullets are works) such as Marvel with MCU, Spider-Man and X-Men inside it.
+- Statistics shows an Episode ratings panel: how many episodes you rated, the average and the best.
 - Watch commentary: one page with every comment on films, shows, seasons, episodes and anime, with a share card for each.
 
 ### Changed

@@ -115,7 +115,7 @@ Mediums: TV Shows, TV Seasons, TV Episodes, Movies, Anime Shows, Anime Seasons, 
 | Episode rating and comment | done | `Episode.score` and notes on the watch form; shown on the season page; exported and imported with the CSV |
 | Commentary | done | Watch commentary page lists every comment on films, shows, seasons, episodes and anime, each with a share card |
 | Share cards | done | 1:1 and 9:16 for films, shows, seasons, anime and episodes (titled S1E2) |
-| Statistics | partial | The inherited statistics cover shows, seasons, episodes, anime and films; there is no episode-rating view yet |
+| Statistics | done | The inherited statistics cover shows, seasons, episodes, anime and films; an Episode ratings panel lists the count, the average and your best episodes |
 | Journal | done | The feed and overview include every watch type |
 | Import | done | Trakt, Simkl, MAL, AniList, Kitsu, IMDb, Jellyfin history (anime episodes map to MAL) and the CSV |
 | Export | done | CSV carries episodes with their rating |
