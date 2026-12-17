@@ -77,9 +77,10 @@ def _tokens(para, hide):
         tail = "".join("||" + p for p in parts[2 * pairs + 1 :])
         segs += [(tail, False)] if tail else []
     # Punctuation touching a hidden run joins it, so it keeps the spacing of plain text.
-    for i, (text, hidden) in enumerate(segs):
+    for i, (seg, hidden) in enumerate(segs):
         if not hidden:
             continue
+        text = seg
         if i and segs[i - 1][0] and not segs[i - 1][0][-1].isspace():
             head, _, tail = segs[i - 1][0].rpartition(" ")
             segs[i - 1] = (head + " " * bool(_), False)

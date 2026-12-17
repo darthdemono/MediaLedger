@@ -169,6 +169,14 @@ class ShareCardTests(TestCase):
         image = Image.open(io.BytesIO(share_card.render(self.movie, self.user)))
         self.assertEqual(image.size, (1080, 1080))
 
+    def test_punctuation_next_to_spoiler_keeps_spacing(self):
+        """A comma right after a hidden run joins it instead of gaining a space."""
+        tokens = share_card._tokens("RIP ||Vision||, ||Thor||. ok", hide=True)
+        self.assertEqual(
+            tokens,
+            [("RIP", False), ("Vision,", True), ("Thor.", True), ("ok", False)],
+        )
+
     def test_spoilers_are_hidden(self):
         """||x|| words are marked hidden; a lone || stays text."""
         tokens = share_card._tokens("a ||secret plot|| b", True)  # noqa: FBT003
