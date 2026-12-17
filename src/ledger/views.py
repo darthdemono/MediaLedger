@@ -1,11 +1,14 @@
 """Pages: item page, ownership library, data (export and import)."""
 
+from urllib.parse import quote
+
 import requests
 from django.contrib import messages
 from django.contrib.auth.decorators import login_not_required, login_required
 from django.db.models import Count, Q
 from django.http import HttpResponse, JsonResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils.dateparse import parse_datetime
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_http_methods, require_POST
@@ -114,6 +117,44 @@ def rate(request, work_id):
     return redirect("ml_work", work_id=work.id)
 
 
+class _Played:
+    """A tracked game with no store entry, shown so nothing you play is missing."""
+
+    pk = None
+    hidden = False
+    store = "played"
+
+    def __init__(self, work):
+        """Wrap the work of a tracked game."""
+        self.work = work
+
+
+def _played_without_store(user, query):
+    """Works of tracked games that have no entitlement, as library tiles."""
+    owned = Entitlement.objects.filter(user=user).values("work")
+    works = (
+        Work.objects.filter(item__game__user=user)
+        .exclude(pk__in=owned)
+        .select_related("item")
+        .distinct()
+    )
+    if query:
+        works = works.filter(title__icontains=query)
+    # "Bloodborne: Complete Edition" is the same game as an owned "Bloodborne"
+    owned_titles = {
+        t.lower()
+        for t in Entitlement.objects.filter(user=user).values_list(
+            "work__title", flat=True
+        )
+    }
+
+    def has_entry(title):
+        t = title.lower()
+        return any(t.startswith((o + ":", o + " -")) for o in owned_titles)
+
+    return [_Played(w) for w in works.order_by("title") if not has_entry(w.title)]
+
+
 @login_required
 def library(request):
     """List entitlements, filtered by store, never played or subscription only."""
@@ -162,13 +203,21 @@ def library(request):
         .values_list("store", flat=True)
         .distinct()
     )
+    tiles = list(rows.order_by("work__title"))
+    played = _played_without_store(request.user, query)
+    chips = sorted(counts.items())
+    if played and not mode and kind in {"", "game"}:
+        if not store or store == "played":
+            tiles = sorted([*tiles, *played], key=lambda t: t.work.title.lower())
+        chips.append(("played", len(played)))
+        counts["played"] = len(played)
     return render(
         request,
         "ledger/library.html",
         {
-            "rows": rows.order_by("work__title"),
+            "rows": tiles,
             "stores": sorted(stores),
-            "chips": sorted(counts.items()),
+            "chips": chips,
             "total": sum(counts.values()),
             "n_addons": n_addons,
             "kind": kind,
@@ -182,6 +231,26 @@ def library(request):
             "mode": mode,
         },
     )
+
+
+@login_required
+@require_POST
+def library_hide(request, pk):
+    """Flip one library entry between public and hidden; return its tile."""
+    e = get_object_or_404(Entitlement, pk=pk, user=request.user)
+    e.hidden = not e.hidden
+    e.save(update_fields=["hidden"])
+    return render(request, "ledger/_lib_tile.html", {"e": e})
+
+
+@login_required
+@require_POST
+def library_hide_store(request):
+    """Hide or show every entry of one store on the public pages."""
+    store = request.POST.get("store", "")
+    hide = request.POST.get("action") == "hide"
+    Entitlement.objects.filter(user=request.user, store=store).update(hidden=hide)
+    return redirect(f"{reverse('ml_library')}?store={quote(store)}")
 
 
 def _next(request):

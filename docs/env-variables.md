@@ -37,6 +37,7 @@ This page outlines the environment variables used in the MediaLedger project.
 | `STEAM_API_KEY` | Steam import and Steam achievements. |
 | `STEAMGRIDDB_API_KEY` | Game artwork from SteamGridDB. |
 | `ML_LEGENDARY_CMD` | Command for Epic's legendary on this server. Default `legendary`. |
+| `ML_NAVIDROME_DB` | Path to Navidrome's `navidrome.db`, mounted read-only. When set, new plays are read from it every 10 minutes. |
 | `ML_BACKUP_DIR`, `ML_BACKUP_KEEP` | Folder for daily backups, and how many to keep (default 7). |
 | `ML_BACKUP_POLICY` | Path to a TOML file with any number of backup jobs (see Backups in the ledger guide). |
 | `ML_PLUGIN_SCRATCH` | Folder for plugin scratch directories. Default is the system temp folder. |

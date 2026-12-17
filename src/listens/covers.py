@@ -47,13 +47,22 @@ def navidrome_id(release, get=None):
     reply.raise_for_status()
     found = (reply.json().get("subsonic-response") or {}).get("searchResult3") or {}
     names = {a.name.casefold() for a in release.artists.all()}
-    for album in found.get("album") or []:
-        same = (album.get("name") or "").casefold() == release.title.casefold()
+    title = release.title.casefold()
+    same = [
+        a for a in found.get("album") or [] if (a.get("name") or "").casefold() == title
+    ]
+
+    def by_artist(album):
         who = (album.get("artist") or "").casefold()
-        if same and (not names or any(n in who or who in n for n in names)):
-            release.nav_id = str(album["id"])
-            release.save(update_fields=["nav_id"])
-            break
+        return not names or any(n in who or who in n for n in names)
+
+    # Compilations list "Various Artists", so a lone exact title still counts.
+    pick = next((a for a in same if by_artist(a)), None) or (
+        same[0] if len(same) == 1 else None
+    )
+    if pick:
+        release.nav_id = str(pick["id"])
+        release.save(update_fields=["nav_id"])
     return release.nav_id
 
 

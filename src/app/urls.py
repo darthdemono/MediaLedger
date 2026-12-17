@@ -1,6 +1,6 @@
 from django.urls import path, register_converter
 
-from app import converters, views
+from app import anime_links, converters, game_records, public, views
 
 register_converter(converters.MediaTypeChecker, "media_type")
 register_converter(converters.SourceChecker, "source")
@@ -10,6 +10,28 @@ urlpatterns = [
     path("", views.home, name="home"),
     path("<str:username>/<media_type:media_type>", views.media_list, name="medialist"),
     path("search", views.media_search, name="search"),
+    path("public-os", views.set_public_os, name="set_public_os"),
+    path("u/<str:username>/", public.home, name="public_home"),
+    path("u/<str:username>/music", public.music, name="public_music"),
+    path("u/<str:username>/journal", public.journal, name="public_journal"),
+    path("u/<str:username>/library", public.library, name="public_library"),
+    path("<str:username>/game/<int:item_id>", public.game, name="public_game"),
+    path("game-data/<int:item_id>/", game_records.panel, name="game_panel"),
+    path("game-data/<int:item_id>/hide", game_records.hide, name="game_hide"),
+    path("anime-link/<int:item_id>/", anime_links.panel, name="anime_panel"),
+    path("anime-link/<int:item_id>/set", anime_links.link, name="anime_link"),
+    path("anime-link/<int:item_id>/clear", anime_links.unlink, name="anime_unlink"),
+    path(
+        "game-data/<int:item_id>/add/<str:kind>",
+        game_records.add,
+        name="game_record_add",
+    ),
+    path(
+        "game-data/<int:item_id>/import",
+        game_records.import_file,
+        name="game_record_import",
+    ),
+    path("game-data/record/<int:pk>/", game_records.record, name="game_record"),
     path(
         "details/<source:source>/<media_type:media_type>/<str:media_id>/<str:title>",
         views.media_details,
@@ -78,6 +100,16 @@ urlpatterns = [
         views.delete_history_record,
         name="delete_history_record",
     ),
+    path(
+        "media/share/<str:media_type>/<int:instance_id>.png",
+        views.share_card,
+        name="share_card",
+    ),
+    path(
+        "media/notes/<str:media_type>/<int:instance_id>/clear/",
+        views.clear_media_notes,
+        name="clear_media_notes",
+    ),
     path("create", views.create_entry, name="create_entry"),
     path("search/parent_tv", views.search_parent_tv, name="search_parent_tv"),
     path(
@@ -86,6 +118,8 @@ urlpatterns = [
         name="search_parent_season",
     ),
     path("statistics", views.statistics, name="statistics"),
-    path("journal", views.journal, name="journal"),
+    path("journal", views.journal_overview, name="journal_overview"),
+    # The old timeline of edits and watched items; kept, just not in the menu.
+    path("journal/feed", views.journal, name="journal"),
     path("serviceworker.js", views.service_worker, name="service_worker"),
 ]

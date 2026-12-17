@@ -290,7 +290,7 @@
                 </div>
                 <p x-ref="notesText"
                    :class="isExpanded ? '' : 'line-clamp-3'"
-                   class="text-sm text-gray-300 italic">"{{ current_instance.notes|linebreaksbr }}"</p>
+                   class="text-sm text-gray-300 ml-md">{{ current_instance.notes|md }}</p>
                 <button x-show="isClamped"
                         @click="isExpanded = !isExpanded"
                         class="text-indigo-400 hover:text-indigo-300 text-xs mt-1 focus:outline-none transition-colors cursor-pointer">
@@ -449,7 +449,7 @@
               <section class="mb-8"
                        x-show="tab === 'overview' || tab === 'related-{{ forloop.counter }}'">
                 <h2 class="text-xl font-bold mb-4">{{ name|related_section_label }}</h2>
-                <div class="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-4">
+                <div class="media-grid ml-journal-grid">
                   {% for result in related_items %}
                     {# Set active to highlight the current movie in a collection. Avoid TV media, since seasons have same ID as the parent show #}
                     {% if media_type == MediaTypes.MOVIE.value %}
@@ -465,6 +465,18 @@
         {% endif %}
 
         {# Repeats #}
+        {% if media_type == MediaTypes.GAME.value and current_instance.item.work %}
+          <p class="mb-3 text-sm"><a class="px-3 py-1 rounded-full bg-[#2a2f35] text-indigo-300 hover:text-white hover:bg-[#30363d]" href="{% url 'ml_work' current_instance.item.work.id %}">{% trans "Open in your library" %}</a></p>
+        {% endif %}
+        {% if media_type == MediaTypes.ANIME.value and current_instance %}
+          <div hx-get="{% url 'anime_panel' current_instance.item.id %}" hx-trigger="load" hx-swap="outerHTML"></div>
+        {% endif %}
+        {% if media_type == MediaTypes.GAME.value and current_instance %}
+          <p class="mb-3">{% include "app/components/game_hide.html" with item=current_instance.item hidden=current_instance.hidden %}
+            <a class="ml-add ml-2" href="{% url 'public_game' user.username current_instance.item.id %}">{% trans "View public page" %}</a></p>
+          <div class="mb-6" hx-get="{% url 'game_panel' current_instance.item.id %}" hx-trigger="load" hx-swap="outerHTML"></div>
+        {% endif %}
+
         {% if user_medias|length > 1 %}
           <section class="mb-8" x-show="tab === 'overview' || tab === 'repeats'">
             <h2 class="text-xl font-bold mb-4">{% blocktrans with repeats=user_medias|length|add:"-1" %}Repeats ({{ repeats }}){% endblocktrans %}</h2>

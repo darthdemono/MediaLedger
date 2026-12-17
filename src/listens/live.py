@@ -13,7 +13,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 
 from catalog.normalize import fold_text
-from listens import covers, live_sources, now
+from listens import covers, games_live, live_sources, now
 from listens.ingest import name_key
 from listens.models import Track
 
@@ -27,6 +27,9 @@ def _pushed(user):
     """Items from players that submit playing_now to this server."""
     items = []
     for row in now.active(user):
+        if row.client == "game":
+            items.append(games_live.item(row, user))
+            continue
         track = Track.objects.filter(
             user=user, key=name_key(row.artist, row.track)
         ).first()
@@ -115,6 +118,7 @@ def items(user):
     if time.monotonic() - _cache["at"] > TTL:
         _cache["nav"] = live_sources.navidrome_items()
         _cache["jf"] = live_sources.jellyfin_items()
+        _cache["steam"] = live_sources.steam_items()
         _cache["at"] = time.monotonic()
         live_now = {(i["owner"], i["source"], i["key"]) for i in _cache["nav"]}
         for gone in set(_first_seen) - live_now:
@@ -129,9 +133,16 @@ def items(user):
         for i in _cache["jf"]
         if mine(user, i["owner"], parse_map(settings.ML_JELLYFIN_USERS))
     ]
+    steam = [
+        i
+        for i in _cache.get("steam", [])
+        if mine(user, i["owner"], parse_map(settings.ML_STEAM_USERS))
+    ]
     seen = {i["key"] for i in nav}  # one song on one player counts once
     pushed = [i for i in _pushed(user) if i["key"] not in seen]
-    return [finish(i) for i in [*nav, *pushed, *jf]]
+    # Whatever is actually playing comes before paused players.
+    ordered = sorted([*nav, *pushed, *jf, *steam], key=lambda i: not i.get("playing"))
+    return [finish(i) for i in ordered]
 
 
 def art(kind, ident):

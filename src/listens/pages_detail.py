@@ -39,7 +39,6 @@ def _detail(request, subject, kind, qs, extra):
         "section": "history",
         "tab": kind + "s",
         "reactions": REACTIONS,
-        "star_choices": [f"{n / 2:.1f}" for n in range(1, 11)],
         **extra,
     }
 
@@ -50,7 +49,11 @@ def artist_page(request, username, pk):
     _own(request, username)
     artist = get_object_or_404(Artist, pk=pk, user=request.user)
     qs = Listen.objects.filter(user=request.user, deleted_at=None, song__artists=artist)
-    cover = Release.objects.filter(artists=artist).values_list("id", flat=True)
+    cover = (
+        Release.objects.filter(artists=artist)
+        .order_by("-cover_url", "pk")
+        .values_list("id", flat=True)
+    )
     ctx = _detail(
         request,
         artist,

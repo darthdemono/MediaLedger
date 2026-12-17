@@ -15,6 +15,7 @@ from integrations.imports import (
     helpers,
     hltb,
     imdb,
+    jellyfin,
     kitsu,
     mal,
     simkl,
@@ -146,6 +147,12 @@ def import_yamtrack(file, user_id, mode):
 def import_hltb(file, user_id, mode):
     """Celery task for importing media data from HowLongToBeat."""
     return import_media(hltb.importer, file, user_id, mode)
+
+
+@shared_task(name="Import from Jellyfin")
+def import_jellyfin(user_id, mode):
+    """Celery task for importing the watch history of the tied Jellyfin account."""
+    return import_media(jellyfin.importer, "", user_id, mode)
 
 
 @shared_task(name="Import from Steam")

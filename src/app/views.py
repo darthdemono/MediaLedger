@@ -5,9 +5,9 @@ from urllib.parse import urlencode
 from django.apps import apps
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth.decorators import login_not_required
+from django.contrib.auth.decorators import login_not_required, login_required
 from django.core.paginator import Paginator
-from django.db.models import Prefetch, prefetch_related_objects
+from django.db.models import Count, Prefetch, prefetch_related_objects
 from django.http import Http404, HttpResponse, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -15,12 +15,24 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from app import config, details, helpers, history_processor, sync, tracking
+from app import (
+    config,
+    details,
+    game_records,
+    helpers,
+    history_processor,
+    overview,
+    platforms,
+    sync,
+    tracking,
+)
 from app import home as home_helpers
+from app import share_card as share_card_png
 from app import statistics as stats
 from app.forms import EpisodeForm, get_form_class
 from app.models import (
     TV,
+    AnimeLink,
     BasicMedia,
     Episode,
     MediaTypes,
@@ -177,6 +189,84 @@ def _fall_back_to_all(
     return queryset, MediaStatusChoices.ALL, status_filter
 
 
+def _for_visitors(request, target_user, media_type, queryset):
+    """Return (is_visitor_view, queryset): hidden games leave a visitor's list."""
+    visitor = request.user != target_user or request.GET.get("preview") == "1"
+    if visitor and media_type == MediaTypes.GAME.value:
+        queryset = queryset.filter(hidden=False)
+    return visitor, _hide_linked(target_user, media_type, queryset)
+
+
+def _attach_facts(user, media_type, page):
+    """Put each game's account details on its list entry."""
+    if media_type != MediaTypes.GAME.value:
+        return
+    facts = game_records.account_facts(user, [m.item_id for m in page.object_list])
+    for m in page.object_list:
+        m.facts = facts.get(m.item_id, [])
+
+
+def _hide_linked(user, media_type, queryset):
+    """Anime seasons and specials show under their parent, not as separate rows."""
+    if media_type != MediaTypes.ANIME.value:
+        return queryset
+    linked = AnimeLink.objects.filter(user=user).values("child_id")
+    return queryset.exclude(item_id__in=linked)
+
+
+def _by_system(request, target_user, media_type, queryset):
+    """Filter games by system group. Default: your saved choice, else PC, Xbox, PS."""
+    if media_type != MediaTypes.GAME.value:
+        return queryset, []
+    choice = request.GET.get("os")
+    if choice is None:
+        saved = target_user.public_os_filter
+        choice = {"": ",".join(platforms.DEFAULT_GROUPS), "all": ""}.get(saved, saved)
+    groups = platforms.parse_groups(choice)
+    if not groups:
+        return queryset, []
+    return queryset.filter(platforms.group_q(groups)), groups
+
+
+def _os_pills(active):
+    """Return [(label, is_on, os_value_after_click)] so each pill toggles a group."""
+    pills = []
+    for key, label, _systems in platforms.GROUPS:
+        after = [k for k in active if k != key] if key in active else [*active, key]
+        pills.append((label, key in active, ",".join(after)))
+    return pills
+
+
+def _status_tabs(user, media_type, current):
+    """Return [(value, label, count, active)] for the tabs above a list."""
+    model = apps.get_model("app", media_type)
+    counts = dict(
+        model.objects.filter(user=user)
+        .values_list("status")
+        .annotate(n=Count("id"))
+        .order_by()
+    )
+    tabs = [
+        (MediaStatusChoices.ALL.value, _("All"), sum(counts.values()), current == "All")
+    ]
+    tabs += [
+        (value, label, counts[value], current == value)
+        for value, label in config.statuses_for(media_type)
+        if counts.get(value)
+    ]
+    return tabs
+
+
+@login_required
+@require_POST
+def set_public_os(request):
+    """Save which system the public game list shows by default."""
+    groups = platforms.parse_groups(request.POST.get("os", ""))
+    request.user.public_os_filter = ",".join(groups) or "all"
+    request.user.save(update_fields=["public_os_filter"])
+    return redirect(request.POST.get("next") or "home")
+
+
 @login_not_required
 @require_GET
 def media_list(request, username, media_type):
@@ -244,6 +334,13 @@ def media_list(request, username, media_type):
         search=search_query,
     )
 
+    visitor, media_queryset = _for_visitors(
+        request, target_user, media_type, media_queryset
+    )
+    media_queryset, os_filter = _by_system(
+        request, target_user, media_type, media_queryset
+    )
+
     media_queryset, status_filter, fell_back_from = _fall_back_to_all(
         request,
         target_user,
@@ -264,12 +361,16 @@ def media_list(request, username, media_type):
         media_type,
     )
 
+    _attach_facts(target_user, media_type, media_page)
+
     context = {
+        "visitor": visitor,
+        "preview": request.GET.get("preview") == "1",
         "media_type": media_type,
         "media_type_plural": app_tags.media_type_readable_plural(media_type).lower(),
         "media_list": media_page,
         "current_layout": layout,
-        "layout_class": ".media-grid" if layout == "grid" else "tbody",
+        "layout_class": ".media-grid" if layout == "grid" else ".ml-list",
         "current_sort": sort_filter,
         "current_status": status_filter,
         "sort_choices": MediaSortChoices.choices,
@@ -279,6 +380,10 @@ def media_list(request, username, media_type):
         ],
         "target_user": target_user,
         "fell_back_from": fell_back_from,
+        "status_tabs": _status_tabs(target_user, media_type, status_filter),
+        "os_filter": ",".join(os_filter),
+        "os_pills": _os_pills(os_filter),
+        "os_choices": platforms.GROUPS if media_type == MediaTypes.GAME.value else [],
     }
 
     # Handle HTMX requests for partial updates. Soft-navigation requests (e.g.
@@ -299,7 +404,7 @@ def media_list(request, username, media_type):
         if layout == "grid":
             template_name = "app/components/media_grid_items.html"
         else:
-            template_name = "app/components/media_table_items.html"
+            template_name = "app/components/media_row_items.html"
     else:
         template_name = "app/media_list.html"
 
@@ -813,6 +918,30 @@ def history_modal(
     )
 
 
+@require_POST
+def clear_media_notes(request, media_type, instance_id):
+    """Delete the comment (notes) of one of your tracked items."""
+    if media_type not in MediaTypes.values:
+        raise Http404
+    model = apps.get_model(app_label="app", model_name=media_type)
+    media = get_object_or_404(model, id=instance_id, user=request.user)
+    media.notes = ""
+    media.save(update_fields=["notes"])
+    return HttpResponse()
+
+
+@require_GET
+def share_card(request, media_type, instance_id):
+    """Render one of your tracked items as a 1:1 PNG for social media."""
+    if media_type not in MediaTypes.values or media_type == MediaTypes.EPISODE.value:
+        raise Http404
+    model = apps.get_model(app_label="app", model_name=media_type)
+    media = get_object_or_404(
+        model.objects.select_related("item"), id=instance_id, user=request.user
+    )
+    return share_card_png.response(request, media)
+
+
 @require_http_methods(["DELETE"])
 def delete_history_record(request, media_type, history_id):
     """Delete a specific history record."""
@@ -893,6 +1022,18 @@ def statistics(request):
     }
 
     return render(request, "app/statistics.html", context)
+
+
+@login_required
+@require_GET
+def journal_overview(request):
+    """Return the Journal: an overview of a period, with stats from every medium."""
+    period = request.GET.get("period", "month")
+    context = overview.build(
+        request.user, period if period in overview.KEYS else "month"
+    )
+    context["target_user"] = request.user
+    return render(request, "app/journal_overview.html", context)
 
 
 @require_GET

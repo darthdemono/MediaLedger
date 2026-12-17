@@ -68,7 +68,7 @@ class LayoutChoices(models.TextChoices):
     """Choices for media list layout options."""
 
     GRID = "grid", _("Grid")
-    TABLE = "table", _("Table")
+    TABLE = "table", _("List")
 
 
 class CalendarLayoutChoices(models.TextChoices):
@@ -155,7 +155,7 @@ class User(AbstractUser):
         max_length=8, default=RatingScaleChoices.FIVE, choices=RatingScaleChoices
     )
     theme = models.CharField(
-        max_length=20, default=ThemeChoices.DARK, choices=ThemeChoices
+        max_length=20, default=ThemeChoices.AMOLED, choices=ThemeChoices
     )
     parent = models.ForeignKey(
         "self",
@@ -183,6 +183,8 @@ class User(AbstractUser):
     profile_private = models.BooleanField(
         default=True, help_text=_("Toggle profile visibility to anonymous users")
     )
+    # Which system the public game list shows when a visitor picks none ("" = all)
+    public_os_filter = models.CharField(max_length=60, blank=True, default="")
 
     last_search_type = models.CharField(
         max_length=10,

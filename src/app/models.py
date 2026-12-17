@@ -87,6 +87,8 @@ class Item(CalendarTriggerMixin, models.Model):
     image = models.URLField()  # if add default, custom media entry will show the value
     season_number = models.PositiveIntegerField(null=True, blank=True)
     episode_number = models.PositiveIntegerField(null=True, blank=True)
+    # Games: the systems it runs on as ",windows,linux," (see app/platforms.py)
+    oses = models.CharField(max_length=120, blank=True, default="")
 
     class Meta:
         """Meta options for the model."""
@@ -2098,6 +2100,8 @@ class Game(Media):
     """Model for games."""
 
     tracker = FieldTracker()
+    # Hidden games stay on your list but never show on your public pages.
+    hidden = models.BooleanField(default=False)
 
     @property
     def formatted_progress(self):
@@ -2133,3 +2137,75 @@ class BoardGame(Media):
     """Model for board games."""
 
     tracker = FieldTracker()
+
+
+class GameRecord(models.Model):
+    """A free-form, editable block of data about one game: a playthrough, a review, ...
+
+    `text` is Markdown. `fields` is an ordered list of [name, value] pairs the user
+    edits freely (PC specs, OS settings, account stats, run facts).
+    """
+
+    class Kind(models.TextChoices):
+        """What a record holds."""
+
+        PLAYTHROUGH = "playthrough", _("Playthrough")
+        REVIEW = "review", _("Comment or review")
+        SYSTEM = "system", _("System data")
+        ACCOUNT = "account", _("Account data")
+        NOTE = "note", _("Note")
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    item = models.ForeignKey(Item, on_delete=models.CASCADE, related_name="records")
+    kind = models.CharField(max_length=12, choices=Kind, default=Kind.NOTE)
+    title = models.CharField(max_length=200, blank=True)
+    text = models.TextField(blank=True)
+    fields = models.JSONField(default=list, blank=True)
+    happened_on = models.DateField(null=True, blank=True)
+    source = models.CharField(max_length=40, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        """Newest first."""
+
+        ordering = ["-happened_on", "-updated_at"]
+        indexes = [models.Index(fields=["user", "item", "kind"])]
+
+    def __str__(self):
+        """Return the kind and title."""
+        return f"{self.kind}: {self.title or self.item}"
+
+
+class AnimeLink(models.Model):
+    """One anime entry placed under another: as a season or as a special episode."""
+
+    class Kind(models.TextChoices):
+        """How the child belongs to the parent."""
+
+        SEASON = "season", _("Season")
+        SPECIAL = "special", _("Special episode (S00)")
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    child = models.ForeignKey(
+        Item, on_delete=models.CASCADE, related_name="anime_parent_links"
+    )
+    parent = models.ForeignKey(
+        Item, on_delete=models.CASCADE, related_name="anime_child_links"
+    )
+    kind = models.CharField(max_length=8, choices=Kind, default=Kind.SEASON)
+    number = models.PositiveIntegerField(null=True, blank=True)
+
+    class Meta:
+        """One parent per entry and user, ordered by number."""
+
+        ordering = ["kind", "number", "child__title"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "child"], name="anime_link_one_parent"
+            ),
+        ]
+
+    def __str__(self):
+        """Return child, kind and parent."""
+        return f"{self.child} is {self.kind} of {self.parent}"

@@ -7,7 +7,7 @@ from django.utils import formats, timezone
 from django.utils.dateparse import parse_datetime
 from django.utils.translation import gettext, pgettext, pgettext_lazy
 
-from app import config, helpers
+from app import config, helpers, journal_kind
 from app.models import MediaTypes, Status
 from app.templatetags import app_tags
 
@@ -235,6 +235,9 @@ def build_journal_entries(index_page, user):
                 "item": info["item"],
                 "changes": changes,
                 "accent": _entry_accent(changes),
+                "kind": journal_kind.classify(
+                    changes, record.history_type == "+", media_type
+                ),
             },
         )
     return entries

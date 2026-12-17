@@ -379,6 +379,19 @@
           </form>
         </div>
 
+        {# Jellyfin #}
+        <div class="bg-[#39404b] p-4 rounded-lg">
+          <div class="flex items-center mb-3 font-medium">{% trans "Jellyfin" %}</div>
+          <p class="text-sm text-gray-400 mb-3">{% trans "Import the movies and episodes you have watched on the Jellyfin account tied to your user. Anything already tracked is left alone." %}</p>
+          <form method="post" action="{% url 'import_jellyfin' %}">
+            {% csrf_token %}
+            <button type="submit"
+                    class="w-full px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 transition-colors text-sm cursor-pointer">
+              {% trans "Import watch history" %}
+            </button>
+          </form>
+        </div>
+
         {# IMDB #}
         <div class="bg-[#39404b] p-4 rounded-lg">
           <div class="flex items-center justify-between mb-3">

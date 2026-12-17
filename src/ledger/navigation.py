@@ -39,6 +39,8 @@ LABELS = {
     "social": "Friends",
     "diary": "Diary and journal",
 }
+# Menu entries of the diary group that are switched on.
+SHOWN = {"journal"}
 # Media categories stay expanded so a list is one click away.
 ALWAYS_OPEN = {"watch", "play", "read", "listen"}
 ORDER = [
@@ -77,10 +79,16 @@ def build(user, path, enabled_types):
         key = CATEGORY.get(media_type, "collection")  # never drop a type
         url = reverse("medialist", kwargs={"username": name, "media_type": media_type})
         groups[key].append(_item(media_type_readable_plural(media_type), url, path))
+    # Wants and Diary are switched off for now. Add a name to SHOWN to bring one back.
+    pages = {
+        "wants": ("Wants", "ml_wants"),
+        "diary": ("Diary", "ml_diary"),
+        "journal": ("Journal", "journal_overview"),
+    }
     groups["diary"] += [
-        _item("Wants", reverse("ml_wants"), path),
-        _item("Diary", reverse("ml_diary"), path),
-        _item("Journal", reverse("journal"), path),
+        _item(label, reverse(route), path)
+        for key, (label, route) in pages.items()
+        if key in SHOWN
     ]
     groups["play"].append(_item("Game library", reverse("ml_library"), path))
     groups["read"].append(_item("Browse by facet", reverse("ml_browse"), path))

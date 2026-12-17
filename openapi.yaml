@@ -8533,6 +8533,9 @@ components:
           minimum: 0
           format: int64
           nullable: true
+        oses:
+          type: string
+          maxLength: 120
       required:
       - image
       - media_id

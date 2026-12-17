@@ -14,7 +14,7 @@ from django.utils.dateparse import parse_date
 from django.utils.dates import WEEKDAYS, WEEKDAYS_ABBR
 from django.utils.translation import npgettext
 
-from app import config
+from app import config, journal_kind
 from app.models import TV, BasicMedia, Episode, MediaManager, MediaTypes, Season, Status
 from app.templatetags import app_tags
 from users.models import WeekStartDayChoices
@@ -615,6 +615,27 @@ def get_level(count):
     return 4
 
 
+def listens_per_day(user, start_date, end_date, local_tz):
+    """Return (date, count) pairs of music listens, so the heatmap includes music."""
+    from django.db.models import Count  # noqa: PLC0415
+    from django.db.models.functions import TruncDate  # noqa: PLC0415
+
+    from listens.models import Listen  # noqa: PLC0415
+
+    qs = Listen.objects.filter(user=user, deleted_at=None)
+    if start_date:
+        qs = qs.filter(listened_at__gte=start_date)
+    if end_date:
+        qs = qs.filter(listened_at__lte=end_date)
+    rows = (
+        qs.annotate(day=TruncDate("listened_at", tzinfo=local_tz))
+        .order_by()
+        .values("day")
+        .annotate(n=Count("id"))
+    )
+    return [(row["day"], row["n"]) for row in rows]
+
+
 def get_filtered_historical_data(start_date, end_date, user):
     """Return [{"date": datetime.date, "count": int}]."""
     historical_models = BasicMedia.objects.get_historical_models()
@@ -625,7 +646,9 @@ def get_filtered_historical_data(start_date, end_date, user):
     for model_name in historical_models:
         model = apps.get_model("app", model_name)
 
-        qs = model.objects.filter(history_user_id=user)
+        qs = journal_kind.activity_only(
+            model, model.objects.filter(history_user_id=user)
+        )
 
         if start_date:
             qs = qs.filter(history_date__gte=start_date)
@@ -637,6 +660,9 @@ def get_filtered_historical_data(start_date, end_date, user):
             aware_ts = timezone.localtime(ts, local_tz)
 
             day_buckets[aware_ts.date()] += 1
+
+    for day, count in listens_per_day(user, start_date, end_date, local_tz):
+        day_buckets[day] += count
 
     combined_data = [
         {"date": day, "count": count} for day, count in day_buckets.items()

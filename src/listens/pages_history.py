@@ -67,7 +67,11 @@ def _browse(request, kind, qs, lookup, name_field):
 def artists(request, username):
     """Every artist you have heard."""
     _own(request, username)
-    cover = Release.objects.filter(artists=OuterRef("pk")).values("id")[:1]
+    cover = (
+        Release.objects.filter(artists=OuterRef("pk"))
+        .order_by("-cover_url", "pk")
+        .values("id")[:1]
+    )
     qs = Artist.objects.filter(user=request.user).annotate(
         sort_name=Lower("name"), cover_id=Subquery(cover)
     )

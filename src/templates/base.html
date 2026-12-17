@@ -4,7 +4,7 @@
 {% load i18n %}
 
 <!DOCTYPE html>
-<html lang="{{ LANGUAGE_CODE }}" class="scheme-dark bg-[#212529]" data-theme="{% if user.is_authenticated %}{{ user.theme }}{% else %}dark{% endif %}">
+<html lang="{{ LANGUAGE_CODE }}" class="scheme-dark bg-[#212529]" data-theme="{% if user.is_authenticated %}{{ user.theme }}{% else %}amoled{% endif %}">
   <head>
     {# Required meta tags #}
     <meta charset="UTF-8">
@@ -337,5 +337,6 @@
     <script src="{% static 'js/mediaStatusDateHandler.js' %}{% get_static_file_mtime 'js/mediaStatusDateHandler.js' %}"></script>
     <script src="{% static 'js/searchShortcut.js' %}{% get_static_file_mtime 'js/searchShortcut.js' %}"></script>
     <script src="{% static 'js/ml-feedback.js' %}{% get_static_file_mtime 'js/ml-feedback.js' %}"></script>
+    <script src="{% static 'js/ml-mermaid.js' %}{% get_static_file_mtime 'js/ml-mermaid.js' %}"></script>
   </body>
 </html>

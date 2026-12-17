@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 from django import template
@@ -5,12 +6,14 @@ from django.conf import settings
 from django.urls import reverse
 from django.utils import formats, timezone
 from django.utils.dateparse import parse_date
-from django.utils.html import format_html
+from django.utils.html import escape, format_html
+from django.utils.safestring import mark_safe
 from django.utils.translation import pgettext
 from unidecode import unidecode
 
 from app import config, formatters, helpers
 from app.models import MediaTypes, Sources, Status
+from ledger.richtext import _spoilers as richtext_spoilers
 from users.models import WATCH_PROVIDER_REGION_UNSET
 
 register = template.Library()
@@ -357,6 +360,135 @@ def media_color(media_type):
     return config.get_text_color(media_type)
 
 
+_MD_SAFE_TAGS = re.compile(r"&lt;(/?)(br/?|b|details|summary)&gt;")
+_MD_BLOCK_TAG = re.compile(r"^(</?details>|<summary>.*</summary>)$")
+
+_MD_INLINE = [
+    (re.compile(r"`([^`]+)`"), r"<code>\1</code>"),
+    (
+        re.compile(r"\*\*(.+?)\*\*|__(.+?)__"),
+        lambda m: f"<strong>{m.group(1) or m.group(2)}</strong>",
+    ),
+    (re.compile(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])"), r"<em>\1</em>"),
+    (re.compile(r"~~(.+?)~~"), r"<s>\1</s>"),
+    (
+        re.compile(r"\[([^\]]+)\]\((https?://[^\s)]+)\)"),
+        r'<a href="\2" rel="noopener noreferrer" target="_blank">\1</a>',
+    ),
+]
+
+
+@register.filter
+def md(text):  # noqa: C901, PLR0912, PLR0915
+    """Render a small safe Markdown subset: escape first, then format."""
+    out, in_list, in_table = [], False, False
+    fence = None  # (language, lines) while inside a ``` block
+    for raw in str(text or "").replace("\r", "").split("\n"):
+        mark = re.match(r"^\s*```(\w*)\s*$", raw)
+        if fence is not None:
+            if mark:
+                lang, body = fence
+                cls = "mermaid" if lang == "mermaid" else "ml-md-code"
+                out.append(f'<pre class="{cls}">{escape(chr(10).join(body))}</pre>')
+                fence = None
+            else:
+                fence[1].append(raw)
+            continue
+        if mark:
+            if in_list:
+                out.append("</ul>")
+                in_list = False
+            if in_table:
+                out.append("</table>")
+                in_table = False
+            fence = (mark.group(1).lower(), [])
+            continue
+        line = richtext_spoilers(escape(raw.rstrip()))
+        line = _MD_SAFE_TAGS.sub(r"<\1\2>", line)
+        if _MD_BLOCK_TAG.match(line.strip()):
+            if in_table:
+                out.append("</table>")
+                in_table = False
+            if in_list:
+                out.append("</ul>")
+                in_list = False
+            out.append(line.strip())
+            continue
+        if in_table and not line.lstrip().startswith("|"):
+            out.append("</table>")
+            in_table = False
+        for pattern, repl in _MD_INLINE:
+            line = pattern.sub(repl, line)
+        bullet = re.match(r"^\s*[-*+]\s+(.*)", line)
+        if bullet and not line.startswith("<strong>"):
+            if not in_list:
+                out.append("<ul>")
+                in_list = True
+            out.append(f"<li>{bullet.group(1)}</li>")
+            continue
+        if in_list:
+            out.append("</ul>")
+            in_list = False
+        head = re.match(r"^(#{1,4})\s+(.*)", line)
+        if head:
+            level = len(head.group(1)) + 1
+            out.append(f'<h{level} class="ml-md-h">{head.group(2)}</h{level}>')
+        elif line.lstrip().startswith("|"):
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if not all(re.fullmatch(r":?-{2,}:?", c) for c in cells):
+                tag = "th" if not in_table else "td"
+                row = "".join(f"<{tag}>{c}</{tag}>" for c in cells)
+                out.append(
+                    ("" if in_table else "<table class='ml-md-table'>")
+                    + f"<tr>{row}</tr>"
+                )
+                in_table = True
+            continue
+        elif line.strip() in {"---", "***"}:
+            out.append("<hr>")
+        elif line.strip():
+            out.append(f"<p>{line}</p>")
+    if in_list:
+        out.append("</ul>")
+    if in_table:
+        out.append("</table>")
+    if fence is not None:
+        out.append(f'<pre class="ml-md-code">{escape(chr(10).join(fence[1]))}</pre>')
+    return mark_safe("".join(out))  # noqa: S308
+
+
+_PROGRESS = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*/\s*(\d+(?:\.\d+)?)\s*$")
+_HANDLE = re.compile(
+    r"user ?name|handle|gamertag|account name|display name|player|^\s*(?:\w+ )?id\s*$",
+    re.IGNORECASE,
+)
+_RANK = re.compile(
+    r"rank|level|town ?hall|tier|league|division|\bmr\b|elo|rating|trophies",
+    re.IGNORECASE,
+)
+
+
+@register.simple_tag
+def field_display(name, value):
+    """Show a record field: x/y as a bar, names as a handle, ranks as a badge."""
+    text = str(value).strip()
+    if not text:
+        return "-"
+    bar = _PROGRESS.match(text)
+    if bar and float(bar.group(2)):
+        pct = min(100, round(100 * float(bar.group(1)) / float(bar.group(2))))
+        return format_html(
+            '<span class="ml-fv-bar"><span style="width:{}%"></span><b>{}</b></span>',
+            pct,
+            text,
+        )
+    if _HANDLE.search(name):
+        return format_html('<span class="ml-fv-handle">@{}</span>', text.lstrip("@"))
+    if _RANK.search(name):
+        return format_html('<span class="ml-fv-rank">{}</span>', text)
+    return text
+
+
 @register.filter
 def journal_accent(accent):
     """Return the badge background class and icon template for a journal accent."""
@@ -371,8 +503,8 @@ def status_config(status):
 
 @register.filter
 def status_color(status):
-    """Return the color associated with the status."""
-    return config.get_status_text_color(status)
+    """Return the color associated with the status, or none when unset."""
+    return config.get_status_text_color(status) if status else "text-gray-400"
 
 
 @register.filter

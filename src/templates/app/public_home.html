@@ -1,0 +1,54 @@
+{% extends "app/visitor_base.html" %}
+{% load app_tags i18n %}
+{% block title %}{{ target_user.username }} - MediaLedger{% endblock title %}
+{% block extra_head %}
+  <meta name="description" content="{{ target_user.username }} on MediaLedger: what they watch, play, read and listen to.">
+  <script type="application/ld+json">{{ ld|safe }}</script>
+{% endblock extra_head %}
+{% block content %}
+  <header class="mb-6">
+    <h1 class="text-3xl font-bold">{{ target_user.username }}</h1>
+    <nav class="mt-3 flex flex-wrap gap-2 text-sm">
+      <a href="{% url 'public_home' target_user.username %}" class="px-3 py-1 rounded-full bg-indigo-600 text-white">{% trans "Home" %}</a>
+      <a href="{% url 'public_journal' target_user.username %}" class="px-3 py-1 rounded-full bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]">{% trans "Journal" %}</a>
+      <a href="{% url 'public_library' target_user.username %}" class="px-3 py-1 rounded-full bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]">{% trans "Library" %}</a>
+      <a href="{% url 'medialist' target_user.username 'game' %}" class="px-3 py-1 rounded-full bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]">{% trans "Games" %}</a>
+      <a href="{% url 'public_music' target_user.username %}" class="px-3 py-1 rounded-full bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]">{% trans "Music" %}</a>
+      {% for t in media_types %}
+        <a href="{% url 'medialist' target_user.username t %}" class="px-3 py-1 rounded-full bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]">{{ t|media_type_readable_plural }}</a>
+      {% endfor %}
+    </nav>
+  </header>
+  {% if playing %}
+    <section class="ml-now">
+      <h2 class="ml-now-heading"><span class="ml-now-pulse"></span>{% trans "Playing now" %}</h2>
+      <div class="ml-now-grid">{% for item in playing %}{% include "listens/_now_item.html" with hero=forloop.first user=target_user %}{% endfor %}</div>
+    </section>
+  {% endif %}
+  <section class="mb-8">
+    <h2 class="text-xl font-bold mb-3">{% trans "Recently tracked" %}</h2>
+    <div class="media-grid ml-journal-grid">
+      {% for media in recent %}
+        <article class="group relative flex gap-4 bg-[#2a2f35] rounded-xl p-3 ring-1 ring-white/5 hover:ring-indigo-500/40 hover:bg-[#30363d] transition-all duration-200">
+          <a href="{{ media.item|media_url }}" class="relative shrink-0">
+            <img alt="{{ media.item.title }}" class="lazyload w-30 aspect-2/3 rounded-lg object-cover bg-[#3e454d] shadow-md" data-src="{{ media.item.image }}" src="{{ IMG_NONE }}">
+            {% if media.status %}{% include "app/components/journal_badge.html" with accent=media.status %}{% endif %}
+          </a>
+          <div class="min-w-0 flex-1 flex flex-col py-0.5">
+            <a href="{{ media.item|media_url }}" class="font-semibold text-white group-hover:text-indigo-400 line-clamp-1">{{ media.item.title }}</a>
+            <span class="mt-1 text-xs font-medium {{ media.status|status_color }}">{{ media.status }}</span>
+            {% if media.notes %}<div class="ml-snip"><div class="ml-snip-text ml-md">{{ media.notes|md }}</div></div>{% endif %}
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+  <section class="mb-8">
+    <h2 class="text-xl font-bold mb-3">{% trans "Music, last 30 days" %}</h2>
+    <p class="text-gray-300 mb-3">{{ music.listens }} {% trans "listens" %}, {{ music.hours }} {% trans "hours" %}. <a class="text-indigo-400 hover:underline" href="{% url 'public_music' target_user.username %}">{% trans "More" %}</a></p>
+    <div class="grid md:grid-cols-2 gap-4">
+      <ol class="bg-[#2a2f35] rounded-xl p-4 space-y-1">{% for a in music.artists %}<li class="flex justify-between"><span>{{ a.artist }}</span><span class="text-gray-400">{{ a.n }}</span></li>{% endfor %}</ol>
+      <ol class="bg-[#2a2f35] rounded-xl p-4 space-y-1">{% for t in music.tracks %}<li class="flex justify-between"><span>{{ t.track }} <span class="text-gray-400">{{ t.artist }}</span></span><span class="text-gray-400">{{ t.n }}</span></li>{% endfor %}</ol>
+    </div>
+  </section>
+{% endblock content %}
