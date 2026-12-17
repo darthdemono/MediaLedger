@@ -48,7 +48,8 @@ if (!window.__mediaFormRegistered) {
         statusField &&
         statusField.value === "In progress" &&
         startDateField &&
-        !startDateField.value
+        !startDateField.value &&
+        !(endDateField && endDateField.value)
       ) {
         this.setDateFieldValue(
           startDateField,
@@ -100,6 +101,7 @@ if (!window.__mediaFormRegistered) {
             status === "In progress" &&
             startDateField &&
             !startDateField.value &&
+            !(endDateField && endDateField.value) &&
             !isReturningToOriginalInProgress
           ) {
             this.setDateFieldValue(

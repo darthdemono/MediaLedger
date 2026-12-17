@@ -168,6 +168,22 @@ def _is_anime_only(user, item, series):
     return not mal_id
 
 
+def _is_anime_special(user, item, series):
+    """Tell whether this is a season 0 special that MAL lists as its own entry.
+
+    "Mark the series as played" in Jellyfin also marks these, which would turn
+    every film and OVA of the franchise into Completed. They are skipped.
+    """
+    tvdb = series.get(item.get("SeriesId"), {}).get("Tvdb")
+    if item.get("ParentIndexNumber") != 0 or not (user.anime_enabled and tvdb):
+        return False
+    mapping = anime_mappings.fetch_mapping_data()
+    mal_id, _episode = anime_mappings.get_mal_id_from_tvdb(
+        mapping, tvdb, 0, item.get("IndexNumber")
+    )
+    return bool(mal_id)
+
+
 def _import_item(item, user, series, processor):
     """Import one played item; return its media type, or None when skipped."""
     when = _when(item)
@@ -197,7 +213,7 @@ def _import_item(item, user, series, processor):
             movie.save()
         return MediaTypes.MOVIE.value
     show = series.get(item.get("SeriesId"), {}).get("Tmdb")
-    if _is_anime_only(user, item, series):
+    if _is_anime_only(user, item, series) or _is_anime_special(user, item, series):
         return None
     if (
         not show

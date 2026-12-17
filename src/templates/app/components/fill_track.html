@@ -49,6 +49,13 @@
                       {% include "app/icons/chevron-down.svg" with classes="w-3.5 h-3.5" %}
                     </button>
                   </div>
+                {% elif field.name == "start_date" or field.name == "end_date" %}
+                  <div class="flex items-center gap-2">
+                    {{ field|add_class:"w-full p-2 bg-[#39404b] rounded-md text-white border border-gray-600 focus:outline-none focus:ring-2 focus:ring-[#4a9eff]" }}
+                    <button type="button" title="{% trans 'Clear this date' %}" aria-label="{% trans 'Clear this date' %}"
+                            class="shrink-0 px-3 py-2 rounded-md bg-[#39404b] border border-gray-600 text-gray-300 hover:text-white hover:bg-[#434b57] cursor-pointer"
+                            onclick="const i = document.getElementById('{{ field.id_for_label }}'); i.value = ''; i.dispatchEvent(new Event('input', {bubbles: true})); i.dispatchEvent(new Event('change', {bubbles: true}));">&times;</button>
+                  </div>
                 {% else %}
                   {{ field|add_class:"w-full p-2 bg-[#39404b] rounded-md text-white border border-gray-600 focus:outline-none focus:ring-2 focus:ring-[#4a9eff]" }}
                 {% endif %}
