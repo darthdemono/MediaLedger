@@ -3,7 +3,7 @@
   <h2 class="text-xl font-bold mb-3">{% trans "Where this sits" %}</h2>
   {% if up %}
     <p class="text-sm mb-3">
-      {% if up.kind == "season" %}{% trans "Season" %}{% if up.number %} {{ up.number }}{% endif %}{% else %}{% trans "Special" %} S00E{{ up.number|default:0|stringformat:"02d" }}{% endif %}
+      {% if up.kind == "season" %}{% trans "Season" %}{% if up.number %} {{ up.number }}{% endif %}{% elif up.kind == "movie" %}{% trans "Movie" %}{% else %}{% trans "Special" %} S00E{{ up.number|default:0|stringformat:"02d" }}{% endif %}
       {% trans "of" %} <a class="text-indigo-300 hover:underline" href="{% url 'media_details' up.parent.source up.parent.media_type up.parent.media_id up.parent.title|slugify %}">{{ up.parent.title }}</a>
       <button type="button" class="ml-add ml-2" hx-post="{% url 'anime_unlink' item.id %}" hx-target="#anime-panel" hx-swap="outerHTML" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>{% trans "Unlink" %}</button>
     </p>
@@ -11,7 +11,7 @@
   {% if down %}
     <ul class="text-sm mb-3 space-y-1">
       {% for l in down %}
-        <li>{% if l.kind == "season" %}{% trans "Season" %}{% if l.number %} {{ l.number }}{% endif %}{% else %}{% trans "Specials" %} S00E{{ l.number|default:0|stringformat:"02d" }}{% endif %}:
+        <li>{% if l.kind == "season" %}{% trans "Season" %}{% if l.number %} {{ l.number }}{% endif %}{% elif l.kind == "movie" %}{% trans "Movie" %}{% else %}{% trans "Special" %} S00E{{ l.number|default:0|stringformat:"02d" }}{% endif %}:
           <a class="text-indigo-300 hover:underline" href="{% url 'media_details' l.child.source l.child.media_type l.child.media_id l.child.title|slugify %}">{{ l.child.title }}</a></li>
       {% endfor %}
     </ul>

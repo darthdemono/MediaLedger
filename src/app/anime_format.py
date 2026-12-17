@@ -6,25 +6,21 @@ from app.models import Item, MediaTypes, Sources
 
 logger = logging.getLogger(__name__)
 
-KINDS = [("show", "Shows"), ("movie", "Movies"), ("other", "OVA and specials")]
-SHOW_FORMATS = {"", "anime", "tv"}
+KINDS = [("show", "Shows"), ("movie", "Movies")]
 
 
 def kind(media_format):
-    """Return show, movie or other for a provider format such as "Movie" or "OVA"."""
+    """Return show or movie. Specials and OVAs sit under their show (AnimeLink)."""
     value = (media_format or "").strip().lower()
-    if value in SHOW_FORMATS:
-        return "show"
-    return "movie" if value == "movie" else "other"
+    return "movie" if value == "movie" else "show"
 
 
 def kind_q(wanted):
     """Return a Q that selects anime of one kind through their item."""
     from django.db.models import Q  # noqa: PLC0415
 
-    shows = Q(item__format__in=["", "Anime", "TV"])
     movies = Q(item__format__iexact="Movie")
-    return {"show": shows, "movie": movies, "other": ~shows & ~movies}[wanted]
+    return movies if wanted == "movie" else ~movies
 
 
 def fill(limit=None):

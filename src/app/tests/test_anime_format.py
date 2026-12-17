@@ -32,26 +32,23 @@ class AnimeFormatTests(TestCase):
             self.items[fmt] = item
 
     def test_kind_mapping(self):
-        """MAL formats fall into show, movie or other."""
+        """MAL formats fall into show or movie; specials go under their show."""
         self.assertEqual(anime_format.kind("Anime"), "show")
         self.assertEqual(anime_format.kind(""), "show")
         self.assertEqual(anime_format.kind("Movie"), "movie")
-        self.assertEqual(anime_format.kind("OVA"), "other")
+        self.assertEqual(anime_format.kind("OVA"), "show")
 
     def test_list_filter(self):
         """?kind= keeps only that kind of anime."""
         self.client.force_login(self.user)
         url = reverse("medialist", args=[self.user.username, MediaTypes.ANIME.value])
-        for wanted, title in (
-            ("show", "Title Anime"),
-            ("movie", "Title Movie"),
-            ("other", "Title OVA"),
-        ):
-            page = self.client.get(url, {"kind": wanted, "layout": "list"})
-            self.assertContains(page, title)
-            for other in ("Title Anime", "Title Movie", "Title OVA"):
-                if other != title:
-                    self.assertNotContains(page, other)
+        page = self.client.get(url, {"kind": "movie", "layout": "list"})
+        self.assertContains(page, "Title Movie")
+        self.assertNotContains(page, "Title Anime")
+        page = self.client.get(url, {"kind": "show", "layout": "list"})
+        self.assertContains(page, "Title Anime")
+        self.assertContains(page, "Title OVA")
+        self.assertNotContains(page, "Title Movie")
 
     def test_fill_stores_the_mal_format(self):
         """fill() writes the provider format onto items that lack it."""

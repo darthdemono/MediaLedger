@@ -76,11 +76,7 @@ def _anime_items(name, path, kind):
     base = reverse("medialist", kwargs={"username": name, "media_type": "anime"})
     on_page = path == base
     items = []
-    for key, label in (
-        ("show", "Anime Shows"),
-        ("movie", "Anime Movies"),
-        ("other", "Anime Specials"),
-    ):
+    for key, label in (("show", "Anime Shows"), ("movie", "Anime Movies")):
         item = _item(label, f"{base}?kind={key}", path)
         item["active"] = on_page and kind == key
         items.append(item)
@@ -92,6 +88,8 @@ def build(user, path, enabled_types, kind=""):
     name = user.username
     groups = {key: [] for key in ORDER}
     for media_type in enabled_types:
+        if media_type in {"season", "episode"}:
+            continue  # they live inside their show, not in the menu
         key = CATEGORY.get(media_type, "collection")  # never drop a type
         if media_type == "anime":
             groups[key] += _anime_items(name, path, kind)

@@ -2194,6 +2194,7 @@ class AnimeLink(models.Model):
         """How the child belongs to the parent."""
 
         SEASON = "season", _("Season")
+        MOVIE = "movie", _("Movie")
         SPECIAL = "special", _("Special episode (S00)")
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
@@ -2209,7 +2210,7 @@ class AnimeLink(models.Model):
     class Meta:
         """One parent per entry and user, ordered by number."""
 
-        ordering = ["kind", "number", "child__title"]
+        ordering = ["kind", "number", "child__title"]  # movie, season, special
         constraints = [
             models.UniqueConstraint(
                 fields=["user", "child"], name="anime_link_one_parent"
