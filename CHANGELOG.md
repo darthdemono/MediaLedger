@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.11.0
+
+TV, anime and films line up as one Watch family.
+
+### Added
+
+- Anime has a format (show, film, OVA, special) from MyAnimeList. The Anime list filters Shows, Movies and OVA and specials, and the sidebar lists Anime Shows, Anime Movies and Anime Specials. An hourly job fills the format of new entries.
+- The Movies page links to the anime films you track.
+- Episodes have their own rating. The watch form takes a rating and a comment, and the season page shows them for each episode.
+- A rated or commented episode can be downloaded as a share card.
+- Watch commentary: one page with every comment on films, shows, seasons, episodes and anime, with a share card for each.
+
+### Changed
+
+- Share cards: the 9:16 shape keeps Instagram safe zones and sets long comments larger, 1:1 fits far more text, spoilers keep the exact layout when shown or hidden, commas stay visible, and games and music show play time and a game's ID or username.
+
 ## 0.10.0
 
 Music is now a full system with two halves, History and Commentary.

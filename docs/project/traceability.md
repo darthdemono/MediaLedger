@@ -102,3 +102,22 @@ Status words: **done** (shipped and tested), **partial** (shipped with a named g
 ## Not in 0.7.0
 
 Nothing from the plan remains unstarted; the open rows above are decisions or need hardware, a data source or an image change.
+
+## TV, anime and films (0.11.0)
+
+Mediums: TV Shows, TV Seasons, TV Episodes, Movies, Anime Shows, Anime Seasons, Anime Episodes, Anime Movies. Anime seasons are anime entries placed under a show with an anime link; episodes are rows inside a season.
+
+| Requirement | Status | Notes |
+|---|---|---|
+| Library, Grid, List | done | Every list has both layouts; Anime splits into Shows, Movies and OVA and specials by MAL format (`?kind=`), and the sidebar has an entry for each |
+| Work page | done | Season pages list episodes with their rating, comment and share card |
+| Anime films under Movies | done | The Movies page links to the anime films; they stay anime entries so MAL stays the source |
+| Episode rating and comment | done | `Episode.score` and notes on the watch form; shown on the season page; exported and imported with the CSV |
+| Commentary | done | Watch commentary page lists every comment on films, shows, seasons, episodes and anime, each with a share card |
+| Share cards | done | 1:1 and 9:16 for films, shows, seasons, anime and episodes (titled S1E2) |
+| Statistics | partial | The inherited statistics cover shows, seasons, episodes, anime and films; there is no episode-rating view yet |
+| Journal | done | The feed and overview include every watch type |
+| Import | done | Trakt, Simkl, MAL, AniList, Kitsu, IMDb, Jellyfin history (anime episodes map to MAL) and the CSV |
+| Export | done | CSV carries episodes with their rating |
+| Airing calendar and .ics | done | The inherited calendar page and per-user .ics link already cover shows and anime |
+| Jellyfin mirror | partial | Series are mirrored and listed as Available; seasons count through their series |
