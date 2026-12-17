@@ -12,7 +12,6 @@ from django.http import Http404, HttpResponse, HttpResponseBadRequest, JsonRespo
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.http import content_disposition_header
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
@@ -940,15 +939,7 @@ def share_card(request, media_type, instance_id):
     media = get_object_or_404(
         model.objects.select_related("item"), id=instance_id, user=request.user
     )
-    response = HttpResponse(
-        share_card_png.render(media, request.user), content_type="image/png"
-    )
-    response["Content-Disposition"] = content_disposition_header(
-        as_attachment=bool(request.GET.get("download")),
-        filename=share_card_png.filename(media, request.user),
-    )
-    response["Cache-Control"] = "private, no-cache"
-    return response
+    return share_card_png.response(request, media)
 
 
 @require_http_methods(["DELETE"])

@@ -88,6 +88,37 @@ class ShareCardTests(TestCase):
         self.client.force_login(other)
         self.assertEqual(self.client.get(url).status_code, 404)
 
+    def test_spoiler_toggle(self):
+        """Show-spoilers cards drop the markers and rename the file."""
+        self.movie.notes = "Fun. ||The twist is Vanessa lives|| ok"
+        self.movie.save()
+        url = reverse("share_card", args=["movie", self.movie.id])
+        self.client.force_login(self.user)
+        with mock.patch.object(share_card, "_fetch_cover", return_value=None):
+            hidden = self.client.get(url + "?download=1")
+            shown = self.client.get(url + "?download=1&spoilers=show")
+        self.assertIn("(spoilers)", shown["Content-Disposition"])
+        self.assertNotIn("(spoilers)", hidden["Content-Disposition"])
+        self.assertNotEqual(hidden.content, shown.content)
+
+    def test_story_is_nine_by_sixteen(self):
+        """The story card is 1080 by 1920 and the name says so."""
+        url = reverse("share_card", args=["movie", self.movie.id])
+        self.client.force_login(self.user)
+        with mock.patch.object(share_card, "_fetch_cover", return_value=None):
+            res = self.client.get(url + "?download=1&ratio=story")
+        self.assertEqual(Image.open(io.BytesIO(res.content)).size, (1080, 1920))
+        self.assertIn("(story)", res["Content-Disposition"])
+
+    def test_japanese_text_gets_the_cjk_font(self):
+        """Kana and kanji pick the CJK subset, plain Latin keeps Noto Sans."""
+        kana = chr(0x30B0) + chr(0x30EC)
+        self.assertTrue(share_card._has_cjk("a " + kana))
+        self.assertFalse(share_card._has_cjk("Plain title"))
+        draw = share_card.ImageDraw.Draw(Image.new("RGB", (10, 10)))
+        wide = draw.textlength(kana, font=share_card._font("Bold", 40, kana))
+        self.assertGreater(wide, 60)  # two real glyphs, not two empty boxes
+
     def test_spoilers_are_hidden(self):
         """||x|| words are marked hidden; a lone || stays text."""
         tokens = share_card._tokens("a ||secret plot|| b", True)  # noqa: FBT003

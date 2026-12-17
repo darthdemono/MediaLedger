@@ -187,6 +187,10 @@ article.group .ml-actions { position: absolute; top: 0.5rem; right: 0.5rem; bott
 .ml-act-history:hover { color: #fff; background: #d97706; }
 .ml-act-share:hover { color: #fff; background: #db2777; }
 .ml-share-box { width: min(92vw, calc(100vh - 6.5rem), 640px); }
+.ml-share-box.ml-share-story { width: min(92vw, calc((100vh - 9rem) * 0.5625), 420px); }
+.ml-share-seg { display: inline-flex; border-radius: 0.5rem; overflow: hidden; background: #3e454d; }
+.ml-share-seg button { padding: 0.45rem 0.8rem; font-size: 0.8rem; color: #9ca3af; cursor: pointer; }
+.ml-share-seg button.on { color: #fff; background: #4f46e5; }
 .ml-share-btn { padding: 0.45rem 1rem; border-radius: 0.5rem; font-size: 0.875rem; color: #e5e7eb; background: #3e454d; cursor: pointer; transition: background 0.2s; }
 .ml-share-btn:hover { background: #4b535c; }
 .ml-share-primary { color: #fff; background: #4f46e5; }
@@ -245,7 +249,7 @@ article.group .ml-actions { position: absolute; top: 0.5rem; right: 0.5rem; bott
 .ml-take-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr)); gap: 0.75rem 1rem; }
 .ml-take-card { position: relative; padding-bottom: 2.4rem; }
 .ml-take-kind { position: absolute; top: 0.6rem; right: 0.8rem; }
-.ml-take-del { position: absolute; bottom: 0.6rem; right: 0.8rem; }
+.ml-take-tools { position: absolute; bottom: 0.6rem; right: 0.8rem; display: flex; gap: 0.25rem; }
 .ml-take-card .mm-main { padding-right: 3.5rem; }
 .ml-take-card { margin-bottom: 0; background: #2a2f35 !important; }
 .ml-take-card:hover { background: #30363d !important; }

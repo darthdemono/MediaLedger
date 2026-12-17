@@ -8,6 +8,8 @@ from decimal import Decimal
 from pathlib import Path
 
 import requests
+from django.http import HttpResponse
+from django.utils.http import content_disposition_header
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
 from app import formatters
@@ -15,6 +17,7 @@ from app import formatters
 logger = logging.getLogger(__name__)
 
 SIZE = 1080
+STORY_HEIGHT = 1920  # 9:16, the same card centred on a taller background
 MARGIN = 64
 FONTS = Path(__file__).resolve().parent.parent / "static" / "fonts"
 GOLD = (255, 196, 40, 255)
@@ -32,7 +35,17 @@ SUFFIX = {
 MAX_COVER_BYTES = 8_000_000
 
 
-def _font(name, size):
+CJK_RANGES = ((0x1100, 0x11FF), (0x2E80, 0x9FFF), (0xAC00, 0xD7AF), (0xFF00, 0xFFEF))
+
+
+def _has_cjk(text):
+    return any(lo <= ord(c) <= hi for c in text for lo, hi in CJK_RANGES)
+
+
+def _font(name, size, text=""):
+    """Return Noto Sans, or the CJK subset when the text has Japanese or Korean."""
+    if _has_cjk(text):
+        return ImageFont.truetype(str(FONTS / "NotoSansCJK-SemiBold-subset.otf"), size)
     return ImageFont.truetype(str(FONTS / f"NotoSans-{name}.ttf"), size)
 
 
@@ -95,11 +108,11 @@ def _fit(draw, text, name, box, sizes, spacing=1.28, *, hide=False):
     """Return (font, lines, size) at the biggest size whose wrapped text fits."""
     (width, height), (biggest, smallest) = box, sizes
     for size in range(biggest, smallest - 1, -2):
-        font = _font(name, size)
+        font = _font(name, size, text)
         lines = _wrap(draw, text, font, width, hide)
         if len(lines) * size * spacing <= height:
             return font, lines, size
-    font = _font(name, smallest)
+    font = _font(name, smallest, text)
     room = max(int(height // (smallest * spacing)), 1)
     lines = _wrap(draw, text, font, width, hide)[:room]
     last = lines[-1]
@@ -146,15 +159,16 @@ def _fetch_cover(url):
         return None
 
 
-def _background(cover):
+def _background(cover, height=SIZE):
+    """Blurred, darkened cover filling SIZE wide and height tall."""
     if cover is None:
-        return Image.new("RGB", (SIZE, SIZE), (31, 35, 40))
-    scale = SIZE / min(cover.size)
+        return Image.new("RGB", (SIZE, height), (31, 35, 40))
+    scale = max(SIZE / cover.width, height / cover.height)
     big = cover.resize(
         (math.ceil(cover.width * scale), math.ceil(cover.height * scale))
     )
-    left, top = (big.width - SIZE) // 2, (big.height - SIZE) // 2
-    big = big.crop((left, top, left + SIZE, top + SIZE)).filter(
+    left, top = (big.width - SIZE) // 2, (big.height - height) // 2
+    big = big.crop((left, top, left + SIZE, top + height)).filter(
         ImageFilter.GaussianBlur(40)
     )
     return ImageEnhance.Brightness(big).enhance(0.3)
@@ -204,7 +218,7 @@ def _stars(score, size):
     return dim.resize((width, size), Image.Resampling.LANCZOS)
 
 
-def filename(media, user):
+def filename(media, user, *, spoilers=False, story=False):
     """Return a readable download name such as Title (Year) - 9 of 10.png."""
     item = media.item
     name = re.sub(r'[\\/:*?"<>|]+', " ", item.title).strip() or "card"
@@ -219,16 +233,38 @@ def filename(media, user):
     scored = media.score is not None and (not user.hide_zero_rating or media.score > 0)
     if scored and scale in SUFFIX:
         name += f" - {formatters.display(media.score, scale)} of {SUFFIX[scale][1:]}"
+    if spoilers and "||" in (media.notes or ""):
+        name += " (spoilers)"
+    if story:
+        name += " (story)"
     return f"{name}.png"
 
 
-def render(media, user):
-    """Return the share card of one tracked item as PNG bytes."""
+def response(request, media, cover=None):
+    """Return the card as an inline or ?download=1 PNG response; ?spoilers=show."""
+    spoilers = request.GET.get("spoilers") == "show"
+    story = request.GET.get("ratio") == "story"
+    reply = HttpResponse(
+        render(media, request.user, spoilers=spoilers, cover=cover, story=story),
+        content_type="image/png",
+    )
+    reply["Content-Disposition"] = content_disposition_header(
+        as_attachment=bool(request.GET.get("download")),
+        filename=filename(media, request.user, spoilers=spoilers, story=story),
+    )
+    reply["Cache-Control"] = "private, no-cache"
+    return reply
+
+
+def render(media, user, *, spoilers=False, cover=None, story=False):  # noqa: PLR0915
+    """Return the share card as PNG bytes; spoilers=True prints them as text."""
     item = media.item
-    cover = _fetch_cover(item.image)
-    canvas = _background(cover).convert("RGBA")
+    cover = cover or _fetch_cover(item.image)
+    canvas = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))  # content only
     draw = ImageDraw.Draw(canvas)
     comment = _plain(media.notes)
+    if spoilers:  # show them as normal text, markers removed
+        comment = re.sub(r"\|\|(.+?)\|\|", r"\1", comment)
     scale = getattr(user, "rating_scale", formatters.TEN)
     scored = media.score is not None and (not user.hide_zero_rating or media.score > 0)
 
@@ -256,15 +292,16 @@ def render(media, user):
     for line in tlines:
         _draw_line(draw, (left, y), line, tfont, tsize)
         y += int(tsize * 1.15)
-    meta = [
+    meta = getattr(item, "meta", None) or [
         str(getattr(item, "release_year", "") or ""),
         str(item.media_type).replace("_", " ").title(),
         str(media.status or ""),
     ]
+    meta_text = f"  {DOT}  ".join(p for p in meta if p)
     draw.text(
         (left, y + 14),
-        f"  {DOT}  ".join(p for p in meta if p),
-        font=_font("Regular", 30),
+        meta_text,
+        font=_font("Regular", 30, meta_text),
         fill=(190, 196, 204),
     )
     if scored:
@@ -293,7 +330,7 @@ def render(media, user):
             _draw_line(draw, (box[0] + pad, y), line, font, size)
             y += int(size * 1.28)
 
-    foot, fy = _font("Regular", 28), SIZE - MARGIN - 30
+    foot, fy = _font("Regular", 28, user.username), SIZE - MARGIN - 30
     draw.text(
         (MARGIN, fy), f"@{user.username}  {DOT}  MediaLedger", font=foot, fill=GREY
     )
@@ -307,5 +344,8 @@ def render(media, user):
             fill=GREY,
         )
     out = io.BytesIO()
-    canvas.convert("RGB").save(out, "PNG", optimize=True)
+    height = STORY_HEIGHT if story else SIZE
+    page = _background(cover, height).convert("RGBA")
+    page.alpha_composite(canvas, (0, (height - SIZE) // 2))
+    page.convert("RGB").save(out, "PNG", optimize=True)
     return out.getvalue()
