@@ -183,6 +183,32 @@ def fetch_titles(args):
     return found
 
 
+HEROIC_LIBRARIES = (
+    "~/.var/app/com.heroicgameslauncher.hgl/config/heroic/sideload_apps/library.json",
+    "~/.config/heroic/sideload_apps/library.json",
+)
+GENERIC = {"start", "launcher", "game", "run", "play", "main"}
+
+
+def heroic_titles():
+    """Map program names of Heroic sideloaded games to their titles, e.g. masseffect1."""
+    found = {}
+    for path in HEROIC_LIBRARIES:
+        try:
+            with open(os.path.expanduser(path)) as f:
+                games = json.load(f).get("games", [])
+        except (OSError, ValueError, AttributeError):
+            continue
+        for game in games:
+            exe = (game.get("install") or {}).get("executable") or ""
+            stem = os.path.splitext(os.path.basename(exe))[0]
+            key = squash(re.sub(r"^start[-_.]?", "", stem, flags=re.I) or stem)
+            if len(key) >= 6 and key not in GENERIC:  # noqa: PLR2004
+                name = re.sub(r"\s*\([^)]*\)\s*$", "", game.get("title") or stem)
+                found.setdefault(key, name.strip())
+    return found
+
+
 def own_family():
     """This script's pid plus its parents, so the service that runs it is never a game."""
     pids, pid = set(), os.getpid()
@@ -234,6 +260,8 @@ def watch_auto(args):
     while True:
         if time.time() - fetched > 300:  # noqa: PLR2004
             titles = fetch_titles(args) or titles
+            for key, name in heroic_titles().items():
+                titles.setdefault(key, name)  # tracked titles win over library names
             fetched = time.time()
         now = detect(titles)
         for name, start in now.items():
