@@ -2,6 +2,7 @@
 """Journal tells activity from edits; cards and rows show comments; comments delete."""
 
 from datetime import UTC, datetime
+from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
@@ -58,6 +59,12 @@ class CardTests(TestCase):
 
     def setUp(self):
         """Create a user with one commented movie."""
+        patch = mock.patch(
+            "app.providers.services.get_media_metadata",
+            return_value={"max_progress": 1},
+        )
+        patch.start()
+        self.addCleanup(patch.stop)
         self.user = get_user_model().objects.create_user("cards", password="p")  # noqa: S106
         item = Item.objects.create(
             media_id="1",
@@ -79,7 +86,7 @@ class CardTests(TestCase):
 
     def test_grid_and_list_show_comment_without_type_label(self):
         """Both layouts show the comment; neither prints the type or a badge."""
-        for layout, marker in (("grid", "ml-card"), ("table", "ml-row-card")):
+        for layout, marker in (("grid", "ml-journal-grid"), ("table", "ml-row-card")):
             page = self.client.get(self.url, {"layout": layout})
             self.assertContains(page, marker)
             self.assertContains(page, "Great heist film.")

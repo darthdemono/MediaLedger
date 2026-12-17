@@ -1,5 +1,7 @@
 """The public side: home, music and llms.txt follow profile_private."""
 
+from unittest import mock
+
 from django.test import TestCase
 from django.urls import reverse
 
@@ -132,6 +134,15 @@ class PublicGamesTests(TestCase):
 
 class AnimeLinkTests(TestCase):
     """An anime movie can be a special of a show; a show can be a season."""
+
+    def setUp(self):
+        """Keep the completed rows off the provider APIs."""
+        patch = mock.patch(
+            "app.providers.services.get_media_metadata",
+            return_value={"max_progress": 1},
+        )
+        patch.start()
+        self.addCleanup(patch.stop)
 
     def test_link_hides_child_and_blocks_loops(self):
         """The child leaves the list; linking back is refused."""
