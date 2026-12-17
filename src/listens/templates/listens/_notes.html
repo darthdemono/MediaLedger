@@ -8,7 +8,7 @@
         {{ n.text }}
         <span class="text-xs text-gray-500">{{ n.created_at|date:"Y-m-d H:i" }}</span>
       </div>
-      <form method="post" action="{% url 'ml_note_delete' user.username n.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="text-xs text-gray-500 hover:text-red-400">Delete</button></form>
+      <form method="post" action="{% url 'ml_note_delete' user.username n.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="text-xs text-gray-500 hover:text-red-400" onclick="return confirm('Delete this comment?')">Delete</button></form>
     </div>
   {% empty %}<p class="text-sm text-gray-500">No notes yet.</p>{% endfor %}
 </section>

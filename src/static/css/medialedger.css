@@ -247,9 +247,9 @@ article.group .ml-actions { position: absolute; top: 0.5rem; right: 0.5rem; bott
 .mm-cover.big { width: 12rem; }
 .mm-cover.take { width: 7.5rem; font-size: 2rem; }
 .ml-take-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr)); gap: 0.75rem 1rem; }
-.ml-take-card { position: relative; padding-bottom: 2.4rem; }
+.ml-take-card { position: relative; }
 .ml-take-kind { position: absolute; top: 0.6rem; right: 0.8rem; }
-.ml-take-tools { position: absolute; bottom: 0.6rem; right: 0.8rem; display: flex; gap: 0.25rem; }
+.ml-take-tools { position: absolute; top: 2.6rem; right: 0.6rem; display: flex; flex-direction: column; gap: 0.25rem; }
 .ml-take-card .mm-main { padding-right: 3.5rem; }
 .ml-take-card { margin-bottom: 0; background: #2a2f35 !important; }
 .ml-take-card:hover { background: #30363d !important; }

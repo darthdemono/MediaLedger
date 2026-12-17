@@ -174,6 +174,12 @@ def _background(cover, height=SIZE):
     return ImageEnhance.Brightness(big).enhance(0.3)
 
 
+def _contain(size, box):
+    """Return size scaled to fit inside box, keeping its proportions."""
+    scale = min(box[0] / size[0], box[1] / size[1])
+    return max(round(size[0] * scale), 1), max(round(size[1] * scale), 1)
+
+
 def _rounded_mask(size, radius):
     mask = Image.new("L", (size[0] * 4, size[1] * 4), 0)
     ImageDraw.Draw(mask).rounded_rectangle(
@@ -270,11 +276,10 @@ def render(media, user, *, spoilers=False, cover=None, story=False):  # noqa: PL
 
     cover_w, cover_h = 280, 420
     top = MARGIN if comment else (SIZE - cover_h) // 2 - 30
-    if cover is not None:
-        thumb = cover.resize((cover_w, cover_h), Image.Resampling.LANCZOS).convert(
-            "RGBA"
-        )
-        canvas.paste(thumb, (MARGIN, top), _rounded_mask((cover_w, cover_h), 22))
+    if cover is not None:  # keep the cover's own shape: album art stays square
+        size = _contain(cover.size, (cover_w, cover_h))
+        thumb = cover.resize(size, Image.Resampling.LANCZOS).convert("RGBA")
+        canvas.paste(thumb, (MARGIN, top), _rounded_mask(size, 22))
     else:
         draw.rounded_rectangle(
             (MARGIN, top, MARGIN + cover_w, top + cover_h), 22, fill=(62, 69, 77)

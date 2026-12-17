@@ -11,6 +11,6 @@
       <label>Tags <input name="tags" value="{{ take.tags|join:', ' }}" placeholder="mood, place, era"></label>
     </div>
     <textarea name="text" placeholder="What do you think of it?">{{ take.text }}</textarea>
-    <div class="flex gap-2"><button class="mm-btn">Save</button>{% if take %}<button name="delete" value="1" class="mm-btn mm-ghost">Remove</button>{% endif %}</div>
+    <div class="flex gap-2"><button class="mm-btn">Save</button>{% if take %}<button name="delete" value="1" class="mm-btn mm-ghost" onclick="return confirm('Remove this take?')">Remove</button>{% endif %}</div>
   </form>
 </section>

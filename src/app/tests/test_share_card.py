@@ -119,6 +119,15 @@ class ShareCardTests(TestCase):
         wide = draw.textlength(kana, font=share_card._font("Bold", 40, kana))
         self.assertGreater(wide, 60)  # two real glyphs, not two empty boxes
 
+    def test_cover_keeps_its_shape(self):
+        """A square album cover is not stretched into the 2:3 poster box."""
+        self.assertEqual(share_card._contain((500, 500), (280, 420)), (280, 280))
+        self.assertEqual(share_card._contain((200, 300), (280, 420)), (280, 420))
+        square = Image.new("RGB", (400, 400), (200, 40, 40))
+        with mock.patch.object(share_card, "_fetch_cover", return_value=square):
+            image = Image.open(io.BytesIO(share_card.render(self.movie, self.user)))
+        self.assertEqual(image.size, (1080, 1080))
+
     def test_spoilers_are_hidden(self):
         """||x|| words are marked hidden; a lone || stays text."""
         tokens = share_card._tokens("a ||secret plot|| b", True)  # noqa: FBT003
