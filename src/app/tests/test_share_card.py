@@ -1,0 +1,98 @@
+"""The share card is a 1:1 PNG of your own tracked item, comment and stars included."""
+
+import io
+from unittest import mock
+
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from django.urls import reverse
+from PIL import Image
+
+from app import share_card
+from app.models import Item, MediaTypes, Movie, Sources, Status
+
+
+class ShareCardTests(TestCase):
+    """Render, fit the comment, and keep other users out."""
+
+    def setUp(self):
+        """Create a user with one scored, commented movie; no provider calls."""
+        patch = mock.patch(
+            "app.providers.services.get_media_metadata",
+            return_value={"max_progress": 1},
+        )
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.user = get_user_model().objects.create_user(username="joy", password="x")  # noqa: S106
+        item = Item.objects.create(
+            media_id="1",
+            source=Sources.TMDB.value,
+            media_type=MediaTypes.MOVIE.value,
+            title="Deadpool",
+            image="https://example.invalid/c.jpg",
+        )
+        self.movie = Movie.objects.create(
+            item=item,
+            user=self.user,
+            status=Status.COMPLETED.value,
+            score=9,
+            notes="**Loud**, rude and *great*. " * 40,
+        )
+
+    def _png(self, media, user):
+        cover = Image.new("RGB", (200, 300), (120, 40, 40))
+        with mock.patch.object(share_card, "_fetch_cover", return_value=cover):
+            return Image.open(io.BytesIO(share_card.render(media, user)))
+
+    def test_square(self):
+        """The card is 1080 by 1080."""
+        self.assertEqual(self._png(self.movie, self.user).size, (1080, 1080))
+
+    def test_without_cover_comment_or_score(self):
+        """A bare record still renders."""
+        self.movie.notes, self.movie.score = "", None
+        with mock.patch.object(share_card, "_fetch_cover", return_value=None):
+            image = Image.open(io.BytesIO(share_card.render(self.movie, self.user)))
+        self.assertEqual(image.size, (1080, 1080))
+
+    def test_long_comment_gets_smaller_text(self):
+        """A short comment is set bigger than a long one."""
+        draw = share_card.ImageDraw.Draw(Image.new("RGB", (10, 10)))
+        args = ("Bold", (900, 300), (76, 26))
+        short = share_card._fit(draw, "Great.", *args)[2]
+        long = share_card._fit(draw, "word " * 300, *args)[2]
+        self.assertGreater(short, long)
+        self.assertEqual(
+            share_card._fit(draw, "word " * 3000, *args)[1][-1][-1][0],
+            share_card.ELLIPSIS,
+        )
+
+    def test_markdown_is_stripped(self):
+        """Markup does not show up on the card."""
+        self.assertEqual(share_card._plain("**a** [b](http://x) # c"), "a b # c")
+
+    def test_view_owner_only(self):
+        """The owner gets a PNG, download sets attachment, others get 404."""
+        url = reverse("share_card", args=["movie", self.movie.id])
+        self.client.force_login(self.user)
+        with mock.patch.object(share_card, "_fetch_cover", return_value=None):
+            res = self.client.get(url)
+            self.assertEqual(res["Content-Type"], "image/png")
+            self.assertIn("inline", res["Content-Disposition"])
+            res = self.client.get(url + "?download=1")
+            self.assertIn(
+                'attachment; filename="Deadpool - 4.5 of 5.png"',
+                res["Content-Disposition"],
+            )
+        other = get_user_model().objects.create_user(username="eve", password="x")  # noqa: S106
+        self.client.force_login(other)
+        self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_spoilers_are_hidden(self):
+        """||x|| words are marked hidden; a lone || stays text."""
+        tokens = share_card._tokens("a ||secret plot|| b", True)  # noqa: FBT003
+        self.assertEqual(
+            tokens, [("a", False), ("secret", True), ("plot", True), ("b", False)]
+        )
+        lone = share_card._tokens("a || b", True)  # noqa: FBT003
+        self.assertFalse(any(hidden for _, hidden in lone))

@@ -12,6 +12,7 @@ from django.http import Http404, HttpResponse, HttpResponseBadRequest, JsonRespo
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import content_disposition_header
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
@@ -27,6 +28,7 @@ from app import (
     tracking,
 )
 from app import home as home_helpers
+from app import share_card as share_card_png
 from app import statistics as stats
 from app.forms import EpisodeForm, get_form_class
 from app.models import (
@@ -927,6 +929,26 @@ def clear_media_notes(request, media_type, instance_id):
     media.notes = ""
     media.save(update_fields=["notes"])
     return HttpResponse()
+
+
+@require_GET
+def share_card(request, media_type, instance_id):
+    """Render one of your tracked items as a 1:1 PNG for social media."""
+    if media_type not in MediaTypes.values or media_type == MediaTypes.EPISODE.value:
+        raise Http404
+    model = apps.get_model(app_label="app", model_name=media_type)
+    media = get_object_or_404(
+        model.objects.select_related("item"), id=instance_id, user=request.user
+    )
+    response = HttpResponse(
+        share_card_png.render(media, request.user), content_type="image/png"
+    )
+    response["Content-Disposition"] = content_disposition_header(
+        as_attachment=bool(request.GET.get("download")),
+        filename=share_card_png.filename(media, request.user),
+    )
+    response["Cache-Control"] = "private, no-cache"
+    return response
 
 
 @require_http_methods(["DELETE"])

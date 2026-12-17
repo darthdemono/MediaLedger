@@ -101,6 +101,11 @@ urlpatterns = [
         name="delete_history_record",
     ),
     path(
+        "media/share/<str:media_type>/<int:instance_id>.png",
+        views.share_card,
+        name="share_card",
+    ),
+    path(
         "media/notes/<str:media_type>/<int:instance_id>/clear/",
         views.clear_media_notes,
         name="clear_media_notes",
