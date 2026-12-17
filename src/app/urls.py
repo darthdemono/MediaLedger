@@ -1,6 +1,13 @@
 from django.urls import path, register_converter
 
-from app import anime_links, converters, game_records, public, views
+from app import (
+    anime_links,
+    converters,
+    game_records,
+    public,
+    views,
+    watch_commentary,
+)
 
 register_converter(converters.MediaTypeChecker, "media_type")
 register_converter(converters.SourceChecker, "source")
@@ -9,6 +16,7 @@ register_converter(converters.SourceChecker, "source")
 urlpatterns = [
     path("", views.home, name="home"),
     path("<str:username>/<media_type:media_type>", views.media_list, name="medialist"),
+    path("watch-commentary", watch_commentary.page, name="watch_commentary"),
     path("search", views.media_search, name="search"),
     path("public-os", views.set_public_os, name="set_public_os"),
     path("u/<str:username>/", public.home, name="public_home"),

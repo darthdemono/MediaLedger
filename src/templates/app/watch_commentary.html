@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Watch commentary" %}{% endblock title %}
+{% block content %}
+  <div class="mb-4 flex flex-wrap items-center gap-2 text-sm">
+    <a href="?" class="px-3 py-1 rounded-full {% if not kind %}bg-indigo-600 text-white{% else %}bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]{% endif %}">{% trans "All" %}</a>
+    {% for k in kinds %}
+      <a href="?kind={{ k }}" class="px-3 py-1 rounded-full {% if kind == k %}bg-indigo-600 text-white{% else %}bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]{% endif %}">{{ k|capfirst }}</a>
+    {% endfor %}
+  </div>
+  {% for r in rows %}
+    <div class="mb-3 p-3 rounded-lg bg-[#2a2f35]" x-data="{ shareOpen: false, showSpoilers: false, story: false }">
+      <div class="flex items-center gap-2">
+        <span class="text-xs px-2 py-0.5 rounded-full bg-[#343a40] text-gray-300">{{ r.kind }}</span>
+        <span class="font-semibold">{{ r.title }}</span>
+        {% if r.score is not None %}<span class="text-amber-300 text-sm">{{ r.score|floatformat:"-1" }}/10</span>{% endif %}
+        <button type="button" class="ml-auto ml-add" @click="shareOpen = true">{% trans "Share card" %}</button>
+      </div>
+      <p class="text-sm mt-1" style="white-space: pre-wrap">{{ r.text }}</p>
+      {% url 'share_card' r.kind r.id as share_url %}
+      {% include "app/components/share_modal.html" with share_url=share_url notes=r.text %}
+    </div>
+  {% empty %}
+    <p class="text-gray-400">{% trans "No comments yet. Add notes to a film, show or episode and they show up here." %}</p>
+  {% endfor %}
+{% endblock content %}
