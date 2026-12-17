@@ -89,6 +89,8 @@ class Item(CalendarTriggerMixin, models.Model):
     episode_number = models.PositiveIntegerField(null=True, blank=True)
     # Games: the systems it runs on as ",windows,linux," (see app/platforms.py)
     oses = models.CharField(max_length=120, blank=True, default="")
+    # Anime: provider format (Anime, Movie, OVA ...), see app/anime_format.py
+    format = models.CharField(max_length=30, blank=True, default="")
 
     class Meta:
         """Meta options for the model."""

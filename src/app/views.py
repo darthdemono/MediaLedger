@@ -16,6 +16,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from app import (
+    anime_format,
     config,
     details,
     game_records,
@@ -228,6 +229,16 @@ def _by_system(request, target_user, media_type, queryset):
     return queryset.filter(platforms.group_q(groups)), groups
 
 
+def _by_kind(request, media_type, queryset):
+    """Anime only: ?kind=show|movie|other keeps one kind. Returns (queryset, kind)."""
+    if media_type != MediaTypes.ANIME.value:
+        return queryset, ""
+    wanted = request.GET.get("kind", "")
+    if wanted not in dict(anime_format.KINDS):
+        return queryset, ""
+    return queryset.filter(anime_format.kind_q(wanted)), wanted
+
+
 def _os_pills(active):
     """Return [(label, is_on, os_value_after_click)] so each pill toggles a group."""
     pills = []
@@ -340,6 +351,7 @@ def media_list(request, username, media_type):
     media_queryset, os_filter = _by_system(
         request, target_user, media_type, media_queryset
     )
+    media_queryset, kind_filter = _by_kind(request, media_type, media_queryset)
 
     media_queryset, status_filter, fell_back_from = _fall_back_to_all(
         request,
@@ -384,6 +396,10 @@ def media_list(request, username, media_type):
         "os_filter": ",".join(os_filter),
         "os_pills": _os_pills(os_filter),
         "os_choices": platforms.GROUPS if media_type == MediaTypes.GAME.value else [],
+        "kind_filter": kind_filter,
+        "kind_choices": anime_format.KINDS
+        if media_type == MediaTypes.ANIME.value
+        else [],
     }
 
     # Handle HTMX requests for partial updates. Soft-navigation requests (e.g.

@@ -8,10 +8,19 @@
 {% endif %}
 <div class="mb-4 flex flex-wrap items-center gap-2 text-sm">
   {% for value, label, count, active in status_tabs %}
-    <a href="?status={{ value }}{% if os_filter %}&os={{ os_filter }}{% endif %}&layout={{ current_layout }}{% if preview %}&preview=1{% endif %}"
+    <a href="?status={{ value }}{% if os_filter %}&os={{ os_filter }}{% endif %}{% if kind_filter %}&kind={{ kind_filter }}{% endif %}&layout={{ current_layout }}{% if preview %}&preview=1{% endif %}"
        class="px-3 py-1 rounded-full {% if active %}bg-indigo-600 text-white{% else %}bg-[#2a2f35] {% if value != 'All' %}{{ value|status_color }}{% else %}text-gray-300{% endif %} hover:bg-[#30363d]{% endif %}">{{ label }} <span class="opacity-60">{{ count }}</span></a>
   {% endfor %}
 </div>
+{% if kind_choices %}
+  <div class="mb-4 flex flex-wrap items-center gap-2 text-sm">
+    <span class="text-gray-400">{% trans "Format" %}</span>
+    <a href="?kind=&status={{ current_status }}&layout={{ current_layout }}" class="px-3 py-1 rounded-full {% if not kind_filter %}bg-indigo-600 text-white{% else %}bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]{% endif %}">{% trans "All" %}</a>
+    {% for key, label in kind_choices %}
+      <a href="?kind={{ key }}&status={{ current_status }}&layout={{ current_layout }}" class="px-3 py-1 rounded-full {% if kind_filter == key %}bg-indigo-600 text-white{% else %}bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]{% endif %}">{{ label }}</a>
+    {% endfor %}
+  </div>
+{% endif %}
 {% if os_choices %}
   <div class="mb-4 flex flex-wrap items-center gap-2 text-sm">
     <span class="text-gray-400">{% trans "Systems" %}</span>

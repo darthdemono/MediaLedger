@@ -47,6 +47,14 @@ def sync_jellyfin_history_job():
         return None
 
 
+@shared_task(name="Fill anime formats")
+def fill_anime_formats_job():
+    """Look up the format of newly added anime, a few per run to spare the MAL API."""
+    from app import anime_format  # noqa: PLC0415
+
+    return anime_format.fill(limit=20)
+
+
 @shared_task(name="Sync ListenBrainz")
 def sync_listenbrainz_job():
     """Fetch ListenBrainz listens newer than the newest one already stored."""
