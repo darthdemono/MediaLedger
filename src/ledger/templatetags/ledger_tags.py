@@ -24,9 +24,9 @@ def backup_runs():
 
 
 @register.simple_tag
-def sidebar_groups(user, path):
+def sidebar_groups(user, path, kind=""):
     """Return the grouped sidebar for this user and page."""
-    return navigation.build(user, path, user.get_enabled_media_types())
+    return navigation.build(user, path, user.get_enabled_media_types(), kind)
 
 
 @register.inclusion_tag("social/_thread.html", takes_context=True)

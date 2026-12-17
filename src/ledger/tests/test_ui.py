@@ -64,6 +64,8 @@ class PageTests(TestCase):
         for sub in ("Diary", "Videos", "Matches", "Franchises", "Friends and plans"):
             self.assertIn(sub, page)
         self.assertNotIn("Browse comics and books", page)
+        for sub in ("Anime Shows", "Anime Movies", "Anime Specials"):
+            self.assertIn(sub, page)
 
     def test_my_pages_use_the_main_shell(self):
         """Friends, events and library are not settings pages any more."""
