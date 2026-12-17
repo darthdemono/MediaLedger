@@ -255,14 +255,20 @@ def _stars(score, size):
     return dim.resize((width, size), Image.Resampling.LANCZOS)
 
 
+def _part(item):
+    """Return " S2" for a season or " S2E5" for an episode, else an empty string."""
+    season = getattr(item, "season_number", None)
+    if season is None:
+        return ""
+    episode = getattr(item, "episode_number", None)
+    return f" S{season}E{episode}" if episode else f" S{season}"
+
+
 def filename(media, user, *, spoilers=False, story=False):
     """Return a readable download name such as Title (Year) - 9 of 10.png."""
     item = media.item
     name = re.sub(r'[\\/:*?"<>|]+', " ", item.title).strip() or "card"
-    if getattr(item, "season_number", None) is not None and not getattr(
-        item, "episode_number", None
-    ):
-        name += f" S{item.season_number}"
+    name += _part(item)
     year = getattr(item, "release_year", None)
     if year:
         name += f" ({year})"
@@ -334,15 +340,13 @@ def render(media, user, *, spoilers=False, cover=None, story=False):  # noqa: C9
     left = MARGIN + cover_w + 40
     width = SIZE - MARGIN - left
     title = item.title
-    if getattr(item, "season_number", None) is not None and not getattr(
-        item, "episode_number", None
-    ):
-        title = f"{title} {DOT} S{item.season_number}"
+    if _part(item):
+        title = f"{title} {DOT} {_part(item).strip()}"
     tfont, tlines, tsize = _fit(draw, title, "ExtraBold", (width, 190), (66, 34), 1.15)
     meta = getattr(item, "meta", None) or [
         str(getattr(item, "release_year", "") or ""),
         str(item.media_type).replace("_", " ").title(),
-        str(media.status or ""),
+        str(getattr(media, "status", "") or ""),
     ]
     meta_text = f"  {DOT}  ".join(p for p in meta if p)
     text_h = int(len(tlines) * tsize * 1.15) + 14 + 46  # title lines, gap, meta line
@@ -456,7 +460,7 @@ def render(media, user, *, spoilers=False, cover=None, story=False):  # noqa: C9
     draw.text(
         (MARGIN, fy), f"@{user.username}  {DOT}  MediaLedger", font=foot, fill=GREY
     )
-    when = media.end_date or media.start_date
+    when = media.end_date or getattr(media, "start_date", None)
     if when:
         text = when.strftime("%d %b %Y")
         draw.text(

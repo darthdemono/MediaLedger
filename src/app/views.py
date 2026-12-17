@@ -959,11 +959,16 @@ def clear_media_notes(request, media_type, instance_id):
 @require_GET
 def share_card(request, media_type, instance_id):
     """Render one of your tracked items as a 1:1 PNG for social media."""
-    if media_type not in MediaTypes.values or media_type == MediaTypes.EPISODE.value:
+    if media_type not in MediaTypes.values:
         raise Http404
     model = apps.get_model(app_label="app", model_name=media_type)
+    owner = (
+        {"related_season__user": request.user}
+        if media_type == MediaTypes.EPISODE.value
+        else {"user": request.user}
+    )
     media = get_object_or_404(
-        model.objects.select_related("item"), id=instance_id, user=request.user
+        model.objects.select_related("item"), id=instance_id, **owner
     )
     return share_card_png.response(request, media)
 

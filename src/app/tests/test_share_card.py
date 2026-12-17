@@ -15,6 +15,7 @@ from app.models import (
     Item,
     MediaTypes,
     Movie,
+    Season,
     Sources,
     Status,
 )
@@ -208,3 +209,43 @@ class ShareCardTests(TestCase):
         )
         lone = share_card._tokens("a || b")
         self.assertFalse(any("1" in mask for _, mask in lone))
+
+
+class EpisodeCardTests(TestCase):
+    """An episode with a rating and comment gets a card; others cannot see it."""
+
+    def test_episode_card(self):
+        """The owner gets a 1:1 PNG with the episode number; a stranger gets 404."""
+        meta = {
+            "max_progress": 3,
+            "title": "Show",
+            "image": "x",
+            "details": {"seasons": 1},
+            "episodes": [{"episode_number": n, "image": "x"} for n in (1, 2, 3)],
+            "season/1": {"episodes": [1, 2, 3], "image": "x"},
+        }
+        with mock.patch("app.providers.services.get_media_metadata", return_value=meta):
+            user = get_user_model().objects.create_user(username="ep", password="x")  # noqa: S106
+            season = Season.objects.create(
+                item=Item.objects.create(
+                    media_id="9",
+                    source=Sources.TMDB.value,
+                    media_type=MediaTypes.SEASON.value,
+                    title="Show",
+                    image="https://example.invalid/c.jpg",
+                    season_number=1,
+                ),
+                user=user,
+                status=Status.IN_PROGRESS.value,
+            )
+            episode = season.watch(2, None, "Best one.", 9)
+        self.assertEqual(share_card._part(episode.item), " S1E2")
+        cover = Image.new("RGB", (320, 180), (40, 40, 120))
+        with mock.patch.object(share_card, "_fetch_cover", return_value=cover):
+            png = Image.open(io.BytesIO(share_card.render(episode, user)))
+        self.assertEqual(png.size, (1080, 1080))
+        url = reverse("share_card", args=["episode", episode.id])
+        self.client.force_login(
+            get_user_model().objects.create_user(username="x", password="x")  # noqa: S106
+        )
+        self.assertEqual(self.client.get(url).status_code, 404)
