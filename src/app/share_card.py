@@ -17,6 +17,8 @@ from app import formatters
 logger = logging.getLogger(__name__)
 
 SIZE = 1080
+SQUARE_MIN = 44  # smallest comment size a 1:1 card accepts before using 9:16
+MAX_EXTRA = 5000  # a long comment may make the card this much taller
 STORY_HEIGHT = 1920  # 9:16, the same card centred on a taller background
 MARGIN = 64
 FONTS = Path(__file__).resolve().parent.parent / "static" / "fonts"
@@ -84,7 +86,7 @@ def _width(draw, tokens, font):
     )
 
 
-def _wrap(draw, text, font, width, hide):
+def _wrap(draw, text, font, width, hide=False):  # noqa: FBT002
     """Split text into lines of (word, hidden) no wider than width."""
     lines = []
     for para in text.split("\n"):
@@ -107,8 +109,12 @@ def _wrap(draw, text, font, width, hide):
     return lines
 
 
-def _fit(draw, text, name, box, sizes, spacing=1.28, *, hide=False):
-    """Return (font, lines, size) at the biggest size whose wrapped text fits."""
+def _fit(draw, text, name, box, sizes, spacing=1.28, *, hide=False, grow=0):  # noqa: PLR0913
+    """Return (font, lines, size) at the biggest size whose wrapped text fits.
+
+    At the smallest size the text may still run up to grow pixels past the box;
+    only beyond that is it cut with an ellipsis.
+    """
     (width, height), (biggest, smallest) = box, sizes
     for size in range(biggest, smallest - 1, -2):
         font = _font(name, size, text)
@@ -116,8 +122,11 @@ def _fit(draw, text, name, box, sizes, spacing=1.28, *, hide=False):
         if len(lines) * size * spacing <= height:
             return font, lines, size
     font = _font(name, smallest, text)
-    room = max(int(height // (smallest * spacing)), 1)
-    lines = _wrap(draw, text, font, width, hide)[:room]
+    room = max(int((height + grow) // (smallest * spacing)), 1)
+    lines = _wrap(draw, text, font, width, hide)
+    if len(lines) <= room:
+        return font, lines, smallest
+    lines = lines[:room]
     last = lines[-1]
     while last and _width(draw, [*last, (ELLIPSIS, False)], font) > width:
         last.pop()
@@ -278,10 +287,9 @@ def response(request, media, cover=None):
     """Return the card as an inline or ?download=1 PNG response; ?spoilers=show."""
     spoilers = request.GET.get("spoilers") == "show"
     story = request.GET.get("ratio") == "story"
-    reply = HttpResponse(
-        render(media, request.user, spoilers=spoilers, cover=cover, story=story),
-        content_type="image/png",
-    )
+    png = render(media, request.user, spoilers=spoilers, cover=cover, story=story)
+    story = story or Image.open(io.BytesIO(png)).height > SIZE  # long comments grow it
+    reply = HttpResponse(png, content_type="image/png")
     reply["Content-Disposition"] = content_disposition_header(
         as_attachment=bool(request.GET.get("download")),
         filename=filename(media, request.user, spoilers=spoilers, story=story),
@@ -294,7 +302,7 @@ def render(media, user, *, spoilers=False, cover=None, story=False):  # noqa: C9
     """Return the share card as PNG bytes; spoilers=True prints them as text."""
     item = media.item
     cover = cover or _fetch_cover(item.image)
-    canvas = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))  # content only
+    canvas = Image.new("RGBA", (SIZE, STORY_HEIGHT + MAX_EXTRA), (0, 0, 0, 0))
     draw = ImageDraw.Draw(canvas)
     comment = _plain(media.notes)
     if spoilers:  # show them as normal text, markers removed
@@ -328,7 +336,48 @@ def render(media, user, *, spoilers=False, cover=None, story=False):  # noqa: C9
         facts = game_facts(media, user)
     facts_text = f"  {DOT}  ".join(facts or [])
     header_h = base_h + (FACTS_ROW if facts_text else 0)
-    top = MARGIN if comment else (SIZE - header_h) // 2 - 30
+    pad, step_k, lines, font, fsize = 36, 1.28, [], None, 0
+    top, page_h, extra, panel_h = MARGIN, STORY_HEIGHT if story else SIZE, 0, 0
+    if comment:
+        wide = SIZE - 2 * MARGIN - 2 * pad
+        head = header_h + 44  # header, then the gap above the panel
+
+        def room(height):
+            return height - MARGIN - 56 - (MARGIN + head) - 2 * pad
+
+        # Parity: the story card lays the comment out exactly like the 1:1 card.
+        font, lines, fsize = _fit(
+            draw,
+            comment,
+            "Bold",
+            (wide, room(SIZE)),
+            (150, SQUARE_MIN),
+            hide=True,
+            grow=MAX_EXTRA,
+        )
+        if len(lines) * int(fsize * step_k) > room(SIZE):
+            # Past the threshold 1:1 would only squeeze: take the tall page instead.
+            story, page_h = True, STORY_HEIGHT
+            font, lines, fsize = _fit(
+                draw,
+                comment,
+                "Bold",
+                (wide, room(page_h)),
+                (SQUARE_MIN, 24),
+                hide=True,
+                grow=MAX_EXTRA,
+            )
+            panel_h = len(lines) * int(fsize * step_k) + 2 * pad
+        else:
+            panel_h = room(SIZE) + 2 * pad
+            page_h = STORY_HEIGHT if story else SIZE
+        extra = max(0, MARGIN + head + panel_h + 56 + MARGIN - page_h)
+        # The block (art, title, comment) sits in the middle of the page: the longer
+        # the comment, the higher the art rises, until the comment reaches the bottom.
+        spare = page_h + extra - MARGIN - 56 - (MARGIN + head + panel_h)
+        top = MARGIN + max(0, spare // 2)
+    else:
+        top = (page_h - header_h) // 2 - 30
 
     if cover is not None:  # keep the cover's own shape
         thumb = cover.resize(size, Image.Resampling.LANCZOS).convert("RGBA")
@@ -364,26 +413,24 @@ def render(media, user, *, spoilers=False, cover=None, story=False):  # noqa: C9
         )
 
     if comment:
-        box = (MARGIN, top + header_h + 44, SIZE - MARGIN, SIZE - MARGIN - 56)
-        panel = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
-        ImageDraw.Draw(panel).rounded_rectangle(box, 28, fill=(0, 0, 0, 120))
-        canvas.alpha_composite(panel)
-        pad = 36
-        font, lines, size = _fit(
-            draw,
-            comment,
-            "Bold",
-            (box[2] - box[0] - 2 * pad, box[3] - box[1] - 2 * pad),
-            (150, 26),
-            hide=True,
+        box = (
+            MARGIN,
+            top + header_h + 44,
+            SIZE - MARGIN,
+            top + header_h + 44 + panel_h,
         )
-        inner = box[3] - box[1] - 2 * pad
-        y = box[1] + pad + max(0, (inner - len(lines) * int(size * 1.28)) // 2)
+        panel = Image.new("RGBA", (box[2] - box[0], panel_h), (0, 0, 0, 0))
+        ImageDraw.Draw(panel).rounded_rectangle(
+            (0, 0, panel.width - 1, panel.height - 1), 28, fill=(0, 0, 0, 120)
+        )
+        canvas.alpha_composite(panel, (box[0], box[1]))
+        step = int(fsize * step_k)
+        y = box[1] + pad + max(0, (panel_h - 2 * pad - len(lines) * step) // 2)
         for line in lines:
-            _draw_line(draw, (box[0] + pad, y), line, font, size)
-            y += int(size * 1.28)
+            _draw_line(draw, (box[0] + pad, y), line, font, fsize)
+            y += step
 
-    foot, fy = _font("Regular", 28, user.username), SIZE - MARGIN - 30
+    foot, fy = _font("Regular", 28, user.username), page_h + extra - MARGIN - 30
     draw.text(
         (MARGIN, fy), f"@{user.username}  {DOT}  MediaLedger", font=foot, fill=GREY
     )
@@ -397,8 +444,8 @@ def render(media, user, *, spoilers=False, cover=None, story=False):  # noqa: C9
             fill=GREY,
         )
     out = io.BytesIO()
-    height = STORY_HEIGHT if story else SIZE
+    height = page_h + extra
     page = _background(cover, height).convert("RGBA")
-    page.alpha_composite(canvas, (0, (height - SIZE) // 2))
+    page.alpha_composite(canvas.crop((0, 0, SIZE, height)))
     page.convert("RGB").save(out, "PNG", optimize=True)
     return out.getvalue()

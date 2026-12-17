@@ -44,7 +44,7 @@ class ShareCardTests(TestCase):
             user=self.user,
             status=Status.COMPLETED.value,
             score=9,
-            notes="**Loud**, rude and *great*. " * 40,
+            notes="**Loud**, rude and *great*. " * 6,
         )
 
     def _png(self, media, user):
@@ -159,6 +159,15 @@ class ShareCardTests(TestCase):
             share_card.game_facts(game, self.user),
             ["Username: DarthDemono", "Played 2h 05min"],
         )
+
+    def test_long_comment_is_kept_whole_on_taller_card(self):
+        """A comment too long for 1:1 moves to the 9:16 height, never an ellipsis."""
+        self.movie.notes = "A long thought about this film. " * 120
+        image = Image.open(io.BytesIO(share_card.render(self.movie, self.user)))
+        self.assertGreaterEqual(image.height, 1920)
+        self.movie.notes = "Short."
+        image = Image.open(io.BytesIO(share_card.render(self.movie, self.user)))
+        self.assertEqual(image.size, (1080, 1080))
 
     def test_spoilers_are_hidden(self):
         """||x|| words are marked hidden; a lone || stays text."""

@@ -2,7 +2,7 @@
 {# Popup with the share card (1:1 or 9:16), a spoiler toggle and a download link. Needs shareOpen, showSpoilers and story in x-data. #}
 <div x-show="shareOpen" x-cloak @keydown.escape.window="shareOpen = false" class="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
   <div class="ml-share-box relative z-60 bg-[#2a2f35] rounded-xl p-3 ring-1 ring-white/10" :class="story ? 'ml-share-story' : ''" @click.outside="shareOpen = false">
-    <img alt="{% trans 'Share card' %}" class="block w-full rounded-lg bg-[#1f2328]" :style="{ aspectRatio: story ? '9 / 16' : '1 / 1' }"
+    <img alt="{% trans 'Share card' %}" class="block w-full rounded-lg bg-[#1f2328]" :style="{ aspectRatio: story ? '9 / 16' : '1 / 1', objectFit: 'contain' }"
          x-bind:src="shareOpen ? '{{ share_url }}?' + (showSpoilers ? 'spoilers=show&' : '') + 'ratio=' + (story ? 'story' : 'square') : null">
     <div class="mt-3 flex flex-wrap items-center justify-end gap-2">
       <div class="ml-share-seg mr-auto" role="group" aria-label="{% trans 'Shape' %}">
