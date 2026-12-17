@@ -1,6 +1,7 @@
 """Import the watch history of a Jellyfin account (movies and episodes)."""
 
 import logging
+from datetime import timedelta
 
 import requests
 from django.conf import settings
@@ -11,6 +12,7 @@ from django.utils.translation import gettext as _
 from app.models import Anime, Episode, MediaTypes, Movie, Sources, Status
 from app.providers.services import ProviderAPIError
 from integrations.imports.helpers import MediaImportError
+from integrations.webhooks import anime_mappings
 from integrations.webhooks.jellyfin import JellyfinWebhookProcessor
 
 logger = logging.getLogger(__name__)
@@ -76,8 +78,11 @@ def _when(item):
     return parse_datetime((item.get("UserData") or {}).get("LastPlayedDate") or "")
 
 
-def importer(_identifier, user, _mode):
-    """Import played movies and episodes; what is already tracked stays as it is."""
+def importer(_identifier, user, _mode, recent_days=None):
+    """Import played movies and episodes; what is already tracked stays as it is.
+
+    recent_days limits the run to items played that recently (the periodic job).
+    """
     if not (settings.JELLYFIN_URL and settings.JELLYFIN_NOW_KEY):
         msg = _("Jellyfin is not configured on this server")
         raise MediaImportError(msg)
@@ -97,7 +102,11 @@ def importer(_identifier, user, _mode):
     skipped = 0
     failed = 0
     started = timezone.now()
+    cutoff = started - timedelta(days=recent_days) if recent_days else None
     for item in _played(jf_user):
+        when = _when(item)
+        if cutoff and (not when or when < cutoff):
+            continue
         try:
             result = _import_item(item, user, series, processor)
         except ProviderAPIError:  # one episode TMDB cannot find must not stop the rest
@@ -142,6 +151,23 @@ def _drop_rewatch_copies(user, since):
             fresh.delete()
 
 
+def _is_anime_only(user, item, series):
+    """Tell whether this is a special of an anime show that has no MAL entry.
+
+    Such an episode would otherwise fall through to a TV Show copy of the anime.
+    """
+    tvdb = series.get(item.get("SeriesId"), {}).get("Tvdb")
+    if not (user.anime_enabled and tvdb):
+        return False
+    mapping = anime_mappings.fetch_mapping_data()
+    if not any(key.startswith(f"tvdb_show:{tvdb}:") for key in mapping):
+        return False
+    mal_id, _episode = anime_mappings.get_mal_id_from_tvdb(
+        mapping, tvdb, item.get("ParentIndexNumber"), item.get("IndexNumber")
+    )
+    return not mal_id
+
+
 def _import_item(item, user, series, processor):
     """Import one played item; return its media type, or None when skipped."""
     when = _when(item)
@@ -171,6 +197,8 @@ def _import_item(item, user, series, processor):
             movie.save()
         return MediaTypes.MOVIE.value
     show = series.get(item.get("SeriesId"), {}).get("Tmdb")
+    if _is_anime_only(user, item, series):
+        return None
     if (
         not show
         or Episode.objects.filter(

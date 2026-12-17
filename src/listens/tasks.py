@@ -32,6 +32,21 @@ def sync_navidrome_job():
     return import_koito(user, koito.read_path(settings.ML_NAVIDROME_DB))
 
 
+@shared_task(name="Sync Jellyfin history")
+def sync_jellyfin_history_job():
+    """Add what the Jellyfin account finished since the last run (no webhook needed)."""
+    from integrations.imports import jellyfin  # noqa: PLC0415
+    from integrations.imports.helpers import MediaImportError  # noqa: PLC0415
+
+    user = User.objects.order_by("id").first()
+    if user is None:
+        return None
+    try:
+        return jellyfin.importer("", user, "new", recent_days=2)
+    except MediaImportError:
+        return None
+
+
 @shared_task(name="Sync ListenBrainz")
 def sync_listenbrainz_job():
     """Fetch ListenBrainz listens newer than the newest one already stored."""

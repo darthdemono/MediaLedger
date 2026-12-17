@@ -696,6 +696,7 @@ JOBS_SCHEDULE = {
         "schedule": 60 * 60 * 24 * 7,  # weekly
     },
     "sync_navidrome": {"task": "Sync Navidrome listens", "schedule": 60 * 10},
+    "sync_jellyfin_history": {"task": "Sync Jellyfin history", "schedule": 60 * 10},
     "cleanup_user_messages": {
         "task": "Cleanup user messages",
         "schedule": 60 * 60 * 24,  # every 24 hours
