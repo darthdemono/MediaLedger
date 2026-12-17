@@ -9,7 +9,15 @@ from django.urls import reverse
 from PIL import Image
 
 from app import share_card
-from app.models import Item, MediaTypes, Movie, Sources, Status
+from app.models import (
+    Game,
+    GameRecord,
+    Item,
+    MediaTypes,
+    Movie,
+    Sources,
+    Status,
+)
 
 
 class ShareCardTests(TestCase):
@@ -127,6 +135,30 @@ class ShareCardTests(TestCase):
         with mock.patch.object(share_card, "_fetch_cover", return_value=square):
             image = Image.open(io.BytesIO(share_card.render(self.movie, self.user)))
         self.assertEqual(image.size, (1080, 1080))
+
+    def test_game_card_shows_id_and_play_time(self):
+        """A game card has the account ID or username and hours above the comment."""
+        item = Item.objects.create(
+            media_id="9",
+            source=Sources.IGDB.value,
+            media_type=MediaTypes.GAME.value,
+            title="Crossout",
+            image="x",
+        )
+        game = Game.objects.create(
+            item=item, user=self.user, status=Status.IN_PROGRESS.value
+        )
+        game.progress = 125  # minutes; the mocked provider would clamp a save
+        GameRecord.objects.create(
+            user=self.user,
+            item=item,
+            kind=GameRecord.Kind.ACCOUNT,
+            fields=[["Platform", "Steam"], ["Username", "DarthDemono"]],
+        )
+        self.assertEqual(
+            share_card.game_facts(game, self.user),
+            ["Username: DarthDemono", "Played 2h 05min"],
+        )
 
     def test_spoilers_are_hidden(self):
         """||x|| words are marked hidden; a lone || stays text."""

@@ -191,19 +191,6 @@ def _take_cover(take):
     )
 
 
-def _plays(user, take):
-    """Count live listens of the take's artist, album or song."""
-    where = {
-        "artist_id": {"song__artists": take.artist_id},
-        "release_id": {"song__release": take.release_id},
-        "track_id": {"song": take.track_id},
-    }
-    for field, lookup in where.items():
-        if getattr(take, field):
-            return Listen.objects.filter(user=user, deleted_at=None, **lookup).count()
-    return 0
-
-
 @login_required
 def commentary(request, username):
     """Everything you have said about music: takes and notes, newest first."""
@@ -226,7 +213,7 @@ def commentary(request, username):
             "take": t,
             "cover": _take_cover(t),
             "label": (t.artist or t.release or t.track).__str__(),
-            "plays": _plays(request.user, t),
+            "plays": share.plays(request.user, t),
         }
         for t in takes[:FEED]
     ]

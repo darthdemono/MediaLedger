@@ -35,6 +35,9 @@ SUFFIX = {
 MAX_COVER_BYTES = 8_000_000
 
 
+IDENTITY = {"id", "username", "user name", "account name", "account", "player id"}
+FACTS_ROW = 46
+PLAYTIME = {"time played", "hours", "hours played", "playtime", "play time"}
 CJK_RANGES = ((0x1100, 0x11FF), (0x2E80, 0x9FFF), (0xAC00, 0xD7AF), (0xFF00, 0xFFEF))
 
 
@@ -246,6 +249,31 @@ def filename(media, user, *, spoilers=False, story=False):
     return f"{name}.png"
 
 
+def game_facts(media, user):
+    """Return the game's account ID/username and play time as short strings."""
+    from app.helpers import minutes_to_hhmm  # noqa: PLC0415
+    from app.models import GameRecord  # noqa: PLC0415
+
+    rows = GameRecord.objects.filter(
+        user=user, item=media.item, kind=GameRecord.Kind.ACCOUNT
+    ).order_by("-updated_at")
+    fields = [
+        (str(n), str(v).strip()) for r in rows for n, v in r.fields if str(v).strip()
+    ]
+    facts = []
+    who = next((f for f in fields if f[0].strip().lower() in IDENTITY), None)
+    if who:
+        facts.append(f"{who[0]}: {who[1]}")
+    minutes = getattr(media, "progress", 0) or 0
+    if minutes:
+        facts.append("Played " + minutes_to_hhmm(minutes))
+    else:
+        spent = next((f for f in fields if f[0].strip().lower() in PLAYTIME), None)
+        if spent:
+            facts.append(f"Played {spent[1]}")
+    return facts
+
+
 def response(request, media, cover=None):
     """Return the card as an inline or ?download=1 PNG response; ?spoilers=show."""
     spoilers = request.GET.get("spoilers") == "show"
@@ -262,7 +290,7 @@ def response(request, media, cover=None):
     return reply
 
 
-def render(media, user, *, spoilers=False, cover=None, story=False):  # noqa: PLR0915
+def render(media, user, *, spoilers=False, cover=None, story=False):  # noqa: C901, PLR0912, PLR0915
     """Return the share card as PNG bytes; spoilers=True prints them as text."""
     item = media.item
     cover = cover or _fetch_cover(item.image)
@@ -294,7 +322,12 @@ def render(media, user, *, spoilers=False, cover=None, story=False):  # noqa: PL
     meta_text = f"  {DOT}  ".join(p for p in meta if p)
     text_h = int(len(tlines) * tsize * 1.15) + 14 + 46  # title lines, gap, meta line
     # The header is as tall as its content, so no empty gap sits above the rating.
-    header_h = max(cover_h, text_h + 30 + 175 if scored else text_h)
+    base_h = max(cover_h, text_h + 30 + 175 if scored else text_h)
+    facts = getattr(media, "card_facts", None)
+    if facts is None and item.media_type == "game":
+        facts = game_facts(media, user)
+    facts_text = f"  {DOT}  ".join(facts or [])
+    header_h = base_h + (FACTS_ROW if facts_text else 0)
     top = MARGIN if comment else (SIZE - header_h) // 2 - 30
 
     if cover is not None:  # keep the cover's own shape
@@ -315,10 +348,20 @@ def render(media, user, *, spoilers=False, cover=None, story=False):  # noqa: PL
         fill=(190, 196, 204),
     )
     if scored:
-        y = top + header_h - 175
+        y = top + base_h - 175
         canvas.alpha_composite(_stars(media.score, 70), (left, y))
         label = formatters.display(media.score, scale) + SUFFIX.get(scale, "")
         draw.text((left, y + 80), label, font=_font("ExtraBold", 84), fill=GOLD)
+
+    if facts_text:  # ID or username, play time: one line above the comment
+        ffont = _font("Bold", 22, facts_text)
+        for size in range(34, 21, -2):
+            ffont = _font("Bold", size, facts_text)
+            if draw.textlength(facts_text, font=ffont) <= SIZE - 2 * MARGIN:
+                break
+        draw.text(
+            (MARGIN, top + base_h + 12), facts_text, font=ffont, fill=(214, 219, 226)
+        )
 
     if comment:
         box = (MARGIN, top + header_h + 44, SIZE - MARGIN, SIZE - MARGIN - 56)

@@ -8,7 +8,7 @@ from PIL import Image, UnidentifiedImageError
 
 from app import share_card
 from listens import covers
-from listens.models import Release
+from listens.models import Listen, Release
 from listens.reactions import REACTIONS
 
 
@@ -25,7 +25,24 @@ def release_cover(release):
         return None
 
 
-def _media(title, meta, notes, score, when):
+def plays(user, take):
+    """Count live listens of a take's artist, album or song."""
+    where = {
+        "artist_id": {"song__artists": take.artist_id},
+        "release_id": {"song__release": take.release_id},
+        "track_id": {"song": take.track_id},
+    }
+    for field, lookup in where.items():
+        if getattr(take, field):
+            return Listen.objects.filter(user=user, deleted_at=None, **lookup).count()
+    return 0
+
+
+def _plays_text(count):
+    return f"{count} play{'' if count == 1 else 's'}"
+
+
+def _media(title, meta, notes, score, when, facts=()):
     """Return an object shaped like a tracked item, which the renderer reads."""
     item = SimpleNamespace(
         title=title,
@@ -37,7 +54,13 @@ def _media(title, meta, notes, score, when):
         meta=[m for m in meta if m],
     )
     return SimpleNamespace(
-        item=item, notes=notes, score=score, status="", end_date=when, start_date=None
+        item=item,
+        notes=notes,
+        score=score,
+        status="",
+        end_date=when,
+        start_date=None,
+        card_facts=list(facts),
     )
 
 
@@ -57,7 +80,14 @@ def take_card(take):
         title, extra = take.track.title, take.track.artist_text
         cover = take.track.release
     meta = [take.kind.title(), extra, "Loved" if take.loved else ""]
-    media = _media(title or str(subject), meta, take.text, take.rating, take.updated_at)
+    media = _media(
+        title or str(subject),
+        meta,
+        take.text,
+        take.rating,
+        take.updated_at,
+        [_plays_text(plays(take.user, take))],
+    )
     return media, release_cover(cover)
 
 
@@ -65,5 +95,8 @@ def note_card(note):
     """Return (media, cover) for one reaction or note on a song."""
     track = note.track
     meta = ["Song comment", track.artist_text, dict(REACTIONS).get(note.reaction, "")]
-    media = _media(track.title, meta, note.text, None, note.created_at)
+    count = Listen.objects.filter(user=note.user, deleted_at=None, song=track).count()
+    media = _media(
+        track.title, meta, note.text, None, note.created_at, [_plays_text(count)]
+    )
     return media, release_cover(track.release)
