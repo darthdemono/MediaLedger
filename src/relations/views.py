@@ -72,7 +72,8 @@ def review(request):
 def franchises(request):
     """List franchises, then series that belong to none."""
     top = Franchise.objects.filter(parent=None).prefetch_related("members__work")
-    cards = [_card(f) for f in top.order_by("name")]
+    mine = _mine(request.user)
+    cards = [_card(f, mine) for f in top.order_by("name")]
     return render(
         request,
         "relations/franchises.html",
@@ -83,15 +84,18 @@ def franchises(request):
     )
 
 
-def _card(node):
-    """Summary of a franchise or series: posters, work and series counts."""
+def _card(node, mine):
+    """Summary of a franchise or series: posters, counts and how much is done."""
     works = {m.work for m in node.members.all()}
     for child in node.children.all():
         for sub in Franchise.objects.filter(pk__in=_subtree_ids(child)):
             works |= {m.work for m in sub.members.all()}
+    done = sum(mine.get(w.pk, "") in DONE for w in works)
     return {
         "node": node,
         "total": len(works),
+        "done": done,
+        "percent": round(100 * done / len(works)) if works else 0,
         "series": node.children.count(),
         "posters": [w.cover for w in _order(works) if w.cover][:4],
     }
@@ -117,8 +121,9 @@ def _tree(node, mine):
         "own": [{"work": w, "status": mine.get(w.pk, "")} for w in own],
         "children": kids,
         "ids": ids,
-        "done": sum(mine.get(pk, "") in DONE for pk in ids),
+        "done": (done := sum(mine.get(pk, "") in DONE for pk in ids)),
         "count": len(ids),
+        "percent": round(100 * done / len(ids)) if ids else 0,
     }
 
 

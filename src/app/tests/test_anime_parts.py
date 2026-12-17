@@ -1,8 +1,8 @@
-"""Franchise grouping: Steins;Gate and its parts become one entry."""
+"""Anime parts: Steins;Gate and its films and specials become one entry."""
 
 from django.test import SimpleTestCase
 
-from app import anime_franchise
+from app import anime_parts
 
 GRAPH = {
     "1": ("Steins;Gate", "2011-04", "tv", [("2", "side_story"), ("3", "sequel")]),
@@ -19,12 +19,12 @@ def fetch(mal_id):
     return {"id": mal_id, "title": title, "start": start, "kind": kind, "edges": edges}
 
 
-class FranchiseTests(SimpleTestCase):
+class AnimePartsTests(SimpleTestCase):
     """The plan puts every part under the first show."""
 
     def test_steins_gate(self):
         """Film is a movie, OVA a special, the later TV entry the second season."""
-        plan = anime_franchise.plan({"1", "2", "3", "4", "9"}, fetch)
+        plan = anime_parts.plan({"1", "2", "3", "4", "9"}, fetch)
         self.assertEqual(list(plan), ["1"])
         self.assertEqual(
             sorted(plan["1"]),
@@ -33,6 +33,6 @@ class FranchiseTests(SimpleTestCase):
 
     def test_root_is_the_first_show_even_if_a_film_is_tracked_first(self):
         """A tracked sequel group without the first show roots at the earliest show."""
-        plan = anime_franchise.plan({"3", "4"}, fetch)
+        plan = anime_parts.plan({"3", "4"}, fetch)
         self.assertEqual(list(plan), ["4"])
         self.assertEqual(plan["4"], [("3", "movie", 1)])

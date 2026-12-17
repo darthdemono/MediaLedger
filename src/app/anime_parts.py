@@ -1,7 +1,7 @@
-"""Gather the anime entries of one franchise under a single parent.
+"""Gather the entries of one anime (seasons, films, specials) under its first show.
 
 MyAnimeList lists every season, film, OVA and special as its own entry. This
-reads MAL's relations, builds one group per franchise, and links the parts to the
+reads MAL's relations, builds one group per anime, and links the parts to the
 group's first show: later TV entries become seasons, films become movies and
 everything else becomes a special. Only the user's tracked entries are linked;
 untracked entries are walked through to find who belongs together.
@@ -17,7 +17,7 @@ from app.models import Anime, AnimeLink, Item, MediaTypes, Sources
 
 logger = logging.getLogger(__name__)
 
-# Relations that mean "same franchise". Spin-offs, characters and alternative
+# Relations that mean "same anime". Spin-offs, characters and alternative
 # versions are left out so unrelated shows are not pulled together.
 SAME = {
     "prequel",
@@ -29,7 +29,7 @@ SAME = {
     "alternative_setting",
 }
 SERIES = {"prequel", "sequel"}
-MAX_NODES = 80  # per franchise, so a huge universe cannot run away
+MAX_NODES = 80  # per anime, so a huge universe cannot run away
 URL = "https://api.myanimelist.net/v2/anime/{}"
 FIELDS = "title,start_date,media_type,related_anime"
 DAY = 86400
@@ -39,7 +39,7 @@ def node(mal_id):
     """Return {id, title, start, kind, edges} for one MAL anime, cached."""
     from app.providers import services  # noqa: PLC0415
 
-    key = f"franchise_{mal_id}"
+    key = f"animepart_{mal_id}"
     data = cache.get(key)
     if data is None:
         response = services.api_request(
@@ -64,7 +64,7 @@ def node(mal_id):
 
 
 def component(seed, fetch=node):
-    """Return the nodes joined to seed by same-franchise relations, seed first."""
+    """Return the nodes joined to seed by same-anime relations, seed first."""
     seen = {seed: fetch(seed)}
     queue = deque([seed])
     while queue and len(seen) < MAX_NODES:

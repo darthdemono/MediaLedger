@@ -1,8 +1,8 @@
-"""Put seasons, films and specials of one franchise under its first show."""
+"""Put seasons, films and specials of one anime under its first show."""
 
 from django.core.management.base import BaseCommand
 
-from app import anime_franchise
+from app import anime_parts
 from app.models import Item
 from users.models import User
 
@@ -10,7 +10,7 @@ from users.models import User
 class Command(BaseCommand):
     """Dry run by default; --apply writes the links."""
 
-    help = "Group MAL anime entries into franchises (dry run unless --apply)."
+    help = "Group MAL anime entries under their first show (dry run unless --apply)."
 
     def add_arguments(self, parser):
         """Add the flags."""
@@ -25,7 +25,7 @@ class Command(BaseCommand):
             else User.objects.all()
         )
         for user in users:
-            rows = anime_franchise.run(user, dry=not options["apply"])
+            rows = anime_parts.run(user, dry=not options["apply"])
             titles = dict(
                 Item.objects.filter(source="mal", media_type="anime").values_list(
                     "media_id", "title"
