@@ -274,16 +274,9 @@ def render(media, user, *, spoilers=False, cover=None, story=False):  # noqa: PL
     scale = getattr(user, "rating_scale", formatters.TEN)
     scored = media.score is not None and (not user.hide_zero_rating or media.score > 0)
 
-    cover_w, cover_h = 280, 420
-    top = MARGIN if comment else (SIZE - cover_h) // 2 - 30
-    if cover is not None:  # keep the cover's own shape: album art stays square
-        size = _contain(cover.size, (cover_w, cover_h))
-        thumb = cover.resize(size, Image.Resampling.LANCZOS).convert("RGBA")
-        canvas.paste(thumb, (MARGIN, top), _rounded_mask(size, 22))
-    else:
-        draw.rounded_rectangle(
-            (MARGIN, top, MARGIN + cover_w, top + cover_h), 22, fill=(62, 69, 77)
-        )
+    cover_w = 280
+    size = _contain(cover.size, (cover_w, 420)) if cover is not None else (cover_w, 420)
+    cover_h = size[1]  # a square album cover is 280 tall, a poster 420
 
     left = MARGIN + cover_w + 40
     width = SIZE - MARGIN - left
@@ -293,16 +286,28 @@ def render(media, user, *, spoilers=False, cover=None, story=False):  # noqa: PL
     ):
         title = f"{title} {DOT} S{item.season_number}"
     tfont, tlines, tsize = _fit(draw, title, "ExtraBold", (width, 190), (66, 34), 1.15)
-    y = top
-    for line in tlines:
-        _draw_line(draw, (left, y), line, tfont, tsize)
-        y += int(tsize * 1.15)
     meta = getattr(item, "meta", None) or [
         str(getattr(item, "release_year", "") or ""),
         str(item.media_type).replace("_", " ").title(),
         str(media.status or ""),
     ]
     meta_text = f"  {DOT}  ".join(p for p in meta if p)
+    text_h = int(len(tlines) * tsize * 1.15) + 14 + 46  # title lines, gap, meta line
+    # The header is as tall as its content, so no empty gap sits above the rating.
+    header_h = max(cover_h, text_h + 30 + 175 if scored else text_h)
+    top = MARGIN if comment else (SIZE - header_h) // 2 - 30
+
+    if cover is not None:  # keep the cover's own shape
+        thumb = cover.resize(size, Image.Resampling.LANCZOS).convert("RGBA")
+        canvas.paste(thumb, (MARGIN, top), _rounded_mask(size, 22))
+    else:
+        draw.rounded_rectangle(
+            (MARGIN, top, MARGIN + cover_w, top + cover_h), 22, fill=(62, 69, 77)
+        )
+    y = top
+    for line in tlines:
+        _draw_line(draw, (left, y), line, tfont, tsize)
+        y += int(tsize * 1.15)
     draw.text(
         (left, y + 14),
         meta_text,
@@ -310,13 +315,13 @@ def render(media, user, *, spoilers=False, cover=None, story=False):  # noqa: PL
         fill=(190, 196, 204),
     )
     if scored:
-        y = top + cover_h - 160
+        y = top + header_h - 175
         canvas.alpha_composite(_stars(media.score, 70), (left, y))
         label = formatters.display(media.score, scale) + SUFFIX.get(scale, "")
         draw.text((left, y + 80), label, font=_font("ExtraBold", 84), fill=GOLD)
 
     if comment:
-        box = (MARGIN, top + cover_h + 44, SIZE - MARGIN, SIZE - MARGIN - 56)
+        box = (MARGIN, top + header_h + 44, SIZE - MARGIN, SIZE - MARGIN - 56)
         panel = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
         ImageDraw.Draw(panel).rounded_rectangle(box, 28, fill=(0, 0, 0, 120))
         canvas.alpha_composite(panel)
