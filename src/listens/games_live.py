@@ -97,7 +97,11 @@ def _cover(user, title):
         or Game.objects.filter(user=user, item__title__istartswith=title).first()
     )
     image = game.item.image if game else ""
-    return image if image and image != settings.IMG_NONE else ""
+    if image and image != settings.IMG_NONE:
+        return image
+    from catalog import art  # noqa: PLC0415
+
+    return art.grid_url(title)  # untracked game: look its picture up
 
 
 def item(row, user=None):
