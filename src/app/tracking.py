@@ -137,7 +137,7 @@ def _save_media(item, data, **owner):
     return form.instance
 
 
-def watch_episode(
+def watch_episode(  # noqa: PLR0913
     user,
     media_id,
     source,
@@ -146,6 +146,7 @@ def watch_episode(
     *,
     end_date=None,
     notes="",
+    score=None,
 ):
     """Add a watch of an episode of a TV show season, and return the episode.
 
@@ -187,4 +188,4 @@ def watch_episode(
         )
         logger.info("%s did not exist, it was created successfully.", season)
 
-    return season.watch(episode_number, end_date, notes)
+    return season.watch(episode_number, end_date, notes, score)

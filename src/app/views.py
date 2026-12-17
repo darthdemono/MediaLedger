@@ -802,6 +802,7 @@ def episode_save(request):
         episode_number,
         end_date=form.cleaned_data["end_date"],
         notes=form.cleaned_data["notes"],
+        score=form.cleaned_data["score"],
     )
 
     return helpers.redirect_back(request)

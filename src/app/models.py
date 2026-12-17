@@ -1777,7 +1777,7 @@ class Season(Media):
         else:
             logger.info("No more episodes to watch.")
 
-    def watch(self, episode_number, end_date, notes=""):
+    def watch(self, episode_number, end_date, notes="", score=None):
         """Create or add a repeat to an episode of the season, and return it."""
         item = self.get_episode_item(episode_number)
 
@@ -1786,6 +1786,7 @@ class Season(Media):
             item=item,
             end_date=end_date,
             notes=notes,
+            score=score,
         )
         logger.info(
             "%s created successfully.",
@@ -1971,6 +1972,13 @@ class Episode(models.Model):
     )
     end_date = models.DateTimeField(null=True, blank=True)
     notes = models.TextField(blank=True, default="")
+    score = models.DecimalField(
+        null=True,
+        blank=True,
+        max_digits=3,
+        decimal_places=1,
+        validators=[MinValueValidator(0), MaxValueValidator(10)],
+    )
 
     class Meta:
         """Meta options for the model."""
