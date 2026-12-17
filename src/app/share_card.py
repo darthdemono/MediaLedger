@@ -17,7 +17,7 @@ from app import formatters
 logger = logging.getLogger(__name__)
 
 SIZE = 1080
-SQUARE_MIN = 44  # smallest comment size a 1:1 card accepts before using 9:16
+SQUARE_MIN = 22  # smallest comment size a 1:1 card accepts before using 9:16
 MAX_EXTRA = 5000  # a long comment may make the card this much taller
 STORY_HEIGHT = 1920  # 9:16, the same card centred on a taller background
 MARGIN = 64
@@ -76,6 +76,19 @@ def _tokens(para, hide):
             segs += [(parts[i], True), (parts[i + 1], False)]
         tail = "".join("||" + p for p in parts[2 * pairs + 1 :])
         segs += [(tail, False)] if tail else []
+    # Punctuation touching a hidden run joins it, so it keeps the spacing of plain text.
+    for i, (text, hidden) in enumerate(segs):
+        if not hidden:
+            continue
+        if i and segs[i - 1][0] and not segs[i - 1][0][-1].isspace():
+            head, _, tail = segs[i - 1][0].rpartition(" ")
+            segs[i - 1] = (head + " " * bool(_), False)
+            text = tail + text
+        if i + 1 < len(segs) and segs[i + 1][0] and not segs[i + 1][0][0].isspace():
+            word, sep, rest = segs[i + 1][0].partition(" ")
+            segs[i + 1] = (sep + rest, False)
+            text += word
+        segs[i] = (text, True)
     return [(w, h) for text, h in segs for w in text.split(" ") if w]
 
 
@@ -345,7 +358,6 @@ def render(media, user, *, spoilers=False, cover=None, story=False):  # noqa: C9
         def room(height):
             return height - MARGIN - 56 - (MARGIN + head) - 2 * pad
 
-        # Parity: the story card lays the comment out exactly like the 1:1 card.
         font, lines, fsize = _fit(
             draw,
             comment,
@@ -356,21 +368,22 @@ def render(media, user, *, spoilers=False, cover=None, story=False):  # noqa: C9
             grow=MAX_EXTRA,
         )
         if len(lines) * int(fsize * step_k) > room(SIZE):
-            # Past the threshold 1:1 would only squeeze: take the tall page instead.
-            story, page_h = True, STORY_HEIGHT
+            story = True  # 1:1 would only squeeze further: take the tall page
+        page_h = STORY_HEIGHT if story else SIZE
+        if story:  # the extra height lets the same text run bigger than in 1:1
             font, lines, fsize = _fit(
                 draw,
                 comment,
                 "Bold",
                 (wide, room(page_h)),
-                (SQUARE_MIN, 24),
+                (150, 20),
                 hide=True,
                 grow=MAX_EXTRA,
             )
-            panel_h = len(lines) * int(fsize * step_k) + 2 * pad
-        else:
-            panel_h = room(SIZE) + 2 * pad
-            page_h = STORY_HEIGHT if story else SIZE
+        needed = len(lines) * int(fsize * step_k)
+        panel_h = max(needed, room(SIZE)) + 2 * pad if not story else needed + 2 * pad
+        if story:  # never shorter than the 1:1 panel, so short comments match it
+            panel_h = max(panel_h, room(SIZE) + 2 * pad)
         extra = max(0, MARGIN + head + panel_h + 56 + MARGIN - page_h)
         # The block (art, title, comment) sits in the middle of the page: the longer
         # the comment, the higher the art rises, until the comment reaches the bottom.
