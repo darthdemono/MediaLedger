@@ -13,6 +13,7 @@
   <div class="min-w-0 flex-1 flex flex-col py-0.5">
     <div class="flex items-start justify-between gap-3">
       <a href="{% if media_type == 'game' %}{% url 'public_game' target_user.username item.id %}{% else %}{{ item|media_url }}{% endif %}"
+         title="{{ title }}"
          class="font-semibold text-white group-hover:text-indigo-400 transition-colors duration-200 ml-game-title">{{ title }}</a>
       {% if request.user == user and not preview %}{% include "app/components/media_card_actions.html" %}{% endif %}
     </div>
