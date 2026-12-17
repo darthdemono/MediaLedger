@@ -29,7 +29,7 @@
   {% endif %}
   <div class="ml-take-grid">
   {% for item in items %}
-    <div class="mm-row ml-take-card" id="feed-{% if item.take %}take-{{ item.take.pk }}{% else %}note-{{ item.note.pk }}{% endif %}" style="align-items: flex-start">
+    <div class="mm-row ml-take-card" id="feed-{% if item.take %}take-{{ item.take.pk }}{% else %}note-{{ item.note.pk }}{% endif %}" style="align-items: flex-start" x-data="{ shareOpen: false, editOpen: false, showSpoilers: false, story: false }">
       {% include "listens/_cover.html" with cover_id=item.cover label=item.label size="take" %}
       {% if item.take %}
         {% with t=item.take %}
@@ -46,10 +46,17 @@
               <span>{{ t.updated_at|date:"Y-m-d" }}</span>
             </div>
             {% if t.text %}<p class="text-sm mt-1" style="white-space: pre-wrap">{{ t.text }}</p>{% endif %}
+            <div x-show="editOpen" x-cloak class="mt-2">{% include "listens/_take.html" with kind=t.kind subject=t.subject take=t %}</div>
           </div>
-          <button type="button" class="ml-icon-btn ml-take-del" title="Delete this take" aria-label="Delete this take"
-                  hx-delete="{% url 'ml_take_remove' user.username t.pk %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
-                  hx-confirm="Delete this take?" hx-target="#feed-take-{{ t.pk }}" hx-swap="outerHTML">{% include "app/icons/trashcan.svg" with classes="w-4 h-4" %}</button>
+          <div class="ml-take-tools">
+            <button type="button" class="ml-icon-btn" title="Make a share card" aria-label="Make a share card" @click="shareOpen = true">{% include "app/icons/image.svg" with classes="w-4 h-4" %}</button>
+            <button type="button" class="ml-icon-btn" title="Edit this take" aria-label="Edit this take" @click="editOpen = !editOpen">{% include "app/icons/edit.svg" with classes="w-4 h-4" %}</button>
+            <button type="button" class="ml-icon-btn ml-take-del" title="Delete this take" aria-label="Delete this take"
+                    hx-delete="{% url 'ml_take_remove' user.username t.pk %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+                    hx-confirm="Delete this take?" hx-target="#feed-take-{{ t.pk }}" hx-swap="outerHTML">{% include "app/icons/trashcan.svg" with classes="w-4 h-4" %}</button>
+          </div>
+          {% url 'ml_take_share' user.username t.pk as share_url %}
+          {% include "app/components/share_modal.html" with share_url=share_url notes=t.text %}
         {% endwith %}
       {% else %}
         {% with n=item.note %}
@@ -58,10 +65,25 @@
             <a class="mm-title" style="display:block" href="{% url 'ml_track_page' user.username n.track_id %}">{{ n.track.title }}</a> <span class="block text-gray-400 text-sm">{% artist_links n.track.artist_text %}</span>
             {% if n.text %}<p class="text-sm mt-1">{{ n.text }}</p>{% endif %}
             <div class="mm-facts"><span>{{ item.plays }} listen{{ item.plays|pluralize }}</span><span>{{ n.created_at|date:"Y-m-d H:i" }}</span></div>
+            <form x-show="editOpen" x-cloak method="post" action="{% url 'ml_note_edit' user.username n.pk %}" class="mm-form space-y-2 mt-2">{% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <select name="reaction">
+                <option value="">No reaction</option>
+                {% for key, label in reactions.items %}<option value="{{ key }}" {% if n.reaction == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+              </select>
+              <textarea name="text" maxlength="500" placeholder="Your note">{{ n.text }}</textarea>
+              <button class="mm-btn">Save</button>
+            </form>
           </div>
-          <button type="button" class="ml-icon-btn ml-take-del" title="Delete this comment" aria-label="Delete this comment"
-                  hx-delete="{% url 'ml_note_remove' user.username n.pk %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
-                  hx-confirm="Delete this comment?" hx-target="#feed-note-{{ n.pk }}" hx-swap="outerHTML">{% include "app/icons/trashcan.svg" with classes="w-4 h-4" %}</button>
+          <div class="ml-take-tools">
+            <button type="button" class="ml-icon-btn" title="Make a share card" aria-label="Make a share card" @click="shareOpen = true">{% include "app/icons/image.svg" with classes="w-4 h-4" %}</button>
+            <button type="button" class="ml-icon-btn" title="Edit this comment" aria-label="Edit this comment" @click="editOpen = !editOpen">{% include "app/icons/edit.svg" with classes="w-4 h-4" %}</button>
+            <button type="button" class="ml-icon-btn ml-take-del" title="Delete this comment" aria-label="Delete this comment"
+                    hx-delete="{% url 'ml_note_remove' user.username n.pk %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+                    hx-confirm="Delete this comment?" hx-target="#feed-note-{{ n.pk }}" hx-swap="outerHTML">{% include "app/icons/trashcan.svg" with classes="w-4 h-4" %}</button>
+          </div>
+          {% url 'ml_note_share' user.username n.pk as share_url %}
+          {% include "app/components/share_modal.html" with share_url=share_url notes=n.text %}
         {% endwith %}
       {% endif %}
     </div>

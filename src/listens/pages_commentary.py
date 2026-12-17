@@ -9,7 +9,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from listens import entities
+from app import share_card
+from listens import entities, share
 from listens.models import Artist, Listen, Note, Release, Take, Track
 from listens.pages_detail import TAKE_FIELD
 from listens.reactions import REACTIONS
@@ -105,6 +106,49 @@ def note_add(request, username, pk):
     )
     messages.success(request, "Note added.")
     return _back(request, "song", pk)
+
+
+@login_required
+@require_POST
+def note_edit(request, username, pk):
+    """Change the reaction and text of one of your song notes."""
+    _own(request, username)
+    note = get_object_or_404(Note, pk=pk, user=request.user)
+    reaction = request.POST.get("reaction", "")
+    text = request.POST.get("text", "").strip()[:500]
+    if reaction not in dict(REACTIONS):
+        reaction = ""
+    if not reaction and not text:
+        messages.error(request, "Pick a reaction or write a note.")
+    else:
+        note.reaction, note.text = reaction, text
+        note.save(update_fields=["reaction", "text"])
+        messages.success(request, "Note saved.")
+    return _back(request, "song", note.track_id)
+
+
+@login_required
+def take_share(request, username, pk):
+    """Your take as a 1:1 PNG for social media."""
+    _own(request, username)
+    take = get_object_or_404(
+        Take.objects.select_related("artist", "release", "track__release"),
+        pk=pk,
+        user=request.user,
+    )
+    media, cover = share.take_card(take)
+    return share_card.response(request, media, cover)
+
+
+@login_required
+def note_share(request, username, pk):
+    """Your song note as a 1:1 PNG for social media."""
+    _own(request, username)
+    note = get_object_or_404(
+        Note.objects.select_related("track__release"), pk=pk, user=request.user
+    )
+    media, cover = share.note_card(note)
+    return share_card.response(request, media, cover)
 
 
 @login_required

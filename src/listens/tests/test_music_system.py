@@ -2,6 +2,7 @@
 
 import json
 from datetime import UTC, datetime, timedelta
+from io import BytesIO
 from unittest import mock
 
 from django.conf import settings
@@ -9,6 +10,7 @@ from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
+from PIL import Image
 
 from listens import covers, entities, importers, links, live, live_sources, now, parsers
 from listens.ingest import record
@@ -218,6 +220,37 @@ class PageTests(TestCase):
         self.assertContains(self.get("ml_commentary"), "that drop")
         self.client.post(reverse("ml_note_delete", args=["p", note.pk]))
         self.assertEqual(Note.objects.count(), 0)
+
+    def test_commentary_share_cards_and_edit(self):
+        """Takes and notes make square PNGs, have edit and share buttons, and edit."""
+        self.client.post(
+            reverse("ml_take", args=["p", "song", self.track.pk]),
+            {"rating": "9", "text": "Good ||twist here|| really", "loved": "on"},
+        )
+        self.client.post(
+            reverse("ml_note_add", args=["p", self.track.pk]),
+            {"reaction": "fire", "text": "that drop"},
+        )
+        take, note = Take.objects.get(), Note.objects.get()
+        page = self.get("ml_commentary")
+        for marker in ("Edit this take", "Edit this comment", "Show spoilers"):
+            self.assertContains(page, marker)
+        with mock.patch("listens.share.release_cover", return_value=None):
+            for name, obj in (("ml_take_share", take), ("ml_note_share", note)):
+                res = self.get(name, obj.pk)
+                self.assertEqual(res["Content-Type"], "image/png", name)
+                self.assertEqual(Image.open(BytesIO(res.content)).size, (1080, 1080))
+            shown = self.get("ml_take_share", take.pk, download=1, spoilers="show")
+            self.assertIn("(spoilers)", shown["Content-Disposition"])
+        self.client.post(
+            reverse("ml_note_edit", args=["p", note.pk]),
+            {"reaction": "", "text": "changed my mind"},
+        )
+        note.refresh_from_db()
+        self.assertEqual((note.reaction, note.text), ("", "changed my mind"))
+        self.client.post(reverse("ml_note_edit", args=["p", note.pk]), {})
+        note.refresh_from_db()
+        self.assertEqual(note.text, "changed my mind")
 
     def test_open_redirect_is_refused(self):
         """A next address on another host is ignored."""

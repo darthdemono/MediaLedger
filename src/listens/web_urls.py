@@ -39,6 +39,17 @@ urlpatterns = [
     path("<str:username>/music/commentary", c.commentary, name="ml_commentary"),
     path("<str:username>/music/take/<str:kind>/<int:pk>", c.take_save, name="ml_take"),
     path("<str:username>/music/note/<int:pk>", c.note_add, name="ml_note_add"),
+    path("<str:username>/music/note/<int:pk>/edit", c.note_edit, name="ml_note_edit"),
+    path(
+        "<str:username>/music/take/<int:pk>/card.png",
+        c.take_share,
+        name="ml_take_share",
+    ),
+    path(
+        "<str:username>/music/note/<int:pk>/card.png",
+        c.note_share,
+        name="ml_note_share",
+    ),
     path(
         "<str:username>/music/note/<int:pk>/delete",
         c.note_delete,
