@@ -12,6 +12,9 @@
        class="px-3 py-1 rounded-full {% if active %}bg-indigo-600 text-white{% else %}bg-[#2a2f35] {% if value != 'All' %}{{ value|status_color }}{% else %}text-gray-300{% endif %} hover:bg-[#30363d]{% endif %}">{{ label }} <span class="opacity-60">{{ count }}</span></a>
   {% endfor %}
 </div>
+{% if anime_movies %}
+  <p class="mb-4 text-sm"><a class="ml-add" href="{% url 'medialist' target_user.username 'anime' %}?kind=movie">{% blocktrans count n=anime_movies %}{{ n }} anime film is under Anime Movies{% plural %}{{ n }} anime films are under Anime Movies{% endblocktrans %}</a></p>
+{% endif %}
 {% if kind_choices %}
   <div class="mb-4 flex flex-wrap items-center gap-2 text-sm">
     <span class="text-gray-400">{% trans "Format" %}</span>

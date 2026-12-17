@@ -60,3 +60,24 @@ class AnimeFormatTests(TestCase):
         with mock.patch("app.providers.services.get_media_metadata", return_value=meta):
             self.assertEqual(anime_format.fill(), 3)
         self.assertEqual(Item.objects.filter(format="Movie").count(), 3)
+
+
+class AnimeMoviesLinkTests(TestCase):
+    """The Movies page points at anime films."""
+
+    def test_count(self):
+        """Only the Movies page counts, and only films."""
+        from app.views import _anime_movie_count  # noqa: PLC0415
+
+        user = User.objects.create_user(username="am", password="x")  # noqa: S106
+        item = Item.objects.create(
+            media_id="1",
+            source=Sources.MAL.value,
+            media_type=MediaTypes.ANIME.value,
+            title="Film",
+            image="x",
+            format="Movie",
+        )
+        Anime.objects.create(item=item, user=user, status=Status.COMPLETED.value)
+        self.assertEqual(_anime_movie_count(user, "movie"), 1)
+        self.assertEqual(_anime_movie_count(user, "anime"), 0)

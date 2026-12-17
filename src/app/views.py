@@ -33,6 +33,7 @@ from app import statistics as stats
 from app.forms import EpisodeForm, get_form_class
 from app.models import (
     TV,
+    Anime,
     AnimeLink,
     BasicMedia,
     Episode,
@@ -239,6 +240,13 @@ def _by_kind(request, media_type, queryset):
     return queryset.filter(anime_format.kind_q(wanted)), wanted
 
 
+def _anime_movie_count(user, media_type):
+    """Movies page: how many anime films the user has, shown as a link to them."""
+    if media_type != MediaTypes.MOVIE.value:
+        return 0
+    return Anime.objects.filter(user=user).filter(anime_format.kind_q("movie")).count()
+
+
 def _os_pills(active):
     """Return [(label, is_on, os_value_after_click)] so each pill toggles a group."""
     pills = []
@@ -397,6 +405,7 @@ def media_list(request, username, media_type):
         "os_pills": _os_pills(os_filter),
         "os_choices": platforms.GROUPS if media_type == MediaTypes.GAME.value else [],
         "kind_filter": kind_filter,
+        "anime_movies": _anime_movie_count(target_user, media_type),
         "kind_choices": anime_format.KINDS
         if media_type == MediaTypes.ANIME.value
         else [],
