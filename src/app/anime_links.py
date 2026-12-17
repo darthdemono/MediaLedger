@@ -24,6 +24,21 @@ def _would_loop(user, parent, child):
     return False
 
 
+def _groups(links):
+    """Return [(heading, [link])] in the order Seasons, Movies, Specials."""
+    order = (
+        (AnimeLink.Kind.SEASON, "Seasons"),
+        (AnimeLink.Kind.MOVIE, "Movies"),
+        (AnimeLink.Kind.SPECIAL, "Specials"),
+    )
+    rows = sorted(links, key=lambda row: (row.number or 0, row.child.title))
+    return [
+        (label, [x for x in rows if x.kind == kind])
+        for kind, label in order
+        if any(x.kind == kind for x in rows)
+    ]
+
+
 def _panel(request, item):
     mine = AnimeLink.objects.filter(user=request.user)
     tracked = (
@@ -39,6 +54,7 @@ def _panel(request, item):
             "item": item,
             "up": mine.filter(child=item).select_related("parent").first(),
             "down": mine.filter(parent=item).select_related("child"),
+            "groups": _groups(mine.filter(parent=item).select_related("child")),
             "choices": [a.item for a in tracked],
             "kinds": AnimeLink.Kind.choices,
         },

@@ -442,6 +442,9 @@
           </section>
         {% endif %}
 
+        {% if media_type == MediaTypes.ANIME.value and current_instance %}
+          <div hx-get="{% url 'anime_panel' current_instance.item.id %}" hx-trigger="load" hx-swap="outerHTML"></div>
+        {% endif %}
         {# Related Media #}
         {% if media.related %}
           {% for name, related_items in media.related.items %}
@@ -467,9 +470,6 @@
         {# Repeats #}
         {% if media_type == MediaTypes.GAME.value and current_instance.item.work %}
           <p class="mb-3 text-sm"><a class="px-3 py-1 rounded-full bg-[#2a2f35] text-indigo-300 hover:text-white hover:bg-[#30363d]" href="{% url 'ml_work' current_instance.item.work.id %}">{% trans "Open in your library" %}</a></p>
-        {% endif %}
-        {% if media_type == MediaTypes.ANIME.value and current_instance %}
-          <div hx-get="{% url 'anime_panel' current_instance.item.id %}" hx-trigger="load" hx-swap="outerHTML"></div>
         {% endif %}
         {% if media_type == MediaTypes.GAME.value and current_instance %}
           <p class="mb-3">{% include "app/components/game_hide.html" with item=current_instance.item hidden=current_instance.hidden %}

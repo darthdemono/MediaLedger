@@ -8,14 +8,18 @@
       <button type="button" class="ml-add ml-2" hx-post="{% url 'anime_unlink' item.id %}" hx-target="#anime-panel" hx-swap="outerHTML" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>{% trans "Unlink" %}</button>
     </p>
   {% endif %}
-  {% if down %}
-    <ul class="text-sm mb-3 space-y-1">
-      {% for l in down %}
-        <li>{% if l.kind == "season" %}{% trans "Season" %}{% if l.number %} {{ l.number }}{% endif %}{% elif l.kind == "movie" %}{% trans "Movie" %}{% else %}{% trans "Special" %} S00E{{ l.number|default:0|stringformat:"02d" }}{% endif %}:
-          <a class="text-indigo-300 hover:underline" href="{% url 'media_details' l.child.source l.child.media_type l.child.media_id l.child.title|slugify %}">{{ l.child.title }}</a></li>
+  {% for heading, links in groups %}
+    <h3 class="text-sm font-semibold text-gray-300 mt-3 mb-2">{% trans heading %} <span class="text-gray-500 font-normal">{{ links|length }}</span></h3>
+    <div class="flex gap-3 overflow-x-auto pb-2">
+      {% for l in links %}
+        <a class="w-28 shrink-0 text-xs" href="{% url 'media_details' l.child.source l.child.media_type l.child.media_id l.child.title|slugify %}">
+          <img class="w-28 h-40 object-cover rounded" loading="lazy" src="{{ l.child.image }}" alt="">
+          <span class="block mt-1 text-gray-400">{% if l.kind == "season" %}{% trans "Season" %} {{ l.number }}{% elif l.kind == "movie" %}{% trans "Movie" %} {{ l.number }}{% else %}{% trans "Special" %} {{ l.number }}{% endif %}</span>
+          <span class="block text-indigo-300 line-clamp-2">{{ l.child.title }}</span>
+        </a>
       {% endfor %}
-    </ul>
-  {% endif %}
+    </div>
+  {% endfor %}
   <form class="flex flex-wrap items-center gap-2 text-sm" hx-post="{% url 'anime_link' item.id %}" hx-target="#anime-panel" hx-swap="outerHTML" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
     <span>{% trans "Set this as" %}</span>
     <select name="kind" class="bg-[#1d2125] border border-[#2c3136] rounded-md px-2 py-1">{% for v, label in kinds %}<option value="{{ v }}">{{ label }}</option>{% endfor %}</select>

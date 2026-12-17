@@ -101,24 +101,28 @@ def plan(tracked, fetch=node):
     for nodes, ours in groups:
         order = sorted(ours.values(), key=lambda n: (n["start"], int(n["id"])))
         shows = [n for n in order if n["kind"] in SEASON_KINDS]
-        root = (shows or order)[0]
-        series_ids = _linked(nodes)
-        kids = defaultdict(list)
-        for n in order:
-            if n["id"] == root["id"]:
-                continue
-            if n["kind"] == "movie":
-                kids["movie"].append(n["id"])
-            elif n["kind"] in SEASON_KINDS and n["id"] in series_ids:
-                kids["season"].append(n["id"])
-            else:
-                kids["special"].append(n["id"])
-        rows = []
-        for kind, ids in kids.items():
-            first = 2 if kind == "season" else 1
-            rows += [(cid, kind, first + i) for i, cid in enumerate(ids)]
-        out[root["id"]] = rows
+        if shows:  # films and OVAs alone are separate works, not one show
+            out[shows[0]["id"]] = _rows(order, shows[0]["id"], _linked(nodes))
     return out
+
+
+def _rows(order, root_id, series_ids):
+    """Return [(child_id, kind, number)] for every entry of the group but the root."""
+    kids = defaultdict(list)
+    for n in order:
+        if n["id"] == root_id:
+            continue
+        if n["kind"] == "movie":
+            kids["movie"].append(n["id"])
+        elif n["kind"] in SEASON_KINDS and n["id"] in series_ids:
+            kids["season"].append(n["id"])
+        else:
+            kids["special"].append(n["id"])
+    rows = []
+    for kind, ids in kids.items():
+        first = 2 if kind == "season" else 1
+        rows += [(cid, kind, first + i) for i, cid in enumerate(ids)]
+    return rows
 
 
 def _linked(nodes):

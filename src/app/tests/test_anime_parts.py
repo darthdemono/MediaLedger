@@ -31,6 +31,25 @@ class AnimePartsTests(SimpleTestCase):
             [("2", "special", 1), ("3", "movie", 1), ("4", "season", 2)],
         )
 
+    def test_two_films_stay_separate(self):
+        """Films with no show between them are two works, not parent and child."""
+        graph = {
+            "7": ("Vampire Hunter D", "1985", "movie", [("8", "sequel")]),
+            "8": ("Vampire Hunter D (2000)", "2001", "movie", [("7", "prequel")]),
+        }
+
+        def film(mal_id):
+            title, start, kind, edges = graph[mal_id]
+            return {
+                "id": mal_id,
+                "title": title,
+                "start": start,
+                "kind": kind,
+                "edges": edges,
+            }
+
+        self.assertEqual(anime_parts.plan({"7", "8"}, film), {})
+
     def test_root_is_the_first_show_even_if_a_film_is_tracked_first(self):
         """A tracked sequel group without the first show roots at the earliest show."""
         plan = anime_parts.plan({"3", "4"}, fetch)
