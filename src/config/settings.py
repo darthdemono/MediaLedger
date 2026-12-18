@@ -130,6 +130,7 @@ INSTALLED_APPS = [
     "integrations",
     "lists",
     "apikeys",
+    "webapi",
     "users",
     "debug_toolbar",
     "django_celery_beat",
