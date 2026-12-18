@@ -79,6 +79,42 @@ class KeyModelTests(TestCase):
         self.assertGreater(ApiKey.objects.get(pk=obj.pk).last_used_at, first)
 
 
+class ScopeGrantTests(TestCase):
+    """A key grants only its own scopes, and keys:manage only from a session."""
+
+    def setUp(self):
+        """Create a user and a client."""
+        self.user = User.objects.create_user(username="ben", password="pw-test-123")  # noqa: S106
+        self.client = Client()
+
+    def _post(self, scopes, **headers):
+        return self.client.post(
+            "/apis/web/v1/user/apikeys",
+            data=json.dumps({"name": "child", "scopes": scopes}),
+            content_type="application/json",
+            **headers,
+        )
+
+    def test_key_cannot_grant_scopes_it_lacks(self):
+        """A listens:read key cannot create a library:read key."""
+        _, plain = ApiKey.issue(self.user, "p", ["listens:read", "keys:manage"])
+        resp = self._post(
+            ["listens:read", "library:read"], HTTP_AUTHORIZATION=f"Token {plain}"
+        )
+        self.assertEqual(resp.status_code, 403)
+
+    def test_key_cannot_grant_keys_manage_but_session_can(self):
+        """Another key can not grant keys:manage; a session can."""
+        _, plain = ApiKey.issue(self.user, "p", ["listens:read", "keys:manage"])
+        resp = self._post(["keys:manage"], HTTP_AUTHORIZATION=f"Token {plain}")
+        self.assertEqual(resp.status_code, 403)
+        self.assertEqual(resp.json()["scope"], "keys:manage")
+        ok = self._post(["listens:read"], HTTP_AUTHORIZATION=f"Token {plain}")
+        self.assertEqual(ok.status_code, 201)
+        self.client.force_login(self.user)
+        self.assertEqual(self._post(["keys:manage"]).status_code, 201)
+
+
 class CommandTests(TestCase):
     """The apikey management command."""
 
@@ -125,7 +161,9 @@ class ApiTests(TestCase):
         """Create a user, a manage key and a read-only key."""
         self.user = User.objects.create_user(username="cy", password="pw-test-123")  # noqa: S106
         self.client = Client()
-        _, self.manage = ApiKey.issue(self.user, "mgr", ["keys:manage"])
+        _, self.manage = ApiKey.issue(
+            self.user, "mgr", ["keys:manage", "listens:submit"]
+        )
         _, self.reader = ApiKey.issue(self.user, "rd", ["listens:read"])
 
     def auth(self, raw):

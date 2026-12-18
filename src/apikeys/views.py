@@ -43,6 +43,27 @@ def whoami(request):
     )
 
 
+def _grant_denied(caller, scopes):
+    """Return a 403 when caller may not grant scopes, else None.
+
+    A key grants only scopes it holds; keys:manage needs a session or the command.
+    """
+    if not set(scopes) <= set(caller.scopes):
+        return JsonResponse(
+            {"error": "a key cannot grant scopes it lacks", "scopes": caller.scopes},
+            status=403,
+        )
+    if "keys:manage" in scopes and caller.key is not None:
+        return JsonResponse(
+            {
+                "error": "keys:manage needs a session or the apikey command",
+                "scope": "keys:manage",
+            },
+            status=403,
+        )
+    return None
+
+
 @login_not_required
 @csrf_exempt
 @requires_scope("keys:manage")
@@ -65,6 +86,9 @@ def apikey_collection(request):
         return JsonResponse(
             {"error": "unknown scope", "scopes": list(SCOPES)}, status=400
         )
+    denied = _grant_denied(request.api_caller, scopes)
+    if denied is not None:
+        return denied
     obj, plaintext = ApiKey.issue(user, name, scopes)
     return JsonResponse({"apikey": obj.as_dict(), "key": plaintext}, status=201)
 
