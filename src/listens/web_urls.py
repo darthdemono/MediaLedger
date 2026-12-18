@@ -36,6 +36,11 @@ urlpatterns = [
     path(
         "<str:username>/music/album/<int:pk>/work", d.album_work, name="ml_album_work"
     ),
+    path(
+        "<str:username>/music/album/<int:pk>/soundtrack-of",
+        d.album_soundtrack_of,
+        name="ml_album_soundtrack_of",
+    ),
     path("<str:username>/music/commentary", c.commentary, name="ml_commentary"),
     path("<str:username>/music/take/<str:kind>/<int:pk>", c.take_save, name="ml_take"),
     path("<str:username>/music/note/<int:pk>", c.note_add, name="ml_note_add"),

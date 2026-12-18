@@ -12,6 +12,7 @@ from django.test import TestCase
 from django.urls import reverse
 from PIL import Image
 
+from catalog.models import Work
 from listens import covers, entities, importers, links, live, live_sources, now, parsers
 from listens.ingest import record
 from listens.models import Artist, Listen, Note, NowPlaying, Release, Take, Track
@@ -290,6 +291,18 @@ class PageTests(TestCase):
         )
         self.client.post(url)
         self.assertEqual(self.release.work.kind, "album")
+
+    def test_album_soundtrack_of(self):
+        """The album page links the album to a named work as its soundtrack."""
+        show = Work.objects.create(kind="show", title="Tengen Toppa Gurren Lagann")
+        url = reverse("ml_album_soundtrack_of", args=["p", self.release.pk])
+        self.client.post(url, {"source": "gurren lagann"})
+        self.release.refresh_from_db()
+        self.assertEqual(
+            self.release.work.relations_in.get(from_work=show).type, "soundtrack"
+        )
+        miss = self.client.post(url, {"source": "No Such Title"}, follow=True)
+        self.assertContains(miss, "No game, film, show or anime")
 
     def test_connections_and_import_pages(self):
         """Connections lists sources; the import page lists adapters once."""

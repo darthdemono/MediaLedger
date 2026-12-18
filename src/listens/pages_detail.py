@@ -1,9 +1,11 @@
 """History detail pages: one artist, album or song."""
 
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Q
 from django.db.models.functions import TruncDate
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
 from catalog.models import Kind, Work
 from listens import links, stats
@@ -11,6 +13,7 @@ from listens.models import Artist, Listen, Note, Release, Take, Track
 from listens.reactions import REACTIONS
 from listens.views import _own
 from relations.models import Relation
+from relations.sources import link
 
 SESSION_SONGS = 5
 TAKE_FIELD = {"artist": "artist", "album": "release", "song": "track"}
@@ -163,13 +166,37 @@ def track_page(request, username, pk):
     return render(request, "listens/track_page.html", ctx)
 
 
+def _album_work(release):
+    """Return the album's work page, making it first so other media can link to it."""
+    if release.work is None:
+        work = Work.objects.filter(kind=Kind.ALBUM, title__iexact=release.title).first()
+        release.work = work or Work.objects.create(kind=Kind.ALBUM, title=release.title)
+        release.save(update_fields=["work"])
+    return release.work
+
+
 @login_required
 def album_work(request, username, pk):
     """Open the album's work page, making it first so other media can link to it."""
     _own(request, username)
     release = get_object_or_404(Release, pk=pk, user=request.user)
-    if release.work is None:
-        work = Work.objects.filter(kind=Kind.ALBUM, title__iexact=release.title).first()
-        release.work = work or Work.objects.create(kind=Kind.ALBUM, title=release.title)
-        release.save(update_fields=["work"])
+    _album_work(release)
     return redirect("ml_work", work_id=release.work_id)
+
+
+@login_required
+@require_POST
+def album_soundtrack_of(request, username, pk):
+    """Link this album as the soundtrack of the work named in the form."""
+    _own(request, username)
+    release = get_object_or_404(Release, pk=pk, user=request.user)
+    title = request.POST.get("source", "").strip()
+    found = Work.objects.exclude(kind=Kind.ALBUM).filter(title__icontains=title)
+    exact = found.filter(title__iexact=title).first()
+    source = exact or found.order_by("title").first()
+    if not title or source is None:
+        messages.error(request, "No game, film, show or anime with that title.")
+        return redirect("ml_album_page", username=username, pk=pk)
+    link(source, _album_work(release), Relation.Type.SOUNDTRACK)
+    messages.success(request, f"Linked as the soundtrack of {source.title}.")
+    return redirect("ml_album_page", username=username, pk=pk)
