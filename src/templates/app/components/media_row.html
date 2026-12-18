@@ -3,11 +3,11 @@
 {% with user=target_user|default:user %}
 <div class="ml-row-card group" data-status="{{ media.status }}" x-data="{ trackOpen: false, listsOpen: false, historyOpen: false, shareOpen: false, showSpoilers: false, story: false }">
   {% if rank %}<span class="ml-row-rank">{{ rank }}</span>{% endif %}
-  <a href="{% if media_type == 'game' %}{% url 'public_game' target_user.username item.id %}{% else %}{{ item|media_url }}{% endif %}" class="ml-row-cover">
+  <a href="{% if media_type == 'game' and target_user and item.id %}{% url 'public_game' target_user.username item.id %}{% else %}{{ item|media_url }}{% endif %}" class="ml-row-cover">
     <img alt="{{ title }}" class="lazyload{% if media_type == 'game' %} ml-cover-game{% endif %}" data-src="{{ item.image }}" src="{{ IMG_NONE }}">
   </a>
   <div class="ml-row-main">
-    <a href="{% if media_type == 'game' %}{% url 'public_game' target_user.username item.id %}{% else %}{{ item|media_url }}{% endif %}" title="{{ title }}" class="ml-row-title">{{ title }}</a>
+    <a href="{% if media_type == 'game' and target_user and item.id %}{% url 'public_game' target_user.username item.id %}{% else %}{{ item|media_url }}{% endif %}" title="{{ title }}" class="ml-row-title">{{ title }}</a>
     <div class="ml-card-sub">
       {% if item.release_year %}<span>{{ item.release_year }}</span>{% endif %}
       <span>{{ item.media_type|default_source }}</span>

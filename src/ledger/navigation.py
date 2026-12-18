@@ -40,7 +40,7 @@ LABELS = {
     "diary": "Diary and journal",
 }
 # Menu entries of the diary group that are switched on.
-SHOWN = {"journal", "watch_commentary"}
+SHOWN = {"journal"}
 # Media categories stay expanded so a list is one click away.
 ALWAYS_OPEN = {"watch", "play", "read", "listen"}
 ORDER = [
@@ -101,7 +101,6 @@ def build(user, path, enabled_types, kind=""):
         "wants": ("Wants", "ml_wants"),
         "diary": ("Diary", "ml_diary"),
         "journal": ("Journal", "journal_overview"),
-        "watch_commentary": ("Watch commentary", "watch_commentary"),
     }
     groups["diary"] += [
         _item(label, reverse(route), path)
