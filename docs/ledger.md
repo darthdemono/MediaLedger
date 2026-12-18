@@ -146,6 +146,10 @@ The Library page links **Rip queue** (discs you own, not disposed of, that are o
 - `python manage.py bench_library --items 20000` builds a synthetic library inside a transaction, times the main reads and rolls everything back. It fails when a target is missed: selection 2 s, JSONL export 15 s, vault export 30 s for 20,000 works. On the development machine it takes 0.5 s, 1.3 s and 2.7 s.
 - The sample Compose file drops all Linux capabilities except the five the entrypoint needs and sets a memory and CPU limit. The image idled at about 200 MB under that limit.
 
+## API keys
+
+Scrobblers and scripts authenticate with a key that has only the scopes you chose. Create and revoke keys on **Settings > API keys**. The full scope list, headers and the `apikey` command are in [Koito-compatible API keys](api/koito-compat.md).
+
 ## Secrets
 
 Every key in the environment variables page can be given as `NAME_FILE` pointing at a file, which suits Docker secrets. With the UnENVerse vault, `unv exec --entry NAME=VAR:field -- docker compose up -d` injects the keys for one run without writing them anywhere.

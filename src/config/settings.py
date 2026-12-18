@@ -129,6 +129,7 @@ INSTALLED_APPS = [
     "gameplay",
     "integrations",
     "lists",
+    "apikeys",
     "users",
     "debug_toolbar",
     "django_celery_beat",
@@ -150,6 +151,7 @@ REST_FRAMEWORK = {
         "rest_framework.permissions.IsAuthenticated",
     ],
     "DEFAULT_AUTHENTICATION_CLASSES": [
+        "api.authentication.ScopedTokenAuthentication",
         "api.authentication.BearerAuthentication",
         "api.authentication.APIKeyAuthentication",
     ],
