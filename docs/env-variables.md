@@ -45,6 +45,16 @@ Provider keys can also be read from files or saved in the admin panel. See
 | `ML_BACKUP_POLICY` | Path to a TOML file with any number of backup jobs (see Backups in the ledger guide). |
 | `ML_PLUGIN_DIR` | Folder of installed plugins, listed on the Plugins page. |
 | `ML_PLUGIN_SCRATCH` | Folder for plugin scratch directories. Default is the system temp folder. |
+| `ML_PLUGIN_KEYS` | Trusted Ed25519 public keys, comma separated. When set, only signed plugins run, and install from URL works. |
+| `ML_PLUGIN_NETWORK` | Hosts that plugins may ask the server to fetch from, comma separated. Empty means none. |
+| `ML_BACKUP_PASSPHRASE` | Passphrase of encrypted backups. Keep a copy elsewhere: without it they cannot be opened. |
+| `ML_BACKUP_UPLOAD_PASSWORD` | Password of the WebDAV user in a backup job's `upload_url`. |
+| `PLEX_URL`, `PLEX_TOKEN` | Mirror a Plex library. |
+| `EMBY_URL`, `EMBY_API_KEY` | Mirror an Emby library. |
+| `AUDIOBOOKSHELF_URL`, `AUDIOBOOKSHELF_TOKEN` | Mirror Audiobookshelf audiobooks. |
+| `KOMGA_URL`, `KOMGA_API_KEY` | Mirror Komga series. |
+| `OMDB_API_KEY` | Adds an OMDb ratings button on films and shows. |
+| `ML_YTDLP_CMD` | A yt-dlp program you installed, to read titles of other video sites. |
 | `ML_SAVE_ANALYZER_CMD` | Command that prints a save summary as JSON; the save path is appended. |
 
 ## Media Import

@@ -4,6 +4,11 @@
 
 ### Added
 
+- Plex, Emby, Audiobookshelf and Komga mirrors (not yet tried against real servers), OMDb ratings, visual novel and board game details, subscriptions and cost per hour.
+- What next can filter by mood and length. Vimeo, Twitch and yt-dlp video links.
+- Signed plugins, install from an https zip, and server side fetching for network plugins from an allowlist.
+- Encrypted backups and WebDAV upload. Add a book or paper by DOI, arXiv id or ISBN.
+- REST: the remaining routes of the API roadmap, including listens, takes, notes, game runs, plans, profiles, imports and preferences.
 - Public profiles have an `llms.txt`, and their JSON-LD names each entry by medium (movie, series, game, book, music recording). Both are served only when the profile is public.
 - An optional stylesheet for your own public pages, limited to colours, fonts and spacing.
 - Koito-compatible web API: export, the read routes, catalogue editing, listens, account and purge.

@@ -113,7 +113,22 @@ The Library page has **Add video**. Paste a YouTube link (watch, youtu.be, short
 
 A plugin is a separate program with a `manifest.json` (id, version, entry file, declared credential fields, limits). `python manage.py plugin check|approve|revoke|run|audit FOLDER --user me` manages it. Every run happens inside **bubblewrap** with all namespaces unshared (so no network), the plugin folder read-only, a scratch folder, an empty environment, and CPU, memory, file size and time limits. A credential reaches a plugin only after `plugin approve --yes --field NAME` for that exact version, and goes in on stdin, never in the environment. Every approval, run and refusal is written to an audit log. Install `bubblewrap` on the host; without it plugins refuse to run, and in a default Docker container the kernel usually blocks it. A plugin that declares network domains is refused: filtering egress by domain needs a container backend that is not built. Plugins are not signed or distributed by MediaLedger. Set `ML_PLUGIN_DIR` to a folder of plugin folders to list them on the **Plugins** page. A sample is in `docs/examples/plugin-hello`.
 
+## Plugin signatures and network
+
+`manage.py plugin keygen x` prints a key pair; save the private key to a file and
+sign a folder with `manage.py plugin sign FOLDER --key-file FILE`. With
+`ML_PLUGIN_KEYS` set to the public key, unsigned or changed plugins do not run,
+and an administrator can install a signed zip from an https address on the Plugins
+page. A plugin never gets a socket. To read from a host, it declares it in
+`permissions.network`, you list it in `ML_PLUGIN_NETWORK` and approve the plugin,
+and it answers `{"fetch": [{"url": "https://..."}]}`; the server fetches and runs
+it again with the replies in `params["fetched"]`.
+
 ## Backups
+
+A job with `encrypt = true` writes `.zip.enc` files using `ML_BACKUP_PASSPHRASE`;
+`restore_ledger` opens them. `upload_url` (https WebDAV folder, needs encryption)
+with `upload_user` sends each backup away. Old remote copies are not deleted.
 
 Set `ML_BACKUP_DIR` (and optionally `ML_BACKUP_KEEP`, default 7) to write a backup zip every day. Each zip holds one JSONL export per user and, on SQLite, a copy of the database.
 
