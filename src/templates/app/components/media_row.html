@@ -11,6 +11,7 @@
     <div class="ml-card-sub">
       {% if item.release_year %}<span>{{ item.release_year }}</span>{% endif %}
       <span>{{ item.media_type|default_source }}</span>
+      {% if media.held %}<span class="ml-held">Held: {{ media.held|join:", " }}</span>{% endif %}
       {% if media.progress and item.media_type != MediaTypes.MOVIE.value %}<span>{{ media.formatted_progress }}{% if media.max_progress %} / {{ media.max_progress }}{% endif %}</span>{% endif %}
       {% if media.repeats > 1 %}<span>x{{ media.repeats }}</span>{% endif %}
     </div>

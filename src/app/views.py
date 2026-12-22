@@ -49,7 +49,7 @@ from app.templatetags import app_tags
 from events.models import Event
 from listens import journal as music_journal
 from listens import stats as listen_stats
-from ownership import addons
+from ownership import addons, standing
 from users.models import (
     DateFormatChoices,
     HomeSortChoices,
@@ -207,6 +207,15 @@ def _for_visitors(request, target_user, media_type, queryset):
     if visitor and media_type == MediaTypes.GAME.value:
         queryset = queryset.filter(hidden=False)
     return visitor, _hide_linked(target_user, media_type, queryset)
+
+
+def _attach_held(viewer, user, page):
+    """Put what the owner holds on each entry. Private: nobody else sees it."""
+    if viewer != user:
+        return
+    held = standing.held_by_item(user, [m.item_id for m in page.object_list])
+    for m in page.object_list:
+        m.held = held.get(m.item_id, [])
 
 
 def _attach_facts(user, media_type, page):
@@ -394,6 +403,7 @@ def media_list(request, username, media_type):
     )
 
     _attach_facts(target_user, media_type, media_page)
+    _attach_held(request.user, target_user, media_page)
 
     context = {
         "visitor": visitor,

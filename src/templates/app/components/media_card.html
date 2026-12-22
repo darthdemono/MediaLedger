@@ -20,6 +20,7 @@
     <span class="mt-1 inline-flex items-center gap-2 text-xs font-medium {{ media.status|status_color }}">
       <span class="inline-flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-current"></span>{{ media.status }}</span>
       {% if item.release_year %}<span class="text-gray-400">{{ item.release_year }}</span>{% endif %}
+      {% if media.held %}<span class="text-gray-400 ml-held">Held: {{ media.held|join:", " }}</span>{% endif %}
     </span>
     {% include "app/components/media_facts.html" %}
     {% if media.facts %}<dl class="ml-rec-fields mt-1">{% for name, value in media.facts %}<div><dt>{{ name }}</dt><dd>{% field_display name value %}</dd></div>{% endfor %}</dl>{% endif %}
