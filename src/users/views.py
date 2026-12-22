@@ -269,6 +269,7 @@ def preferences(request):
             request,
             "users/preferences.html",
             {
+                "media_types": media_types,
                 "media_groups": [
                     (label, [t for t in media_types if navigation.CATEGORY[t] == key])
                     for key, label in navigation.LABELS.items()
