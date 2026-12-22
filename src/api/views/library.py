@@ -10,6 +10,7 @@ from api.schemas import BadRequestResponse, NotFoundResponse, list_path_param
 from api.scopes import LibraryView
 from api.serializers_read import (
     AvailabilitySerializer,
+    EntitlementInputSerializer,
     EntitlementSerializer,
     PaginatedAvailabilitySerializer,
     PaginatedEntitlementsSerializer,
@@ -55,6 +56,78 @@ class EntitlementsView(LibraryView):
         if state := request.GET.get("state"):
             rows = rows.filter(status=state)
         return page_response(request, rows, EntitlementSerializer)
+
+    @extend_schema(
+        operation_id="library_entitlements_post",
+        summary="Add an entitlement",
+        request=EntitlementInputSerializer,
+        responses={
+            201: OpenApiResponse(EntitlementSerializer, description="Added"),
+            400: BadRequestResponse,
+            404: NotFoundResponse,
+        },
+    )
+    def post(self, request):
+        """Record a right to access a work."""
+        data = validated(EntitlementInputSerializer, request)
+        if "work_id" not in data:
+            msg = "work_id is required."
+            raise ApiError(msg, HTTP.BAD_REQUEST)
+        row = Entitlement.objects.create(
+            user=request.user,
+            work=get_work(data.pop("work_id")),
+            source="api",
+            **data,
+        )
+        return Response(EntitlementSerializer(row).data, status=HTTP.CREATED)
+
+
+# /api/v1/library/entitlements/[entitlement_id]/
+class EntitlementDetailView(LibraryView):
+    """Change or remove one entitlement."""
+
+    serializer_class = EntitlementSerializer
+
+    def _mine(self, request, entitlement_id):
+        row = Entitlement.objects.filter(user=request.user, pk=entitlement_id).first()
+        if row is None:
+            msg = "Entitlement not found."
+            raise ApiError(msg, HTTP.NOT_FOUND)
+        return row
+
+    @extend_schema(
+        operation_id="library_entitlement_patch",
+        summary="Edit an entitlement",
+        parameters=[list_path_param("entitlement_id", "The ID of the entitlement.")],
+        request=EntitlementInputSerializer,
+        responses={
+            200: EntitlementSerializer,
+            400: BadRequestResponse,
+            404: NotFoundResponse,
+        },
+    )
+    def patch(self, request, entitlement_id):
+        """Edit it: status expired or revoked disposes of it, hidden unpublishes."""
+        row = self._mine(request, entitlement_id)
+        body = EntitlementInputSerializer(data=request.data, partial=True)
+        body.is_valid(raise_exception=True)
+        data = body.validated_data
+        data.pop("work_id", None)
+        for name, value in data.items():
+            setattr(row, name, value)
+        row.save()
+        return Response(EntitlementSerializer(row).data)
+
+    @extend_schema(
+        operation_id="library_entitlement_delete",
+        summary="Delete an entitlement",
+        parameters=[list_path_param("entitlement_id", "The ID of the entitlement.")],
+        responses={204: None, 404: NotFoundResponse},
+    )
+    def delete(self, request, entitlement_id):
+        """Delete one entered by mistake."""
+        self._mine(request, entitlement_id).delete()
+        return Response(status=HTTP.NO_CONTENT)
 
 
 # /api/v1/library/possessions/

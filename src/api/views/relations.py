@@ -4,6 +4,7 @@ from http import HTTPStatus as HTTP  # noqa: N814
 
 from django.db.models import Q
 from drf_spectacular.utils import OpenApiResponse, extend_schema
+from rest_framework import serializers
 from rest_framework.response import Response
 
 from api.exceptions import ApiError
@@ -18,8 +19,32 @@ from api.serializers_read import (
 )
 from catalog.models import Work
 from relations.models import Franchise, Relation
+from relations.sources import link
+from relations.views import _subtree_ids
 
+from .common import Library, doc, found, page, refuse
 from .pages import page_response, page_schema
+from .works import get_work, validated
+
+
+class RelationInputSerializer(serializers.Serializer):
+    """A typed link between two works."""
+
+    from_work_id = serializers.IntegerField()
+    to_work_id = serializers.IntegerField()
+    type = serializers.ChoiceField(choices=Relation.Type.choices)
+
+
+class RelationDecisionSerializer(serializers.Serializer):
+    """A review verdict."""
+
+    status = serializers.ChoiceField(choices=["accepted", "rejected"])
+
+
+class FranchiseParentSerializer(serializers.Serializer):
+    """The franchise to sit under."""
+
+    parent_id = serializers.IntegerField(allow_null=True)
 
 
 # /api/v1/works/[work_id]/relations/
@@ -95,3 +120,65 @@ class FranchiseDetailView(LibraryView):
             "item",
         )
         return Response(FranchiseDetailSerializer(node).data, status=HTTP.OK)
+
+    @doc("franchise_patch", "Move a franchise", FranchiseParentSerializer)
+    def patch(self, request, franchise_id):
+        """Put it under another franchise, or at the top with null."""
+        node = found(Franchise.objects.all(), pk=franchise_id)
+        pick = validated(FranchiseParentSerializer, request)["parent_id"]
+        parent = None if pick is None else found(Franchise.objects.all(), pk=pick)
+        if parent and parent.pk in _subtree_ids(node):
+            refuse("A franchise cannot sit inside itself.")
+        node.parent = parent
+        node.save(update_fields=["parent"])
+        return Response({"id": node.pk, "parent_id": node.parent_id})
+
+
+def _relation(row):
+    return {
+        "id": row.pk,
+        "from_work_id": row.from_work_id,
+        "to_work_id": row.to_work_id,
+        "type": row.type,
+        "status": row.status,
+        "source": row.source,
+    }
+
+
+# /api/v1/relations/
+class RelationsView(Library):
+    """Relations to review, and adding one."""
+
+    @doc("relations_get", "Get relations waiting for a decision")
+    def get(self, request):
+        """List harvested and suggested relations."""
+        rows = Relation.objects.filter(
+            status__in=(Relation.Status.HARVESTED, Relation.Status.SUGGESTED)
+        ).order_by("id")
+        return page(request, rows, _relation)
+
+    @doc("relations_post", "Add a relation", RelationInputSerializer, status=201)
+    def post(self, request):
+        """Link two works with a type."""
+        data = validated(RelationInputSerializer, request)
+        source, target = (
+            get_work(data["from_work_id"]),
+            get_work(data["to_work_id"]),
+        )
+        if source.pk == target.pk:
+            refuse("Pick two different works.")
+        row = link(source, target, data["type"])
+        return Response(_relation(row), status=HTTP.CREATED)
+
+
+# /api/v1/relations/[relation_id]/
+class RelationDetailView(Library):
+    """Accept or reject a relation."""
+
+    @doc("relation_patch", "Decide a relation", RelationDecisionSerializer)
+    def patch(self, request, relation_id):
+        """Set accepted or rejected."""
+        row = found(Relation.objects.all(), pk=relation_id)
+        row.status = validated(RelationDecisionSerializer, request)["status"]
+        row.save(update_fields=["status"])
+        return Response(_relation(row))

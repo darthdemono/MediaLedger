@@ -241,7 +241,11 @@ def _source_choices(user):
             continue
         chosen = user.default_sources.get(media_type, "")
         choices = [(s.value, s.label, s.value == chosen) for s in sources]
-        rows.append((media_type, MediaTypes(media_type).label, choices))
+        then = None
+        if len(sources) > 2:  # noqa: PLR2004  (with two, the other one is next)
+            second = user.default_sources.get(f"{media_type}_then", "")
+            then = [(s.value, s.label, s.value == second) for s in sources]
+        rows.append((media_type, MediaTypes(media_type).label, choices, then))
     return rows
 
 
@@ -317,10 +321,11 @@ def preferences(request):
             media_type in media_types_checked,
         )
 
-    chosen = {
-        media_type: request.POST.get(f"source_{media_type}", "")
-        for media_type, _label, _choices in _source_choices(request.user)
-    }
+    chosen = {}
+    for media_type, _label, _choices, then in _source_choices(request.user):
+        chosen[media_type] = request.POST.get(f"source_{media_type}", "")
+        if then:
+            chosen[f"{media_type}_then"] = request.POST.get(f"then_{media_type}", "")
     request.user.default_sources = {k: v for k, v in chosen.items() if v}
 
     # Save changes and redirect

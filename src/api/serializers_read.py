@@ -87,6 +87,31 @@ class EntitlementSerializer(serializers.ModelSerializer):
             "source",
             "notes",
             "hidden",
+            "leaves_on",
+        ]
+
+
+class EntitlementInputSerializer(serializers.ModelSerializer):
+    """A right to access to add or change."""
+
+    work_id = serializers.IntegerField(required=False)
+
+    class Meta:
+        """Model options."""
+
+        model = Entitlement
+        fields = [
+            "work_id",
+            "store",
+            "account",
+            "kind",
+            "status",
+            "acquired_on",
+            "price",
+            "currency",
+            "notes",
+            "hidden",
+            "leaves_on",
         ]
 
 
@@ -365,6 +390,7 @@ class PluginSerializer(serializers.Serializer):
     network = serializers.ListField(child=serializers.CharField(), required=False)
     credentials = serializers.ListField(child=serializers.CharField(), required=False)
     approved = serializers.BooleanField(required=False)
+    signed = serializers.BooleanField(required=False)
 
 
 def _page_of(name, child):

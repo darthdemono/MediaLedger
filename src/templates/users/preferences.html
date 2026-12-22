@@ -314,8 +314,8 @@
       {% if source_choices %}
         <div class="mb-5 p-3 bg-[#39404b] rounded-md">
           <p class="text-sm font-medium text-gray-200 mb-1">{% trans "Search source tried first" %}</p>
-          <p class="text-xs text-gray-400 mb-3">{% trans "You can still switch source on the search page." %}</p>
-          {% for media_type, label, choices in source_choices %}
+          <p class="text-xs text-gray-400 mb-3">{% trans "If it fails or finds nothing, the other sources are tried in turn. You can still switch source on the search page." %}</p>
+          {% for media_type, label, choices, then in source_choices %}
             <label class="flex items-center justify-between gap-3 text-sm text-gray-200 mb-2">
               {{ label }}
               <select name="source_{{ media_type }}"
@@ -326,6 +326,18 @@
                 {% endfor %}
               </select>
             </label>
+            {% if then %}
+              <label class="flex items-center justify-between gap-3 text-sm text-gray-400 mb-2">
+                {% blocktrans %}{{ label }}, then{% endblocktrans %}
+                <select name="then_{{ media_type }}"
+                        class="p-2 bg-[#39404b] rounded-md text-white text-sm border border-gray-600">
+                  <option value="">{% trans "Default" %}</option>
+                  {% for value, name, selected in then %}
+                    <option value="{{ value }}" {% if selected %}selected{% endif %}>{{ name }}</option>
+                  {% endfor %}
+                </select>
+              </label>
+            {% endif %}
           {% endfor %}
         </div>
       {% endif %}

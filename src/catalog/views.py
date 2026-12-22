@@ -5,7 +5,8 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from catalog import merge, taxonomy
+from app.providers.services import ProviderAPIError
+from catalog import details, merge, taxonomy
 from catalog.models import BookDetail, ComicDetail, Kind, Work
 
 
@@ -70,6 +71,59 @@ def edit_facets(request, work_id):
         category = post.get("category", "")
         detail.category = category if category in taxonomy.names() else ""
         detail.save()
+    elif work.kind == Kind.GAME:
+        _edit_game(request, work)
+    return redirect("ml_work", work_id=work.id)
+
+
+def _count(text, limit=32767):
+    """Return a whole number typed in a form, or None."""
+    return int(text) if text.isdecimal() and int(text) <= limit else None
+
+
+def _edit_game(request, work):
+    """Save or fetch board game and visual novel facts."""
+    post = request.POST
+    action = post.get("detail", "")
+    try:
+        if action == "boardgame":
+            details.save_board_game(
+                work,
+                {
+                    name: _count(post.get(name, ""))
+                    for name in ("min_players", "max_players", "minutes", "min_age")
+                }
+                | {"designers": post.get("designers", "")[:500]},
+            )
+        elif action == "visual_novel":
+            details.save_visual_novel(
+                work,
+                {
+                    "minutes": _count(post.get("minutes", ""), 100_000),
+                    "developers": post.get("developers", "")[:500],
+                },
+            )
+        elif action == "fill_boardgame":
+            details.fill_board_game(work)
+        elif action == "fill_visual_novel":
+            details.fill_visual_novel(work, post.get("vndb_id", ""))
+    except (ValueError, KeyError, OSError, ProviderAPIError) as e:
+        messages.error(request, f"Could not fill the details: {e}")
+
+
+@login_required
+@require_POST
+def omdb_ratings(request, work_id):
+    """Fetch outside ratings of a film or show from OMDb."""
+    work = get_object_or_404(Work, pk=work_id, kind__in=[Kind.MOVIE, Kind.SHOW])
+    try:
+        saved = details.fill_omdb(work)
+    except (ValueError, KeyError) as e:
+        messages.error(request, f"Ratings not fetched: {e}")
+    except OSError:
+        messages.error(request, "Could not reach OMDb.")
+    else:
+        messages.success(request, f"Saved {saved} ratings from OMDb.")
     return redirect("ml_work", work_id=work.id)
 
 

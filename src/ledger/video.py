@@ -1,12 +1,21 @@
-"""Online videos as Works: YouTube ids, oEmbed titles, channels as containers."""
+"""Online videos as Works: ids, titles from each site, channels as containers.
 
+YouTube and Vimeo answer oEmbed without a key, Twitch needs the Twitch app that
+IGDB already uses, and other sites work only with a yt-dlp you installed.
+"""
+
+import json
 import re
+import shlex
+import subprocess
 from urllib.parse import parse_qs, urlparse
 
 import requests
 from defusedxml import ElementTree
 from defusedxml.common import DefusedXmlException
+from django.conf import settings
 
+from app.providers import igdb
 from catalog.models import ExternalId, Kind, Work
 from ledger.models import Progress
 from relations.models import Relation
@@ -23,6 +32,117 @@ YT = "{http://www.youtube.com/xml/schemas/2015}"
 
 class VideoError(Exception):
     """The link is not a usable video link."""
+
+
+VIMEO_OEMBED = "https://vimeo.com/api/oembed.json"
+VIMEO_HOSTS = {"vimeo.com", "www.vimeo.com", "player.vimeo.com"}
+TWITCH_HOSTS = {"twitch.tv", "www.twitch.tv", "m.twitch.tv", "clips.twitch.tv"}
+HELIX = "https://api.twitch.tv/helix"
+SLUG = re.compile(r"^[A-Za-z0-9_-]{4,100}$")
+# A fixed list, so a link can never make the server fetch an address of its own.
+YTDLP_HOSTS = {
+    "archive.org",
+    "dailymotion.com",
+    "www.dailymotion.com",
+    "nebula.tv",
+    "www.nebula.tv",
+    "ted.com",
+    "www.ted.com",
+}
+YTDLP_TIMEOUT = 60
+
+
+def vimeo(ident):
+    """Fetch title and author from Vimeo's oEmbed endpoint."""
+    resp = requests.get(
+        VIMEO_OEMBED,
+        params={"url": f"https://vimeo.com/{ident}"},
+        timeout=TIMEOUT,
+    )
+    resp.raise_for_status()
+    return resp.json()
+
+
+def twitch(kind, ident):
+    """Fetch a video ("videos") or clip ("clips") from the Twitch API."""
+    if not (settings.IGDB_ID and settings.IGDB_SECRET):
+        msg = "Twitch links need the IGDB client ID and secret (a Twitch app)"
+        raise VideoError(msg)
+    resp = requests.get(
+        f"{HELIX}/{kind}",
+        params={"id": ident},
+        headers={
+            "Authorization": f"Bearer {igdb.get_access_token()}",
+            "Client-Id": settings.IGDB_ID,
+        },
+        timeout=TIMEOUT,
+    )
+    resp.raise_for_status()
+    rows = resp.json().get("data") or []
+    if not rows:
+        msg = "Twitch has no such video"
+        raise VideoError(msg)
+    row = rows[0]
+    name = row.get("user_name") or row.get("broadcaster_name") or ""
+    thumb = row.get("thumbnail_url") or ""
+    return {
+        "title": row.get("title"),
+        "author_name": name,
+        "author_url": f"https://www.twitch.tv/{name.lower()}" if name else "",
+        "thumbnail_url": thumb.replace("%{width}", "320").replace("%{height}", "180"),
+    }
+
+
+def ytdlp(url):
+    """Ask the yt-dlp program for a video's title, without downloading it."""
+    cmd = [
+        *shlex.split(settings.ML_YTDLP_CMD),
+        "--dump-single-json",
+        "--skip-download",
+        "--no-playlist",
+        "--",
+        url,
+    ]
+    try:
+        done = subprocess.run(  # noqa: S603
+            cmd, capture_output=True, text=True, timeout=YTDLP_TIMEOUT, check=True
+        )
+        data = json.loads(done.stdout)
+    except (OSError, ValueError, subprocess.SubprocessError) as e:
+        msg = "yt-dlp could not read that link"
+        raise VideoError(msg) from e
+    return {
+        "title": data.get("title"),
+        "author_name": data.get("channel") or data.get("uploader") or "",
+        "author_url": data.get("channel_url") or data.get("uploader_url") or "",
+        "thumbnail_url": data.get("thumbnail") or "",
+    }
+
+
+def _identify(url):
+    """Return (namespace, id, fetch) for a link, or raise VideoError."""
+    url = url.strip()
+    parts = urlparse(url)
+    host = parts.hostname
+    if parts.scheme in ("http", "https"):
+        path = parts.path.strip("/").split("/")
+        if host in VIMEO_HOSTS:
+            ident = next((p for p in path if p.isdecimal()), "")
+            if ident:
+                return "vimeo", ident, vimeo
+        elif host in TWITCH_HOSTS:
+            if host == "clips.twitch.tv" or "clip" in path:
+                if SLUG.match(path[-1]):
+                    return "twitch_clip", path[-1], lambda i: twitch("clips", i)
+            elif path[0] == "videos" and path[-1].isdecimal():
+                return "twitch", path[-1], lambda i: twitch("videos", i)
+        elif host in HOSTS:
+            return "youtube", video_id(url), oembed
+        elif host in YTDLP_HOSTS and settings.ML_YTDLP_CMD:
+            ident = f"{host.removeprefix('www.')}{parts.path}"[:120]
+            return "ytdlp", ident, lambda _: ytdlp(url)
+    msg = "Use a YouTube, Vimeo or Twitch video link"
+    raise VideoError(msg)
 
 
 def video_id(url):
@@ -53,23 +173,23 @@ def oembed(vid):
     return resp.json()
 
 
-def _channel(info):
-    name = info.get("author_name", "").strip()
-    link = info.get("author_url", "")
+def _channel(info, namespace):
+    name = str(info.get("author_name") or "").strip()
+    link = info.get("author_url") or ""
     if not name:
         return None
-    ref = urlparse(link).path.strip("/") or name
-    found = ExternalId.objects.filter(namespace="youtube_channel", value=ref).first()
+    ref = (urlparse(link).path.strip("/") or name)[:120]
+    found = ExternalId.objects.filter(namespace=namespace, value=ref).first()
     if found:
         return found.work
     work = Work.objects.create(kind=Kind.VIDEO, title=name, facets=["channel"])
-    ExternalId.objects.create(work=work, namespace="youtube_channel", value=ref)
+    ExternalId.objects.create(work=work, namespace=namespace, value=ref)
     return work
 
 
-def _work(vid, fetch):
+def _work(vid, fetch, site="youtube"):
     """Find the video, or create it and link it to its channel."""
-    found = ExternalId.objects.filter(namespace="youtube", value=vid).first()
+    found = ExternalId.objects.filter(namespace=site, value=vid).first()
     if found:
         work = found.work
     else:
@@ -80,14 +200,14 @@ def _work(vid, fetch):
             image=info.get("thumbnail_url", ""),
             facets=["online"],
         )
-        ExternalId.objects.create(work=work, namespace="youtube", value=vid)
-        channel = _channel(info)
+        ExternalId.objects.create(work=work, namespace=site, value=vid)
+        channel = _channel(info, f"{site.split('_')[0]}_channel")
         if channel:
             Relation.objects.get_or_create(
                 from_work=channel,
                 to_work=work,
                 type=Relation.Type.CONTAINS,
-                defaults={"source": "youtube"},
+                defaults={"source": site},
             )
     return work
 
@@ -172,9 +292,10 @@ def add_feed(user, url, fetch=feed):
     return container
 
 
-def add_video(user, url, fetch=oembed):
+def add_video(user, url, fetch=None):
     """Add (or find) the video, link it to its channel, plan it. Idempotent."""
-    work = _work(video_id(url), fetch)
+    site, ident, site_fetch = _identify(url)
+    work = _work(ident, fetch or site_fetch, site)
     Progress.objects.get_or_create(
         user=user, work=work, mode="default", defaults={"status": "Planning"}
     )

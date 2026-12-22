@@ -3,6 +3,7 @@
 from urllib.parse import quote
 
 import requests
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_not_required, login_required
 from django.db.models import Count, Q
@@ -15,6 +16,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from app import activity
 from app.models import BasicMedia
+from app.providers.services import ProviderAPIError
 from catalog import taxonomy
 from catalog.models import Work
 from gameplay import panel
@@ -31,7 +33,7 @@ from ledger import (
 )
 from ledger.jsonl_export import export_jsonl
 from ledger.jsonl_import import import_jsonl
-from ledger.models import BackupRun, Experience, Opinion, Progress
+from ledger.models import BackupRun, Experience, Fit, Opinion, Progress
 from ownership import addons, reshelf
 from ownership.models import Entitlement, Possession
 from relations.models import Relation
@@ -48,8 +50,13 @@ def work_detail(request, work_id):
     experiences = Experience.objects.filter(
         user=user, work=work, revoked_at__isnull=True
     ).order_by("-ended_at")
+    fit = Fit.objects.filter(user=user, work=work).first()
     context = {
         **work_page.context(user, work),
+        "fit": fit,
+        "fit_hours": round(fit.minutes / 60, 1) if fit and fit.minutes else None,
+        "moods": Fit.MOODS,
+        "omdb": bool(settings.OMDB_API_KEY) and work.kind in ("movie", "show"),
         "progress": Progress.objects.filter(user=user, work=work),
         "experiences": experiences,
         "entries": Opinion.objects.filter(
@@ -152,8 +159,8 @@ def add_video(request):
     except video.VideoError as e:
         messages.error(request, str(e))
         return redirect("ml_videos")
-    except requests.RequestException:
-        messages.error(request, "Could not reach YouTube to read the title")
+    except (requests.RequestException, ProviderAPIError):
+        messages.error(request, "Could not reach the video site to read the title")
         return redirect("ml_videos")
     return redirect("ml_work", work.id)
 

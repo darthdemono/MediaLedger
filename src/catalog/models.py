@@ -239,3 +239,27 @@ class ComicDetail(models.Model):
     )
     colour = models.BooleanField(null=True, blank=True)
     authors = models.TextField(blank=True, default="")
+
+
+class BoardGameDetail(models.Model):
+    """Typed facts about a board game work."""
+
+    work = models.OneToOneField(
+        Work, on_delete=models.CASCADE, related_name="boardgame"
+    )
+    min_players = models.PositiveSmallIntegerField(null=True, blank=True)
+    max_players = models.PositiveSmallIntegerField(null=True, blank=True)
+    minutes = models.PositiveIntegerField(null=True, blank=True)
+    min_age = models.PositiveSmallIntegerField(null=True, blank=True)
+    designers = models.CharField(max_length=500, blank=True, default="")
+
+
+class VisualNovelDetail(models.Model):
+    """Typed facts about a visual novel work."""
+
+    work = models.OneToOneField(
+        Work, on_delete=models.CASCADE, related_name="visual_novel"
+    )
+    vndb_id = models.CharField(max_length=12, blank=True, default="")
+    minutes = models.PositiveIntegerField(null=True, blank=True)
+    developers = models.CharField(max_length=500, blank=True, default="")
