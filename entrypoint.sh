@@ -27,17 +27,22 @@ python manage.py migrate --noinput
 PUID=${PUID:-1000}
 PGID=${PGID:-1000}
 
-groupmod -o -g "$PGID" abc
-usermod -o -u "$PUID" abc
+# Only rewrite /etc/passwd when the ids differ, so a read-only root works with
+# the image's own ids.
+[ "$(id -g abc)" = "$PGID" ] || groupmod -o -g "$PGID" abc
+[ "$(id -u abc)" = "$PUID" ] || usermod -o -u "$PUID" abc
 
-sed -i \
-    -e "s/listen [0-9]\{1,5\};/listen ${YAMTRACK_INTERNAL_PORT};/" \
-    -e "s/listen \[::\]:[0-9]\{1,5\};/listen [::]:${YAMTRACK_INTERNAL_PORT};/" \
-    /etc/nginx/nginx.conf /etc/nginx/nginx.ipv6.conf
+# The port is written into copies under /tmp; /etc may be read-only.
+for conf in nginx.conf nginx.ipv6.conf; do
+    sed \
+        -e "s/listen [0-9]\{1,5\};/listen ${YAMTRACK_INTERNAL_PORT};/" \
+        -e "s/listen \[::\]:[0-9]\{1,5\};/listen [::]:${YAMTRACK_INTERNAL_PORT};/" \
+        "/etc/nginx/$conf" > "/tmp/$conf"
+done
 
-chown abc:abc /medialedger
+[ ! -w /medialedger ] || chown abc:abc /medialedger
 chown -R abc:abc db
-chown -R abc:abc staticfiles
+[ ! -w staticfiles ] || chown -R abc:abc staticfiles
 chown -R abc:abc /var/log/nginx
 chown -R abc:abc /var/lib/nginx
 
