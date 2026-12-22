@@ -4,6 +4,9 @@
 
 ### Added
 
+- Settings, Public pages: switch off public sections (home, journal, library, music, games, other lists, shared entries, feeds, llms.txt) and fields (ratings, dates, notes, holdings). Everything that was public stays public until you untick it.
+- Exports: a Yamtrack compatible CSV, a full zip of your own data, and a Simkl CSV.
+- Imports: Letterboxd diary or reviews CSV, and StoryGraph library CSV.
 - Public profiles have an `llms.txt`, and their JSON-LD names each entry by medium (movie, series, game, book, music recording). Both are served only when the profile is public.
 - An optional stylesheet for your own public pages, limited to colours, fonts and spacing.
 - Koito-compatible web API: export, the read routes, catalogue editing, listens, account and purge.
