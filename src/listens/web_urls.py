@@ -18,6 +18,9 @@ from listens import (
     pages_journal as j,
 )
 from listens import (
+    pages_lyrics as ly,
+)
+from listens import (
     pages_tools as t,
 )
 
@@ -40,6 +43,12 @@ urlpatterns = [
         "<str:username>/music/album/<int:pk>/soundtrack-of",
         d.album_soundtrack_of,
         name="ml_album_soundtrack_of",
+    ),
+    path("<str:username>/music/song/<int:pk>/lyrics", ly.lyrics_page, name="ml_lyrics"),
+    path(
+        "<str:username>/music/song/<int:pk>/lyrics/card.png",
+        ly.lyrics_card,
+        name="ml_lyrics_card",
     ),
     path("<str:username>/music/commentary", c.commentary, name="ml_commentary"),
     path("<str:username>/music/take/<str:kind>/<int:pk>", c.take_save, name="ml_take"),

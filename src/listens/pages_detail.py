@@ -8,7 +8,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from catalog.models import Kind, Work
-from listens import links, stats
+from listens import covers, links, stats
 from listens.models import Artist, Listen, Note, Release, Take, Track
 from listens.reactions import REACTIONS
 from listens.views import _own
@@ -160,6 +160,7 @@ def track_page(request, username, pk):
             "release": track.release,
             "notes": track.notes.filter(user=request.user)[:30],
             "links": links.for_track(track),
+            "lyrics": covers.configured(),
             "cover_id": track.release_id,
         },
     )

@@ -308,10 +308,10 @@ def game_facts(media, user):
     return facts
 
 
-def response(request, media, cover=None):
+def response(request, media, cover=None, *, story=False):
     """Return the card as an inline or ?download=1 PNG response; ?spoilers=show."""
     spoilers = request.GET.get("spoilers") == "show"
-    story = request.GET.get("ratio") == "story"
+    story = story or request.GET.get("ratio") == "story"
     png = render(media, request.user, spoilers=spoilers, cover=cover, story=story)
     story = story or Image.open(io.BytesIO(png)).height > SIZE  # long comments grow it
     reply = HttpResponse(png, content_type="image/png")
@@ -329,7 +329,8 @@ def render(media, user, *, spoilers=False, cover=None, story=False):  # noqa: C9
     cover = cover or _fetch_cover(item.image)
     canvas = Image.new("RGBA", (SIZE, STORY_HEIGHT + MAX_EXTRA), (0, 0, 0, 0))
     draw = ImageDraw.Draw(canvas)
-    comment = _plain(media.notes)
+    verbatim = getattr(media, "verbatim", False)
+    comment = media.notes if verbatim else _plain(media.notes)
     scale = getattr(user, "rating_scale", formatters.TEN)
     scored = media.score is not None and (not user.hide_zero_rating or media.score > 0)
 
