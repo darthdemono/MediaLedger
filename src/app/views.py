@@ -23,6 +23,7 @@ from app import (
     anime_format,
     config,
     details,
+    entry_edit,
     formatters,
     game_records,
     helpers,
@@ -889,6 +890,7 @@ def track_modal(
         request,
         "app/components/fill_track.html",
         {
+            "duplicates": entry_edit.candidates(media) if media else [],
             "title": title,
             "form": form,
             "media": media,

@@ -84,6 +84,8 @@ class Item(CalendarTriggerMixin, models.Model):
         default=MediaTypes.MOVIE.value,
     )
     title = models.TextField()
+    # A name the owner chose; it wins over whatever a sync or import brings.
+    custom_title = models.TextField(blank=True, default="")
     image = models.URLField()  # if add default, custom media entry will show the value
     season_number = models.PositiveIntegerField(null=True, blank=True)
     episode_number = models.PositiveIntegerField(null=True, blank=True)
@@ -176,6 +178,15 @@ class Item(CalendarTriggerMixin, models.Model):
             if self.episode_number is not None:
                 name += f"E{self.episode_number}"
         return name
+
+    def save(self, *args, **kwargs):
+        """Keep a chosen name over the provider's."""
+        if self.custom_title and self.title != self.custom_title:
+            self.title = self.custom_title
+            fields = kwargs.get("update_fields")
+            if fields is not None:
+                kwargs["update_fields"] = {*fields, "title"}
+        super().save(*args, **kwargs)
 
     @classmethod
     def generate_manual_id(cls):

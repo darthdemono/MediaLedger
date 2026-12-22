@@ -4,6 +4,7 @@ from app import (
     anime_episodes,
     anime_links,
     converters,
+    entry_edit,
     game_records,
     public,
     views,
@@ -126,6 +127,8 @@ urlpatterns = [
         name="clear_media_notes",
     ),
     path("create", views.create_entry, name="create_entry"),
+    path("entry/rename", entry_edit.rename, name="ml_item_rename"),
+    path("entry/merge", entry_edit.merge_entry, name="ml_item_merge"),
     path("search/parent_tv", views.search_parent_tv, name="search_parent_tv"),
     path(
         "search/parent_season",

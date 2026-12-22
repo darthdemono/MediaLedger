@@ -15718,6 +15718,8 @@ components:
           $ref: '#/components/schemas/ItemMediaTypeEnum'
         title:
           type: string
+        custom_title:
+          type: string
         image:
           type: string
           format: uri
