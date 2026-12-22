@@ -167,7 +167,9 @@ def visual(request, shelf):
         )
         if sort == "release_date":
             found = BasicMedia.objects._sort_media_list(found, sort, media_type)
-        rows += list(found)
+        found = list(found)
+        BasicMedia.objects.annotate_max_progress(found, media_type)
+        rows += found
 
     keys = {
         "title": lambda m: m.item.title.casefold(),
@@ -180,6 +182,8 @@ def visual(request, shelf):
         "label": label,
         "shelf": shelf,
         "rows": rows,
+        "layout": user.update_preference("manga_layout", request.GET.get("layout")),
+        "target_user": user,
         "sort": sort,
         "sorts": VISUAL_SORTS.items(),
         "status": status,

@@ -11,15 +11,21 @@
     <select name="sort" aria-label="Sort" onchange="this.form.submit()" class="bg-[#23272b] rounded px-2 py-1">
       {% for v, l in sorts %}<option value="{{ v }}"{% if v == sort %} selected{% endif %}>{{ l }}</option>{% endfor %}
     </select>
+    <select name="layout" aria-label="Layout" onchange="this.form.submit()" class="bg-[#23272b] rounded px-2 py-1">
+      <option value="grid"{% if layout == "grid" %} selected{% endif %}>Grid</option>
+      <option value="table"{% if layout != "grid" %} selected{% endif %}>List</option>
+    </select>
     <noscript><button class="bg-indigo-600 rounded px-3 py-1">Show</button></noscript>
   </form>
-  <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-7 gap-4 text-sm">
-    {% for m in rows %}
-      <a href="{{ m.item|media_url }}" class="block" title="{{ m.item.title }}">
-        <img class="w-full aspect-[2/3] object-cover rounded bg-[#3e454d]" loading="lazy" src="{{ m.item.image }}" alt="">
-        <p class="mt-1 truncate">{{ m.item.title }}</p>
-        <p class="text-xs text-gray-500 truncate">{{ m.get_status_display }}{% if m.score is not None %}, {{ m.score }}{% endif %}</p>
-      </a>
-    {% empty %}<p class="text-gray-500 col-span-full">Nothing here yet. Set a comic's origin on its work page.</p>{% endfor %}
-  </div>
+  {% if not rows %}
+    <p class="text-gray-500">Nothing here yet.</p>
+  {% elif layout == "grid" %}
+    <div class="media-grid ml-journal-grid">
+      {% for media in rows %}<div>{% include "app/components/media_card.html" with media=media item=media.item title=media.item from_grid=True %}</div>{% endfor %}
+    </div>
+  {% else %}
+    <div class="ml-list">
+      {% for media in rows %}{% include "app/components/media_row.html" with media=media item=media.item title=media.item rank=forloop.counter %}{% endfor %}
+    </div>
+  {% endif %}
 {% endblock content %}
