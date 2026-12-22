@@ -105,6 +105,8 @@ class ReportedBugs(TestCase):
         self.user.season_enabled = True
         self.user.nav_prefs = {"_empty": "show"}
         self.user.save()
+        visitor = get_user_model().objects.create_user(username="visitor")
+        self.client.force_login(visitor)  # their own menu links to /visitor/
         response = self.client.get(reverse("public_home", args=["u"]))
         self.assertContains(response, reverse("medialist", args=["u", "tv"]))
         self.assertNotContains(response, reverse("medialist", args=["u", "season"]))

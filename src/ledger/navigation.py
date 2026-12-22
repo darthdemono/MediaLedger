@@ -117,7 +117,7 @@ def _type_entries(user, enabled_types):
         if media_type == "tv":
             seasons = reverse("medialist", args=[user.username, "season"])
             children = [
-                _node(f"{key}/show", "TV Shows", url),
+                _node(f"{key}/show", "TV Series", url),
                 _node(f"{key}/season", "TV Seasons", seasons),
             ]
         groups[group].append(_node(key, label, url, children))

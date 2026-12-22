@@ -1038,6 +1038,7 @@ class Media(models.Model):
         excluded_fields=[
             "item",
             "progressed_at",
+            "show_parts",  # a display choice, not tracking history
             "user",
             "related_tv",
             "created_at",
