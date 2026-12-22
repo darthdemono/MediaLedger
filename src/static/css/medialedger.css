@@ -346,6 +346,9 @@ html[data-theme="amoled"] .ml-take-card:hover { background: #151516 !important; 
   .ml-rail .ml-side nav { padding: 0.5rem; }
   .ml-rail .ml-side details > ul, .ml-rail .ml-side span.flex-1, .ml-rail .ml-side a > span,
   .ml-rail .ml-side button > span, .ml-rail .ml-side summary > svg:last-child { display: none; }
+  /* icons keep their size: no side padding or gap left over from the hidden labels */
+  .ml-rail .ml-side summary, .ml-rail .ml-side a, .ml-rail .ml-side nav button, .ml-rail .ml-side form button { justify-content: center; padding-inline: 0; }
+  .ml-rail .ml-side summary > *, .ml-rail .ml-side a > *, .ml-rail .ml-side button > * { flex: none; margin-inline: 0; }
 }
 
 /* Phone bottom bar */
