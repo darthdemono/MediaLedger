@@ -6,6 +6,7 @@ so a work marked private leaves them.
 
 from django.contrib.auth import get_user_model
 from django.db.models import Q
+from django.utils.translation import gettext_lazy as _
 
 from social import access
 from social.models import Audience, EntryShare, FriendGroup, ListShare
@@ -13,6 +14,34 @@ from social.models import Audience, EntryShare, FriendGroup, ListShare
 ENTRY = EntryShare.Field.ENTRY
 FIELDS = EntryShare.Field.values
 RANK = {"private": 0, "group": 1, "friends": 2, "public": 3}
+
+
+# What the owner may switch off for everyone but themselves (Settings > Public
+# pages). Stored as the keys that are off, so a new key is public by default.
+PUBLIC_SECTIONS = [
+    ("home", _("Public home")),
+    ("journal", _("Journal")),
+    ("library", _("Library")),
+    ("music", _("Music")),
+    ("game", _("Games list and game pages")),
+    ("media", _("Other media lists")),
+    ("shared", _("Shared entries and lists")),
+    ("feeds", _("Atom feeds")),
+    ("llms", _("llms.txt")),
+]
+PUBLIC_FIELDS = [
+    ("ratings", _("Ratings")),
+    ("dates", _("Dates")),
+    ("notes", _("Notes and reviews")),
+    ("holdings", _("What you own")),
+]
+PUBLIC_KEYS = [key for key, _label in PUBLIC_SECTIONS + PUBLIC_FIELDS]
+
+
+def publishes(owner, key, viewer=None):
+    """Return True when this viewer may see a section or field of the owner."""
+    own = viewer is not None and viewer.is_authenticated and viewer.pk == owner.pk
+    return own or key not in owner.public_off
 
 
 class Viewer:
@@ -104,6 +133,15 @@ def item_q(work_ids, prefix="item__"):
 def blank_words(owner, viewer, medias):
     """Empty the notes and ratings of entries the viewer may not read."""
     from app.models import Item  # noqa: PLC0415
+
+    for key, name, empty in (("ratings", "score", None), ("notes", "notes", "")):
+        if not publishes(owner, key, viewer):
+            for media in medias:
+                setattr(media, name, empty)
+    if not publishes(owner, "dates", viewer):
+        for media in medias:
+            # TV and season dates are computed properties, so templates read a flag
+            media.hide_dates = True
 
     for field, name, empty in (
         (EntryShare.Field.REVIEW, "notes", ""),

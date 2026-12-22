@@ -185,6 +185,8 @@ class User(AbstractUser):
     )
     # Opt-in styling of the public pages; see users/stylesheet.py for what passes
     public_css = models.TextField(blank=True, default="")
+    # Public sections and fields switched off; see social.privacy.PUBLIC_KEYS
+    public_off = models.JSONField(default=list, blank=True)
     # Which system the public game list shows when a visitor picks none ("" = all)
     public_os_filter = models.CharField(max_length=60, blank=True, default="")
 
@@ -762,6 +764,8 @@ class User(AbstractUser):
             "steam": "Import from Steam",
             "imdb": "Import from IMDB",
             "goodreads": "Import from GoodReads",
+            "letterboxd": "Import from Letterboxd",
+            "storygraph": "Import from StoryGraph",
         }
 
         # Reverse mapping to get source from task name

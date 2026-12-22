@@ -1,0 +1,33 @@
+{% extends "users/base.html" %}
+{% load i18n %}
+
+{% block title %}
+  {% trans "Public pages" %} - MediaLedger
+{% endblock title %}
+
+{% block settings_content %}
+  <form method="post" class="bg-[#2a2f35] rounded-lg p-6 space-y-5 text-sm">
+    {% csrf_token %}
+    <h2 class="text-xl font-semibold">{% trans "Public pages" %}</h2>
+    <p class="text-gray-400">
+      {% trans "What other people may see. Untick to hide it from everyone but you." %}
+      {% if user.profile_private %}{% trans "Your profile is private, so strangers see none of these pages anyway." %}{% endif %}
+    </p>
+    {% for heading, options in groups %}
+      <fieldset>
+        <legend class="font-medium mb-2">{{ heading }}</legend>
+        <div class="flex flex-wrap gap-4">
+          {% for key, label in options %}
+            <label class="flex items-center gap-2">
+              <input type="checkbox" name="show" value="{{ key }}"{% if key not in user.public_off %} checked{% endif %}>
+              {{ label }}
+            </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+    {% endfor %}
+    <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 cursor-pointer">
+      {% trans "Save Settings" %}
+    </button>
+  </form>
+{% endblock settings_content %}

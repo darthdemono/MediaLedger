@@ -19,7 +19,7 @@
       <div class="mt-5 space-y-3">
         {% for rec in records %}
           <article class="ml-rec">
-            <header class="flex items-center gap-2"><span class="ml-rec-kind">{{ rec.get_kind_display }}</span><h3 class="font-semibold text-white mr-auto">{{ rec.title|default:"Untitled" }}</h3>{% if rec.happened_on %}<time class="text-xs text-gray-500">{{ rec.happened_on|date:"Y-m-d" }}</time>{% endif %}</header>
+            <header class="flex items-center gap-2"><span class="ml-rec-kind">{{ rec.get_kind_display }}</span><h3 class="font-semibold text-white mr-auto">{{ rec.title|default:"Untitled" }}</h3>{% if rec.happened_on and show_dates %}<time class="text-xs text-gray-500">{{ rec.happened_on|date:"Y-m-d" }}</time>{% endif %}</header>
             {% if rec.fields %}<dl class="ml-rec-fields">{% for name, value in rec.fields %}{% if value %}<div><dt>{{ name }}</dt><dd>{% field_display name value %}</dd></div>{% endif %}{% endfor %}</dl>{% endif %}
             {% if rec.text %}<div class="ml-md ml-rec-text">{{ rec.text|md }}</div>{% endif %}
           </article>

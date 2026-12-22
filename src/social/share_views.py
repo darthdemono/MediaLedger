@@ -36,6 +36,8 @@ def _entries(owner, viewer, work_ids=None):
         .order_by("updated_at")
         .values_list("work_id", "status")
     )
+    ratings = privacy.publishes(owner, "ratings", viewer)
+    notes = privacy.publishes(owner, "notes", viewer)
     rows = []
     for work in Work.objects.filter(pk__in=shown).select_related("item"):
         opinion, fields = opinions.get(work.pk), shown[work.pk]
@@ -43,8 +45,12 @@ def _entries(owner, viewer, work_ids=None):
             {
                 "work": work,
                 "status": status.get(work.pk, ""),
-                "rating": opinion.rating if opinion and "rating" in fields else None,
-                "review": opinion.review_md if opinion and "review" in fields else "",
+                "rating": opinion.rating
+                if opinion and "rating" in fields and ratings
+                else None,
+                "review": opinion.review_md
+                if opinion and "review" in fields and notes
+                else "",
                 "spoiler": bool(opinion and opinion.spoiler),
                 "when": opinion.updated_at if opinion else work.created_at,
             }
@@ -52,15 +58,32 @@ def _entries(owner, viewer, work_ids=None):
     return sorted(rows, key=lambda r: r["when"], reverse=True)
 
 
-def _owner(username):
-    return get_object_or_404(User, username=username, is_active=True)
+def _owner(username, section, viewer=None):
+    """Return the user, or 404 when they switched this section off for the viewer."""
+    owner = get_object_or_404(User, username=username, is_active=True)
+    if not privacy.publishes(owner, section, viewer):
+        raise Http404
+    return owner
+
+
+def _has_feed(owner):
+    """Return True when feeds and sharing are on, since a feed carries shares."""
+    return privacy.publishes(owner, "feeds") and privacy.publishes(owner, "shared")
+
+
+def _feed_owner(username):
+    """Feed readers are strangers: 404 unless feeds and sharing are both on."""
+    owner = _owner(username, "feeds")
+    if not _has_feed(owner):
+        raise Http404
+    return owner
 
 
 @login_not_required
 @require_GET
 def shared(request, username):
     """Everything of one person that you may see."""
-    owner = _owner(username)
+    owner = _owner(username, "shared", request.user)
     entries = _entries(owner, request.user)
     lists = privacy.visible_lists(owner, request.user)
     if not entries and not lists and request.user != owner:
@@ -72,7 +95,8 @@ def shared(request, username):
             "owner": owner,
             "entries": entries,
             "lists": lists,
-            "has_feed": bool(privacy.visible_fields(owner, AnonymousUser())),
+            "has_feed": _has_feed(owner)
+            and bool(privacy.visible_fields(owner, AnonymousUser())),
         },
     )
 
@@ -81,7 +105,7 @@ def shared(request, username):
 @require_GET
 def shared_work(request, username, work_id):
     """One shared entry."""
-    owner = _owner(username)
+    owner = _owner(username, "shared", request.user)
     entries = _entries(owner, request.user, {work_id})
     if not entries:
         raise Http404
@@ -96,12 +120,18 @@ def shared_work(request, username, work_id):
 @require_GET
 def shared_list(request, username, list_id):
     """Show a list somebody shared, as titles and covers."""
-    owner = _owner(username)
+    owner = _owner(username, "shared", request.user)
     custom_list, items = _list_items(owner, request.user, list_id)
     return render(
         request,
         "social/shared_list.html",
-        {"owner": owner, "custom_list": custom_list, "items": items},
+        {
+            "owner": owner,
+            "custom_list": custom_list,
+            "items": items,
+            "has_feed": _has_feed(owner),
+            "show_notes": privacy.publishes(owner, "notes", request.user),
+        },
     )
 
 
@@ -138,7 +168,8 @@ def _atom(request, title, link, rows):
 @require_GET
 def feed(request, username):
     """Atom feed of the public entries. Feed readers are strangers."""
-    owner = _owner(username)
+    owner = _feed_owner(username)
+    dates = privacy.publishes(owner, "dates")
     entries = _entries(owner, AnonymousUser())[:FEED_SIZE]
     if not entries:
         raise Http404
@@ -147,7 +178,7 @@ def feed(request, username):
             e["work"].title,
             reverse("ml_shared_work", args=[owner.username, e["work"].pk]),
             "" if e["spoiler"] else e["review"],
-            e["when"],
+            e["when"] if dates else None,
         )
         for e in entries
     ]
@@ -159,10 +190,12 @@ def feed(request, username):
 @require_GET
 def list_feed(request, username, list_id):
     """Atom feed of a public list."""
-    owner = _owner(username)
+    owner = _feed_owner(username)
     custom_list, items = _list_items(owner, AnonymousUser(), list_id)
     link = reverse("ml_shared_list", args=[owner.username, list_id])
     added = dict(custom_list.customlistitem_set.values_list("item_id", "date_added"))
+    if not privacy.publishes(owner, "dates"):
+        added = {}
     rows = [
         (i.title, f"{link}#item-{i.pk}", "", added.get(i.pk)) for i in items[:FEED_SIZE]
     ]

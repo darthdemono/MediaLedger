@@ -33,6 +33,7 @@ urlpatterns = [
     path("settings/catch-up", views.catch_up_settings, name="catch_up_settings"),
     path("settings/integrations", views.integrations, name="integrations"),
     path("settings/import", views.import_data, name="import_data"),
+    path("settings/public", views.public_pages, name="public_pages"),
     path("settings/export", views.export_data, name="export_data"),
     path("settings/advanced", views.advanced, name="advanced"),
     path("settings/about", views.about, name="about"),
