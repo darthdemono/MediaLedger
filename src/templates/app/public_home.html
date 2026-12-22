@@ -28,16 +28,15 @@
       </div>
     </section>
   {% endif %}
-  {% if recent %}
     <section class="mb-8">
       <h2 class="text-2xl font-semibold mb-4">{% trans "Recently tracked" %}</h2>
+      {% if not recent %}<p class="text-gray-400">{% trans "Nothing to show yet." %}</p>{% endif %}
       <div class="media-grid">
         {% for media in recent %}
           {% include "app/components/media_card.html" with media=media item=media.item title=media.item media_type=media.item.media_type from_grid=True %}
         {% endfor %}
       </div>
     </section>
-  {% endif %}
   {% if show_music and music.listens %}
     <section class="mb-8">
       <h2 class="text-2xl font-semibold mb-1">{% trans "Music, last 30 days" %}</h2>

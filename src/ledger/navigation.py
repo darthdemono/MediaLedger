@@ -428,6 +428,8 @@ def _public_url(owner, node):
         return reverse(route, args=[name]) if shown(*sections) else None
     if key.startswith("visual/"):
         return _public_shelf(owner, key.partition("/")[2])
+    if key.startswith("watch/tv/"):  # seasons live under their show
+        return None
     prefix = f"/{name}/"
     url = node["url"] or ""
     if not url.startswith(reverse("medialist", args=[name, "tv"])[: -len("tv")]):
