@@ -311,7 +311,7 @@ def lists_modal(
     custom_lists = [
         x
         for x in CustomList.objects.get_user_lists_with_item(request.user, item)
-        if x.has_item or x.accepts(item)
+        if getattr(x, "has_item", False) or x.accepts(item)
     ]
 
     return render(
