@@ -8,7 +8,7 @@ TV, anime and films line up as one Watch family.
 
 ### Fixed
 
-- Searching no longer fails when a game result is one you already track.
+- Searching no longer fails when a game result is one you already track, and `/serviceworker.js` no longer errors.
 - Home, Recent activity lists only what you watched, played, read or heard. Ratings, comments and edits stay in the Journal.
 - A provider asking to wait for hours now fails the request instead of holding the page.
 - The GOG library cache from Heroic imports, and top albums show their covers.
