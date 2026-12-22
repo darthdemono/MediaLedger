@@ -14,6 +14,7 @@ from django.utils.translation import ngettext
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 from django_celery_beat.models import PeriodicTask
 
+from app import config
 from app.models import Item, MediaTypes
 from app.providers import tmdb
 from users.forms import NotificationSettingsForm, PasswordChangeForm, UserUpdateForm
@@ -223,6 +224,21 @@ def test_notification(request):
     return redirect("notifications")
 
 
+def _source_choices(user):
+    """Return (media type, label, choices) for types with more than one source."""
+    rows = []
+    for media_type in MediaTypes.values:
+        if media_type in (MediaTypes.SEASON.value, MediaTypes.EPISODE.value):
+            continue
+        sources = config.get_sources(media_type)
+        if len(sources) < 2:  # noqa: PLR2004
+            continue
+        chosen = user.default_sources.get(media_type, "")
+        choices = [(s.value, s.label, s.value == chosen) for s in sources]
+        rows.append((media_type, MediaTypes(media_type).label, choices))
+    return rows
+
+
 @require_http_methods(["GET", "POST"])
 def preferences(request):
     """Render the preferences settings page."""
@@ -241,6 +257,7 @@ def preferences(request):
                 "time_format_choices": TimeFormatChoices.choices,
                 "week_start_day_choices": WeekStartDayChoices.choices,
                 "watch_provider_choices": watch_provider_regions,
+                "source_choices": _source_choices(request.user),
             },
         )
 
@@ -293,6 +310,12 @@ def preferences(request):
             f"{media_type}_enabled",
             media_type in media_types_checked,
         )
+
+    chosen = {
+        media_type: request.POST.get(f"source_{media_type}", "")
+        for media_type, _label, _choices in _source_choices(request.user)
+    }
+    request.user.default_sources = {k: v for k, v in chosen.items() if v}
 
     # Save changes and redirect
     request.user.save()

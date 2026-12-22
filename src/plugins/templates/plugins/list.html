@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Plugins{% endblock title %}
+{% block content %}
+  <h1 class="text-2xl font-semibold mb-2">Plugins</h1>
+  <p class="text-sm text-gray-400 mb-3">{% if folder %}Plugins found on this server.{% else %}Set ML_PLUGIN_DIR to a folder of plugins to list them here.{% endif %} Approve and run them with <code>manage.py plugin</code>.</p>
+  <ul class="space-y-1 text-sm">
+    {% for p in rows %}
+      <li><span class="font-semibold">{{ p.id }}</span>
+        <span class="text-gray-500">{% if p.error %}{{ p.error }}{% else %}{{ p.version }}, {% if p.approved %}approved{% else %}not approved{% endif %}{% if p.credentials %}, receives {{ p.credentials|join:", " }}{% endif %}{% if p.network %}, asks for network and will be refused{% endif %}{% endif %}</span></li>
+    {% empty %}<li class="text-gray-500">No plugins.</li>{% endfor %}
+  </ul>
+{% endblock content %}

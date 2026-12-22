@@ -311,6 +311,25 @@
         </div>
       </div>
 
+      {% if source_choices %}
+        <div class="mb-5 p-3 bg-[#39404b] rounded-md">
+          <p class="text-sm font-medium text-gray-200 mb-1">{% trans "Search source tried first" %}</p>
+          <p class="text-xs text-gray-400 mb-3">{% trans "You can still switch source on the search page." %}</p>
+          {% for media_type, label, choices in source_choices %}
+            <label class="flex items-center justify-between gap-3 text-sm text-gray-200 mb-2">
+              {{ label }}
+              <select name="source_{{ media_type }}"
+                      class="p-2 bg-[#39404b] rounded-md text-white text-sm border border-gray-600">
+                <option value="">{% trans "Default" %}</option>
+                {% for value, name, selected in choices %}
+                  <option value="{{ value }}" {% if selected %}selected{% endif %}>{{ name }}</option>
+                {% endfor %}
+              </select>
+            </label>
+          {% endfor %}
+        </div>
+      {% endif %}
+
       <div class="mt-5 pt-4 border-gray-600">
         <button type="submit"
                 class="flex items-center px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 transition-colors text-sm cursor-pointer">

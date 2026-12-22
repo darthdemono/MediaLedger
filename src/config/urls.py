@@ -49,6 +49,7 @@ urlpatterns = [
     path("ml/", include("ledger.urls")),
     path("ml/", include("relations.urls")),
     path("ml/play/", include("gameplay.urls")),
+    path("ml/plugins/", include("plugins.urls")),
     path("", include("app.urls")),
     path("", include("integrations.urls")),
     path("", include("users.urls")),

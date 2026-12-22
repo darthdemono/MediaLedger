@@ -1,7 +1,11 @@
 """Create events (idempotent when a source id is given) and log attendance."""
 
+from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 
+from django.utils import timezone
+
+from events.notifications import send_user_notification
 from sports.models import Attendance, Event, Follow
 
 MAX_RATING = 5
@@ -63,3 +67,22 @@ def followed_events(user):
         or e.competition.casefold() in comps
         or teams.intersection(str(p).casefold() for p in e.participants)
     ]
+
+
+def send_fixture_alerts(users, now=None):
+    """Push the followed fixtures of the next 24 hours, without scores."""
+    now = now or timezone.now()
+    until = now + timedelta(hours=24)
+    sent = 0
+    for user in users:
+        urls = [u.strip() for u in user.notification_urls.splitlines() if u.strip()]
+        rows = [e for e in followed_events(user) if now <= e.starts_at < until]
+        if not urls or not rows:
+            continue
+        body = "\n".join(
+            f"{timezone.localtime(e.starts_at):%Y-%m-%d %H:%M}  {e.title}"
+            for e in sorted(rows, key=lambda e: e.starts_at)
+        )
+        send_user_notification(user, urls, "MediaLedger: fixtures", body)
+        sent += 1
+    return sent

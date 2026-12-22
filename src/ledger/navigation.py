@@ -117,6 +117,7 @@ def build(user, path, enabled_types, params=None):
     groups["play"].append(_item("Game library", reverse("ml_library"), path))
     groups["play"].append(_item("Achievements", reverse("gp_achievements"), path))
     groups["read"].append(_item("Browse by facet", reverse("ml_browse"), path))
+    groups["read"].append(_item("Courses", reverse("ml_courses"), path))
     groups["listen"].append(_item("Music", reverse("ml_music", args=[name]), path))
     groups["events"] = [
         _item(label, reverse("ml_events") + (f"?type={v}" if v else ""), path)
@@ -130,6 +131,9 @@ def build(user, path, enabled_types, params=None):
         _item("Catch up", reverse("ml_catch_up"), path),
         _item("Rewind", reverse("ml_year_rewind"), path),
         _item("Taste", reverse("ml_taste"), path),
+        _item("What next", reverse("ml_what_next"), path),
+        _item("Parity report", reverse("ml_parity"), path),
+        _item("Plugins", reverse("ml_plugins"), path),
         _item("Duplicates", reverse("ml_duplicates"), path),
         _item("Review queue", reverse("ml_review"), path),
     ]

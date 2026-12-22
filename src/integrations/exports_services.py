@@ -7,7 +7,7 @@ from xml.etree import ElementTree as ET
 
 from django.utils import timezone
 
-from app.models import Anime, Manga, Movie, Sources, Status
+from app.models import Anime, Book, Manga, Movie, Sources, Status
 
 MAL_STATUS = {
     Status.COMPLETED: "Completed",
@@ -101,3 +101,41 @@ def mal_xml(user, kind):
         add(node, "my_comments", latest.notes)
         add(node, "update_on_import", 1)
     return ET.tostring(root, encoding="unicode", xml_declaration=True)
+
+
+GOODREADS_SHELF = {
+    Status.COMPLETED: "read",
+    Status.IN_PROGRESS: "currently-reading",
+    Status.PLANNING: "to-read",
+    Status.BACKLOG: "to-read",
+    Status.WISHLIST: "to-read",
+}
+
+
+def goodreads_csv(user):
+    """Return the books as a Goodreads import CSV."""
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow(
+        ["Title", "Author", "ISBN", "My Rating", "Date Read", "Exclusive Shelf"]
+    )
+    books = (
+        Book.objects.filter(user=user)
+        .select_related("item", "item__work__book")
+        .order_by("item__title", "created_at")
+    )
+    for book in books:
+        work = getattr(book.item, "work", None)
+        detail = getattr(work, "book", None)
+        writer.writerow(
+            [
+                book.item.title,
+                detail.authors if detail else "",
+                detail.isbn if detail else "",
+                # stored 0 to 10, Goodreads takes whole stars with 0 for none
+                max(1, round(book.score / 2)) if book.score is not None else 0,
+                _day(book.end_date),
+                GOODREADS_SHELF.get(book.status, ""),
+            ]
+        )
+    return out.getvalue()

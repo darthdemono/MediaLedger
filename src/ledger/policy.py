@@ -4,6 +4,7 @@ import hashlib
 import io
 import json
 import os
+import shutil
 import sqlite3
 import subprocess
 import tempfile
@@ -98,6 +99,25 @@ def restore_test(path):
     return True, f"{len(checked)} members read"
 
 
+def _copy(job, target):
+    """Put the zip and its checksum in the second folder and prune it too."""
+    dest = Path(job["copy_to"])
+    if job.get("copy_require_mountpoint") and not os.path.ismount(dest):
+        msg = f"{dest} is not a mount point"
+        raise OSError(msg)
+    dest.mkdir(parents=True, exist_ok=True)
+    for path in (target, target.with_suffix(".zip.sha256")):
+        shutil.copy2(path, dest / path.name)
+    if _sha256(dest / target.name) != _sha256(target):
+        msg = f"copy in {dest} does not match"
+        raise OSError(msg)
+    keep = job.get("copy_keep", job.get("keep"))
+    keep = settings.ML_BACKUP_KEEP if keep is None else keep
+    for old in sorted(dest.glob("medialedger-*.zip"))[:-keep] if keep else []:
+        old.unlink()
+        old.with_suffix(".zip.sha256").unlink(missing_ok=True)
+
+
 def run_job(job):
     """Run one job and record it. Never raises: a failure is stored on the run."""
     start = time.monotonic()
@@ -115,11 +135,14 @@ def run_job(job):
         if job.get("verify", True):
             run.verified, run.detail = restore_test(target)
             run.ok = run.verified
+        if run.ok and job.get("copy_to"):
+            _copy(job, target)
+            run.detail = f"{run.detail}; copied to {job['copy_to']}"
         if run.ok and job.get("after"):
             run.ok, note = _hook(job["after"], path=target, name=job["name"])
             run.detail = f"{run.detail}; after: {note}"
     except (OSError, ValueError, zipfile.BadZipFile, sqlite3.Error) as e:
-        run.detail = f"{type(e).__name__}: {e}"
+        run.ok, run.detail = False, f"{type(e).__name__}: {e}"
     run.seconds = round(time.monotonic() - start, 2)
     run.save()
     if not run.ok and job.get("on_failure"):

@@ -88,8 +88,10 @@ def log(request, work_id):
 @require_POST
 def add_video(request):
     """Add a YouTube video by link and plan it."""
+    url = request.POST.get("url", "")
+    add = video.add_feed if video.feed_ref(url) else video.add_video
     try:
-        work = video.add_video(request.user, request.POST.get("url", ""))
+        work = add(request.user, url)
     except video.VideoError as e:
         messages.error(request, str(e))
         return redirect("ml_videos")

@@ -23,6 +23,7 @@
     <p class="text-sm text-gray-400 mt-5 mb-2">{% trans "For other services:" %}</p>
     <ul class="text-sm space-y-1">
       <li><a class="text-indigo-400 hover:underline" href="{% url 'export_service' 'letterboxd' %}">{% trans "Letterboxd (films, CSV)" %}</a></li>
+      <li><a class="text-indigo-400 hover:underline" href="{% url 'export_service' 'goodreads' %}">{% trans "Goodreads (books, CSV)" %}</a></li>
       <li><a class="text-indigo-400 hover:underline" href="{% url 'export_service' 'mal-anime' %}">{% trans "MyAnimeList / AniList (anime, XML)" %}</a></li>
       <li><a class="text-indigo-400 hover:underline" href="{% url 'export_service' 'mal-manga' %}">{% trans "MyAnimeList / AniList (manga, XML)" %}</a></li>
     </ul>

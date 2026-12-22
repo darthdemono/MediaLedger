@@ -1,7 +1,7 @@
 from django.urls import path
 
 from catalog import views as catalog_views
-from ledger import diary_views, insight_views, queue_views, views
+from ledger import diary_views, extra_views, insight_views, queue_views, views
 from ownership import views as ownership_views
 
 urlpatterns = [
@@ -34,6 +34,9 @@ urlpatterns = [
     path("rewind/", insight_views.rewind, name="ml_year_rewind"),
     path("rewind/<int:year>/", insight_views.rewind, name="ml_rewind_year"),
     path("taste/", insight_views.taste, name="ml_taste"),
+    path("next/", extra_views.what_next, name="ml_what_next"),
+    path("parity/", extra_views.parity_report, name="ml_parity"),
+    path("courses/", extra_views.courses, name="ml_courses"),
     path("video/add", views.add_video, name="ml_add_video"),
     path("video/history", views.import_watch_history, name="ml_watch_history"),
 ]

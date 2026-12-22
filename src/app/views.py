@@ -494,7 +494,7 @@ def media_search(request):
     # only receives source when searching with secondary source
     source = request.GET.get(
         "source",
-        config.get_default_source_name(media_type).value,
+        config.get_default_source_name(media_type, request.user.default_sources).value,
     )
 
     data = services.search(

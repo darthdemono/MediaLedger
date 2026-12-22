@@ -531,6 +531,9 @@ def export_service(request, service):
     if service == "letterboxd":
         body = exports_services.letterboxd_csv(request.user)
         name, kind = "letterboxd.csv", "text/csv"
+    elif service == "goodreads":
+        body = exports_services.goodreads_csv(request.user)
+        name, kind = "goodreads.csv", "text/csv"
     elif service in ("mal-anime", "mal-manga"):
         body = exports_services.mal_xml(request.user, service.removeprefix("mal-"))
         name, kind = f"{service}.xml", "application/xml"

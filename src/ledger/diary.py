@@ -69,12 +69,13 @@ def videos(user):
         .select_related("work")
         .order_by("work__title")
     )
-    channels = {
-        r.to_work_id: r.from_work.title
-        for r in Relation.objects.filter(
-            type="contains", to_work__in=[p.work_id for p in rows]
-        ).select_related("from_work")
-    }
+    channels, playlists = {}, {}
+    for r in Relation.objects.filter(
+        type="contains", to_work__in=[p.work_id for p in rows]
+    ).select_related("from_work"):
+        is_list = "playlist" in (r.from_work.facets or [])
+        (playlists if is_list else channels)[r.to_work_id] = r.from_work.title
     for row in rows:
         row.channel = channels.get(row.work_id, "")
+        row.playlist = playlists.get(row.work_id, "")
     return sorted(rows, key=lambda r: (r.channel, r.work.title))

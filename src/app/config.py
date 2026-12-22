@@ -458,8 +458,13 @@ def get_sources(media_type):
     return get_property(media_type, "sources")
 
 
-def get_default_source_name(media_type):
-    """Get the human-readable default source name."""
+def get_default_source_name(media_type, preferred=None):
+    """Return the source to search: the user's choice for the type, else ours."""
+    chosen = (preferred or {}).get(media_type)
+    if chosen:
+        for source in get_sources(media_type):
+            if source.value == chosen:
+                return source
     return get_property(media_type, "default_source")
 
 

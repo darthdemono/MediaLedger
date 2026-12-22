@@ -440,6 +440,8 @@ SPECTACULAR_SETTINGS = {
         "WorkKindEnum": "catalog.models.Kind",
         "EntitlementKindEnum": "ownership.models.Entitlement.Kind",
         "FranchiseKindEnum": "relations.models.Franchise.Kind",
+        "TypeEnum": "relations.models.Relation.Type",
+        "EventTypeEnum": "sports.models.Event.Type",
         "MediaStatusEnum": "api.helpers.MEDIA_STATUS_CHOICES",
         "SourceEnum": "api.helpers.SOURCES_VALID_LIST",
         "SourceCompleteEnum": "api.helpers.SOURCES_COMPLETE_VALID_LIST",
@@ -661,6 +663,8 @@ ML_JELLYFIN_LISTS = config("ML_JELLYFIN_LISTS", default=True, cast=bool)
 ML_BACKUP_DIR = config("ML_BACKUP_DIR", default="")
 ML_BACKUP_KEEP = config("ML_BACKUP_KEEP", default=7, cast=int)
 # Scratch folder for sandboxed plugins (None means the system temp folder).
+# Folder of installed plugins, listed on the Plugins page.
+ML_PLUGIN_DIR = config("ML_PLUGIN_DIR", default="")
 PLUGIN_SCRATCH = config("ML_PLUGIN_SCRATCH", default=None) or None
 
 # Optional TOML policy with any number of backup jobs (see docs/ledger.md).
@@ -707,6 +711,10 @@ JOBS_SCHEDULE = {
     "catch_up_digest": {
         "task": "Catch-up digest",
         "schedule": crontab(hour=DAILY_DIGEST_HOUR, minute=5, day_of_week=1),
+    },
+    "fixture_alerts": {
+        "task": "Fixture alerts",
+        "schedule": crontab(hour=DAILY_DIGEST_HOUR, minute=10),
     },
     "sync_ledger": {
         "task": "Sync ledger",

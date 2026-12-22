@@ -467,6 +467,11 @@ class User(AbstractUser):
     )
 
     # Notification settings
+    default_sources = models.JSONField(
+        default=dict,
+        blank=True,
+        help_text=_("Search source tried first, per media type"),
+    )
     notification_urls = models.TextField(
         blank=True,
         help_text=_("Apprise URLs for notifications"),
