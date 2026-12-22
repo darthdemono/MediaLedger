@@ -43,7 +43,7 @@ PRESETS = (
 SCOPE = "#ml-profile"
 
 _FORBIDDEN = re.compile(r"[@\\<\[\]\"'/]")
-_RULE = re.compile(r"\s*([^{}]*)\{([^{}]*)\}")
+_RULE = re.compile(r"([^{}]*)\{([^{}]*)\}")
 _SELECTOR = re.compile(r"[A-Za-z0-9 .#_\-:>*]+")
 _VALUE = re.compile(r"[A-Za-z0-9 #%.,()+*!\-\n\t]+")
 _PROPERTY = re.compile(
@@ -74,7 +74,7 @@ def _value_ok(value):
     if not _VALUE.fullmatch(value):
         return False
     depth = 0
-    for name, paren in re.findall(r"([A-Za-z-]*)([()])", value):
+    for name, paren in re.findall(r"(?<![A-Za-z-])([A-Za-z-]*)([()])", value):
         if paren == "(":
             if name.lower() not in _FUNCTIONS:
                 return False

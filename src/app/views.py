@@ -14,6 +14,7 @@ from django.http import Http404, HttpResponse, HttpResponseBadRequest, JsonRespo
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
@@ -399,7 +400,9 @@ def set_public_os(request):
     groups = platforms.parse_groups(request.POST.get("os", ""))
     request.user.public_os_filter = ",".join(groups) or "all"
     request.user.save(update_fields=["public_os_filter"])
-    return redirect(request.POST.get("next") or "home")
+    target = request.POST.get("next", "")
+    safe = url_has_allowed_host_and_scheme(target, allowed_hosts=None)
+    return redirect(target if safe else "home")
 
 
 @login_not_required

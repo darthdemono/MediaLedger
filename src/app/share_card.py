@@ -59,7 +59,7 @@ def _font(name, size, text=""):
 def _plain(text):
     """Turn the Markdown of a comment into plain paragraphs."""
     text = re.sub(r"```[\s\S]*?```", "", str(text or "").replace("\r", ""))
-    text = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", text)
+    text = re.sub(r"!?\[([^\[\]]*)\]\([^()]*\)", r"\1", text)
     text = re.sub(r"^\s{0,3}(#{1,6}|>)\s?", "", text, flags=re.MULTILINE)
     text = re.sub(r"^\s*[-*+]\s+", BULLET + " ", text, flags=re.MULTILINE)
     text = re.sub(r"(\*\*|__|\*|`)", "", text)
