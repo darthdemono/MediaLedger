@@ -1,11 +1,12 @@
 """Koito's query parameters: paging, timezone, timeframe and id filters."""
 
 import functools
+import json
 import zoneinfo
 from datetime import UTC, datetime, timedelta
 
 from dateutil.relativedelta import relativedelta
-from django.http import JsonResponse
+from django.http import JsonResponse, QueryDict
 from django.utils import timezone
 
 from webapi.helpers import error
@@ -44,6 +45,55 @@ def bad_params(view):
             return error(400, str(exc))
 
     return wrapped
+
+
+def body_data(request):
+    """Return a write's fields from a JSON or form body. File uploads are refused."""
+    files = None
+    if request.content_type == "multipart/form-data":
+        if request.method == "POST":
+            data, files = request.POST, request.FILES
+        else:
+            data, files = request.parse_file_upload(request.META, request)
+    elif request.content_type == "application/x-www-form-urlencoded":
+        data = (
+            request.POST
+            if request.method == "POST"
+            else QueryDict(request.body, encoding="utf-8")
+        )
+    else:
+        try:
+            data = json.loads(request.body or b"{}")
+        except (ValueError, RecursionError) as exc:
+            msg = "invalid JSON body"
+            raise BadParamError(msg) from exc
+        if not isinstance(data, dict):
+            msg = "expected a JSON object"
+            raise BadParamError(msg)
+    if files:
+        msg = "file uploads are not supported, send image_url"
+        raise BadParamError(msg)
+    return data
+
+
+def text_field(data, name, maximum=500):
+    """Return a required string field."""
+    value = data.get(name)
+    if not isinstance(value, str) or not 0 < len(value.strip()) <= maximum:
+        msg = f"{name} is required"
+        raise BadParamError(msg)
+    return value.strip()
+
+
+def id_field(data, name):
+    """Return a required positive id field (number or digit string)."""
+    value = data.get(name)
+    if isinstance(value, str) and value.isascii() and value.isdigit():
+        value = int(value)
+    if type(value) is not int or not 0 < value <= MAX_ID:
+        msg = f"{name} must be a positive integer"
+        raise BadParamError(msg)
+    return value
 
 
 def int_param(request, name, maximum=MAX_ID):

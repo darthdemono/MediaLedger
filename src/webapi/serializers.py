@@ -55,9 +55,10 @@ def image_list(kind, pk):
     return {key: f"/image/{name}/{size}.webp" for key, size in IMAGE_SIZES.items()}
 
 
-def simple_artists(artists):
-    """Return Koito's SimpleArtist list."""
-    return [{"id": a.id, "name": a.name} for a in artists]
+def simple_artists(artists, primary=None):
+    """Return Koito's SimpleArtist list, the primary artist first."""
+    ordered = sorted(artists, key=lambda a: a.id != primary)
+    return [{"id": a.id, "name": a.name} for a in ordered]
 
 
 def listen_item(row):
@@ -68,7 +69,7 @@ def listen_item(row):
         "track": {
             "id": song.id if song else 0,
             "title": song.title if song else row.track,
-            "artists": simple_artists(song.artists.all())
+            "artists": simple_artists(song.artists.all(), song.primary_artist_id)
             if song
             else [{"id": 0, "name": row.artist}],
             "image": image_list("albums", song.release_id if song else None),
@@ -128,7 +129,7 @@ def _album(row):
     return {
         "title": row.title,
         "image": image_list("albums", row.id),
-        "artists": simple_artists(artists),
+        "artists": simple_artists(artists, row.primary_artist_id),
         "is_various_artists": any(a.name.casefold() == VARIOUS for a in artists),
     }
 
@@ -137,7 +138,7 @@ def _track(row):
     """Return the fields only a Track has."""
     return {
         "title": row.title,
-        "artists": simple_artists(row.artists.all()),
+        "artists": simple_artists(row.artists.all(), row.primary_artist_id),
         "duration": (row.duration_ms or 0) // 1000,
         "image": image_list("albums", row.release_id),
         "album_id": row.release_id or 0,

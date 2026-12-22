@@ -1,20 +1,26 @@
-"""Listen history and what is playing now (scope listens:read)."""
+"""Listen history, what is playing now, and adding or deleting single listens."""
+
+from datetime import UTC, datetime
 
 from django.contrib.auth.decorators import login_not_required
-from django.http import JsonResponse
-from django.views.decorators.http import require_GET
+from django.http import HttpResponse, JsonResponse
+from django.utils import timezone
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from apikeys.scopes import requires_scope
-from listens import now
+from listens import editing, entities, now
 from listens.entities import split_artists
 from listens.ingest import name_key
 from listens.models import Track
-from webapi.helpers import user_listens
+from webapi.helpers import error, user_listens
 from webapi.params import (
     bad_params,
+    body_data,
     envelope,
+    id_field,
     id_filter,
     in_range,
+    int_param,
     page_params,
     time_range,
 )
@@ -38,12 +44,45 @@ def listens(request):
     return envelope([listen_item(row) for row in rows], qs.count(), page, limit)
 
 
+@login_not_required
+@requires_scope("library:write")
+@require_POST
+@bad_params
+def add_listen(request):
+    """Record a listen of a known track: track_id, unix and optional client."""
+    data = body_data(request)
+    user = request.api_caller.user
+    track = Track.objects.filter(user=user, pk=id_field(data, "track_id")).first()
+    if track is None:
+        return error(404, "track with specified id could not be found")
+    unix = id_field(data, "unix")
+    if unix > timezone.now().timestamp():
+        return error(400, "unix cannot be in the future")
+    client = data.get("client")
+    client = client if isinstance(client, str) and client else "Koito Web UI"
+    editing.add_listen(track, datetime.fromtimestamp(unix, tz=UTC), client)
+    return HttpResponse(status=201)
+
+
+@login_not_required
+@requires_scope("library:write")
+@require_http_methods(["DELETE"])
+@bad_params
+def delete_listen(request):
+    """Delete the listen of ?track_id at ?unix."""
+    track_id, unix = int_param(request, "track_id"), int_param(request, "unix", 2**38)
+    if not track_id or not unix:
+        return error(400, "track_id and unix are required")
+    when = datetime.fromtimestamp(unix, tz=UTC)
+    editing.delete_listen(request.api_caller.user, track_id, when)
+    return HttpResponse(status=204)
+
+
 def _playing_track(user, row):
     """Return the full Track for a now-playing row (zero values when unknown)."""
     if row is not None:
-        key = name_key(row.artist, row.track)
-        pk = Track.objects.filter(user=user, key=key).values_list("pk", flat=True)
-        found = full_models(user, "tracks", list(pk))
+        track = entities.find(Track, user, name_key(row.artist, row.track))
+        found = full_models(user, "tracks", [track.pk] if track else [])
         if found:
             return found[0]
     names = (split_artists(row.artist) or [row.artist]) if row else None

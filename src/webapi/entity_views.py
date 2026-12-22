@@ -9,7 +9,7 @@ from requests import RequestException
 
 from apikeys.scopes import requires_scope
 from listens import covers
-from listens.models import Release
+from listens.models import Artist, Release
 from webapi.helpers import error, user_listens
 from webapi.params import bad_params, int_param
 from webapi.serializers import KINDS, LINKS, full_models, parse_image_uuid
@@ -123,6 +123,10 @@ def _release(kind, pk):
 def image(request, image_id, filename):  # noqa: ARG001
     """Serve a cover, anonymous as in Koito; the id is signed, so not guessable."""
     found = parse_image_uuid(image_id)
+    if found and found[0] == "artists":
+        chosen = Artist.objects.filter(pk=found[1]).values_list("image_url", flat=True)
+        if chosen.first():
+            return HttpResponseRedirect(chosen.first())
     release = _release(*found) if found else None
     if release and release.cover_url:
         return HttpResponseRedirect(release.cover_url)

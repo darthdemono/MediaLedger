@@ -13,7 +13,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 
 from catalog.normalize import fold_text
-from listens import covers, games_live, live_sources, now
+from listens import covers, entities, games_live, live_sources, now
 from listens.ingest import name_key
 from listens.models import Track
 
@@ -30,9 +30,7 @@ def _pushed(user):
         if row.client == "game":
             items.append(games_live.item(row, user))
             continue
-        track = Track.objects.filter(
-            user=user, key=name_key(row.artist, row.track)
-        ).first()
+        track = entities.find(Track, user, name_key(row.artist, row.track))
         cover = track.release_id if track else None
         items.append(
             {

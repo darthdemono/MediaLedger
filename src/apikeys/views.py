@@ -78,7 +78,7 @@ def apikey_collection(request):
     body = _json_object(request)
     if body is None:
         return JsonResponse({"error": "expected a JSON object"}, status=400)
-    name = str(body.get("name", "")).strip()
+    name = str(body.get("name", body.get("label", ""))).strip()
     if not 0 < len(name) <= 80:  # noqa: PLR2004
         return JsonResponse({"error": "name must be 1 to 80 characters"}, status=400)
     scopes = body.get("scopes", list(DEFAULT_SCOPES))
@@ -90,19 +90,37 @@ def apikey_collection(request):
     if denied is not None:
         return denied
     obj, plaintext = ApiKey.issue(user, name, scopes)
-    return JsonResponse({"apikey": obj.as_dict(), "key": plaintext}, status=201)
+    public = obj.as_dict()
+    # "id", "label" and "created_at" are what Koito clients read.
+    return JsonResponse(
+        {
+            "apikey": public,
+            "key": plaintext,
+            "id": obj.pk,
+            "label": obj.name,
+            "created_at": public["created_at"],
+        },
+        status=201,
+    )
 
 
 @login_not_required
 @csrf_exempt
 @requires_scope("keys:manage")
-@require_http_methods(["DELETE"])
+@require_http_methods(["PATCH", "DELETE"])
 def apikey_detail(request, pk):
-    """Revoke one of the caller's keys."""
+    """Rename (PATCH label) or revoke (DELETE) one of the caller's keys."""
     key = request.api_caller.user.api_keys.filter(pk=pk).first()
     if key is None:
         return JsonResponse({"error": "not found"}, status=404)
-    if key.revoked_at is None:
+    if request.method == "PATCH":
+        body = _json_object(request) or {}
+        name = str(body.get("label", body.get("name", ""))).strip()
+        if not 0 < len(name) <= 80:  # noqa: PLR2004
+            return JsonResponse({"error": "label is required"}, status=400)
+        key.name = name
+        key.save(update_fields=["name"])
+    elif key.revoked_at is None:
         key.revoked_at = timezone.now()
         key.save(update_fields=["revoked_at"])
     return HttpResponse(status=204)
