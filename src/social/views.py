@@ -16,7 +16,14 @@ from django.views.decorators.http import require_POST
 from catalog.models import Work
 from ownership import standing
 from social import access, privacy, wants
-from social.models import Comment, FriendGroup, Friendship, PlanRsvp, SharedPlan
+from social.models import (
+    Comment,
+    FriendGroup,
+    Friendship,
+    Notification,
+    PlanRsvp,
+    SharedPlan,
+)
 
 
 def _try(request, call, *args, **kwargs):
@@ -39,12 +46,23 @@ def home(request):
         "incoming": Friendship.objects.filter(to_user=user, status="pending"),
         "plans": access.plans_for(user),
         "has_feed": bool(privacy.visible_fields(user, AnonymousUser())),
+        "unread": Notification.objects.filter(user=user, read=False).count(),
         "groups": FriendGroup.objects.filter(owner=user).prefetch_related("members"),
         "others": get_user_model()
         .objects.filter(pk__in=access.friend_ids(user))
         .order_by("username"),
     }
     return render(request, "social/home.html", context)
+
+
+@login_required
+def notifications(request):
+    """List what others did that concerns me; a post marks it all read."""
+    mine = Notification.objects.filter(user=request.user)
+    if request.method == "POST":
+        mine.filter(read=False).update(read=True)
+        return redirect("ml_notifications")
+    return render(request, "social/notifications.html", {"notifications": mine[:100]})
 
 
 @login_required
@@ -178,6 +196,9 @@ def work_comments(request, work_id):
             ).first()
         body = request.POST.get("body", "").strip()
         if body:
+            audience, group = privacy.parse_choice(
+                request.POST.get("visibility", "private")
+            )
             _try(
                 request,
                 access.add_comment,
@@ -185,7 +206,8 @@ def work_comments(request, work_id):
                 work,
                 body,
                 parent=parent,
-                visibility=request.POST.get("visibility", "private"),
+                visibility=audience,
+                group_id=group,
                 spoiler=bool(request.POST.get("spoiler")),
             )
         target = request.POST.get("next", "")
@@ -193,7 +215,15 @@ def work_comments(request, work_id):
             return redirect(target)
         return redirect("ml_comments", work_id)
     comments = access.visible_comments(request.user, work).select_related("author")
-    return render(request, "social/comments.html", {"work": work, "comments": comments})
+    return render(
+        request,
+        "social/comments.html",
+        {
+            "work": work,
+            "comments": comments,
+            "audiences": privacy.comment_choices(request.user),
+        },
+    )
 
 
 @login_required

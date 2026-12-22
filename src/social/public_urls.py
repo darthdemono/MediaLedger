@@ -14,6 +14,16 @@ urlpatterns = [
         share_views.shared_list,
         name="ml_shared_list",
     ),
+    path(
+        "u/<str:username>/list/<int:list_id>-<slug:slug>",
+        share_views.shared_list,
+        name="ml_shared_list_slug",
+    ),
+    path(
+        "u/<str:username>/shared.json",
+        share_views.shared_json,
+        name="ml_shared_json",
+    ),
     path("u/<str:username>/feed.atom", share_views.feed, name="ml_feed"),
     path(
         "u/<str:username>/list/<int:list_id>/feed.atom",

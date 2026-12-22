@@ -2,12 +2,15 @@
 
 from django.contrib.auth import get_user_model
 from django.db.models import Count, Q
+from django.urls import reverse
 from django.utils import timezone
 
 from ledger.models import Experience
 from social.models import (
     Comment,
+    FriendGroup,
     Friendship,
+    Notification,
     PlanItem,
     PlanMember,
     PlanRsvp,
@@ -18,6 +21,11 @@ from social.models import (
 
 class Denied(Exception):  # noqa: N818
     """The user may not do that."""
+
+
+def notify(user, text, url=""):
+    """Leave a notification for a user."""
+    Notification.objects.create(user=user, text=text[:300], url=url[:300])
 
 
 def friend_ids(user):
@@ -40,10 +48,14 @@ def request_friend(user, username):
         raise Denied(msg)
     back = Friendship.objects.filter(from_user=other, to_user=user).first()
     if back:
-        back.status = "accepted"
-        back.save()
+        if back.status != "accepted":
+            back.status = "accepted"
+            back.save()
+            notify(other, f"{user.username} is now your friend", reverse("ml_social"))
         return back
-    row, _ = Friendship.objects.get_or_create(from_user=user, to_user=other)
+    row, made = Friendship.objects.get_or_create(from_user=user, to_user=other)
+    if made:
+        notify(other, f"{user.username} wants to be friends", reverse("ml_social"))
     return row
 
 
@@ -53,8 +65,11 @@ def accept_friend(user, friendship_id):
     if row is None:
         msg = "No such request"
         raise Denied(msg)
-    row.status = "accepted"
-    row.save()
+    if row.status != "accepted":
+        row.status = "accepted"
+        row.save()
+        url = reverse("ml_social")
+        notify(row.from_user, f"{user.username} is now your friend", url)
     return row
 
 
@@ -81,7 +96,11 @@ def add_member(user, plan, username):
     if other is None or other.id not in friend_ids(user):
         msg = "Only friends can be added"
         raise Denied(msg)
-    return PlanMember.objects.get_or_create(plan=plan, user=other)[0]
+    row, made = PlanMember.objects.get_or_create(plan=plan, user=other)
+    if made:
+        text = f"{user.username} added you to the plan {plan.title}"
+        notify(other, text, reverse("ml_plan", args=[plan.id]))
+    return row
 
 
 def add_item(user, plan, work, note=""):
@@ -157,25 +176,59 @@ def dated_items(user):
 
 
 def visible_comments(user, work):
-    """Own comments plus friends' comments marked for friends."""
+    """Own comments, plus others' that are for friends, your group or everyone."""
+    friends = friend_ids(user)
+    mine = FriendGroup.objects.filter(members=user)
     return Comment.objects.filter(work=work).filter(
-        Q(author=user) | Q(visibility="friends", author_id__in=friend_ids(user))
+        Q(author=user)
+        | Q(visibility="friends", author_id__in=friends)
+        | Q(visibility="group", group__in=mine, author_id__in=friends)
+        | Q(visibility="public", author_id__in=friends)
+        | Q(visibility="public", author__profile_private=False)
     )
 
 
-def add_comment(user, work, body, *, parent=None, visibility="private", spoiler=False):
+def add_comment(
+    user,
+    work,
+    body,
+    *,
+    parent=None,
+    visibility="private",
+    group_id=None,
+    spoiler=False,
+):
     """Post a comment. A reply must target a comment the user can see."""
+    if visibility not in Comment.Visibility.values:
+        msg = "Unknown audience"
+        raise Denied(msg)
+    group = None
+    if visibility == "group":
+        group = FriendGroup.objects.filter(owner=user, pk=group_id or 0).first()
+        if group is None:
+            msg = "No such group"
+            raise Denied(msg)
     if (
         parent is not None
         and not visible_comments(user, work).filter(pk=parent.pk).exists()
     ):
         msg = "Cannot reply there"
         raise Denied(msg)
-    return Comment.objects.create(
+    comment = Comment.objects.create(
         author=user,
         work=work,
         body=body,
         parent=parent,
         visibility=visibility,
+        group=group,
         spoiler=spoiler,
     )
+    # only tell somebody who can actually read the reply
+    if (
+        parent is not None
+        and parent.author_id != user.id
+        and visible_comments(parent.author, work).filter(pk=comment.pk).exists()
+    ):
+        text = f"{user.username} replied to your comment on {work.title}"
+        notify(parent.author, text, reverse("ml_comments", args=[work.pk]))
+    return comment

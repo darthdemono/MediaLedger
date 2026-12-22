@@ -9,6 +9,7 @@ import json
 from itertools import chain
 
 from django.apps import apps
+from django.conf import settings
 from django.contrib.auth.decorators import login_not_required
 from django.db.models import Count
 from django.http import Http404, HttpResponse
@@ -58,10 +59,20 @@ def _recent(user, viewer):
     return merged
 
 
+def _preview(request, recent):
+    """Return the absolute address of the newest cover, for link previews."""
+    for media in recent:
+        if media.item.image != settings.IMG_NONE:
+            return request.build_absolute_uri(media.item.image)
+    return ""
+
+
 def _music(user, viewer):
     if not privacy.publishes(user, "music", viewer):
         return {"listens": 0, "hours": 0, "artists": [], "tracks": []}
-    qs = listen_stats.listens(user, listen_stats.since_period("month"))
+    qs = privacy.public_listens(
+        user, viewer, listen_stats.listens(user, listen_stats.since_period("month"))
+    )
     return {
         "listens": qs.count(),
         "hours": listen_stats.hours(qs),
@@ -136,8 +147,9 @@ def home(request, username):
         {
             "target_user": user,
             "media_type": types[0] if types else MediaTypes.MOVIE.value,
-            "playing": playing,
+            "playing": privacy.public_playing(user, request.user, playing),
             "show_music": privacy.publishes(user, "music", request.user),
+            "preview": _preview(request, recent),
             "recent": recent,
             "music": music,
             "media_types": types,
@@ -238,7 +250,7 @@ def library(request, username):
         raise Http404
     rows = (
         Entitlement.objects.filter(user=user, hidden=False)
-        .exclude(work_id__in=privacy.hidden_works(user, request.user))
+        .exclude(work_id__in=privacy.hidden_works(user, request.user, "holding"))
         .select_related("work")
     )
     store = request.GET.get("store", "")
@@ -331,7 +343,11 @@ def music(request, username):
     """Public music: this month's top artists and tracks, recent listens."""
     user = _profile(request, username, "music")
     period = request.GET.get("period", "month")
-    qs = listen_stats.listens(user, listen_stats.since_period(period))
+    qs = privacy.public_listens(
+        user,
+        request.user,
+        listen_stats.listens(user, listen_stats.since_period(period)),
+    )
     return render(
         request,
         "app/public_music.html",

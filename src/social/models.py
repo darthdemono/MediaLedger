@@ -134,6 +134,7 @@ class Audience(models.TextChoices):
     FRIENDS = "friends", "Friends"
     GROUP = "group", "A friend group"
     PUBLIC = "public", "Public"
+    LINK = "link", "Anyone with the link"
 
 
 class FriendGroup(models.Model):
@@ -166,6 +167,8 @@ class EntryShare(models.Model):
         ENTRY = "entry", "Entry"
         RATING = "rating", "Rating"
         REVIEW = "review", "Words"
+        HOLDING = "holding", "Copies I hold"
+        PLAN = "plan", "Want"
 
     user = models.ForeignKey(USER, on_delete=models.CASCADE, related_name="+")
     work = models.ForeignKey("catalog.Work", on_delete=models.CASCADE, related_name="+")
@@ -198,13 +201,15 @@ class ListShare(models.Model):
 
 
 class Comment(models.Model):
-    """A threaded comment on a work, private or visible to friends."""
+    """A threaded comment on a work: private, or for friends, a group or everyone."""
 
     class Visibility(models.TextChoices):
         """Who can read it."""
 
         PRIVATE = "private", "Only me"
         FRIENDS = "friends", "Friends"
+        GROUP = "group", "A friend group"
+        PUBLIC = "public", "Public"
 
     author = models.ForeignKey(USER, on_delete=models.CASCADE, related_name="+")
     work = models.ForeignKey("catalog.Work", on_delete=models.CASCADE, related_name="+")
@@ -216,9 +221,52 @@ class Comment(models.Model):
     visibility = models.CharField(
         max_length=8, choices=Visibility.choices, default=Visibility.PRIVATE
     )
+    group = models.ForeignKey(
+        FriendGroup, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         """Model options."""
 
         ordering = ["created_at", "id"]
+
+
+class Reaction(models.Model):
+    """One person's reaction to another's shared entry."""
+
+    class Kind(models.TextChoices):
+        """What the reaction says."""
+
+        LIKE = "like", "Like"
+        LOVE = "love", "Love"
+        LAUGH = "laugh", "Laugh"
+
+    user = models.ForeignKey(USER, on_delete=models.CASCADE, related_name="+")
+    owner = models.ForeignKey(USER, on_delete=models.CASCADE, related_name="+")
+    work = models.ForeignKey("catalog.Work", on_delete=models.CASCADE, related_name="+")
+    kind = models.CharField(max_length=5, choices=Kind.choices)
+
+    class Meta:
+        """Model options."""
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "owner", "work"], name="social_reaction_unique"
+            )
+        ]
+
+
+class Notification(models.Model):
+    """Something another person did that concerns this user."""
+
+    user = models.ForeignKey(USER, on_delete=models.CASCADE, related_name="+")
+    text = models.CharField(max_length=300)
+    url = models.CharField(max_length=300, blank=True, default="")
+    read = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        """Model options."""
+
+        ordering = ["-created_at", "-id"]

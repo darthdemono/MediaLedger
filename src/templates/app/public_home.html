@@ -2,6 +2,8 @@
 {% load app_tags i18n profile_css %}
 {% block title %}{{ target_user.username }} - MediaLedger{% endblock title %}
 {% block extra_head %}
+  <meta property="og:title" content="{{ target_user.username }} on MediaLedger">
+  {% if preview %}<meta property="og:image" content="{{ preview }}">{% endif %}
   <meta name="description" content="{{ target_user.username }} on MediaLedger: what they watch, play, read and listen to.">
   {% if target_user|publishes:"llms" %}<link rel="alternate" type="text/plain" href="{% url 'public_llms' target_user.username %}" title="llms.txt">{% endif %}
   <script type="application/ld+json">{{ ld|safe }}</script>
@@ -47,7 +49,7 @@
   {% if show_music %}
   <section class="mb-8">
     <h2 class="text-xl font-bold mb-3">{% trans "Music, last 30 days" %}</h2>
-    <p class="text-gray-300 mb-3">{{ music.listens }} {% trans "listens" %}, {{ music.hours }} {% trans "hours" %}. <a class="text-indigo-400 hover:underline" href="{% url 'public_music' target_user.username %}">{% trans "More" %}</a></p>
+    <p class="text-gray-300 mb-3">{{ music.listens }} {% trans "listens" %}, {{ music.hours|hours_for:user }}. <a class="text-indigo-400 hover:underline" href="{% url 'public_music' target_user.username %}">{% trans "More" %}</a></p>
     <div class="grid md:grid-cols-2 gap-4">
       <ol class="bg-[#2a2f35] rounded-xl p-4 space-y-1">{% for a in music.artists %}<li class="flex justify-between"><span>{{ a.artist }}</span><span class="text-gray-400">{{ a.n }}</span></li>{% endfor %}</ol>
       <ol class="bg-[#2a2f35] rounded-xl p-4 space-y-1">{% for t in music.tracks %}<li class="flex justify-between"><span>{{ t.track }} <span class="text-gray-400">{{ t.artist }}</span></span><span class="text-gray-400">{{ t.n }}</span></li>{% endfor %}</ol>

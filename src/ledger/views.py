@@ -193,6 +193,11 @@ def rate(request, work_id):
         request.POST.get("review", ""),
         spoiler=request.POST.get("spoiler") == "on",
     )
+    if "tags" in request.POST:
+        typed = (t.strip()[:40] for t in request.POST["tags"].split(","))
+        Opinion.objects.filter(user=request.user, work=work, experience=None).update(
+            tags=list(dict.fromkeys(t for t in typed if t))
+        )
     return redirect("ml_work", work_id=work.id)
 
 

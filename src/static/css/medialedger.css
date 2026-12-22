@@ -370,3 +370,18 @@ html[data-theme="amoled"] .ml-take-card:hover { background: #151516 !important; 
 .ml-hide-cover .ml-row-cover, .ml-hide-progress .ml-col-progress, .ml-hide-comment .ml-col-comment,
 .ml-hide-details .ml-rec-fields, .ml-hide-score .ml-row-score, .ml-hide-status .ml-row-status,
 .ml-hide-date .ml-row-side .ml-card-date { display: none; }
+
+/* Work page backdrop: behind the top of the page, never behind text alone. */
+.ml-work-backdrop { height: 14rem; margin-bottom: -6rem; border-radius: var(--ml-radius); background-size: cover; background-position: center 25%; opacity: 0.45; pointer-events: none; -webkit-mask-image: linear-gradient(#000 40%, transparent); mask-image: linear-gradient(#000 40%, transparent); }
+.ml-work-backdrop-blur { filter: blur(24px) saturate(1.2); }
+.ml-work-backdrop + * { position: relative; }
+
+/* Select mode on Grid and List */
+.ml-pick { display: none; position: absolute; top: 0.4rem; left: 0.4rem; z-index: 12; width: 1.4rem; height: 1.4rem; accent-color: var(--ml-accent); cursor: pointer; }
+.ml-pickable { position: relative; }
+.ml-selecting .ml-pick { display: block; }
+.ml-bulkbar { position: sticky; bottom: 4rem; z-index: 18; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 1rem; padding: 0.6rem 0.8rem; border-radius: var(--ml-radius); background: var(--ml-raised); font-size: 0.875rem; }
+.ml-bulkbar select, .ml-bulkbar input, .ml-cell select { background: var(--ml-bg); border-radius: 0.4rem; padding: 0.2rem 0.5rem; }
+.ml-cell { display: flex; gap: 0.35rem; justify-content: flex-end; font-size: 0.75rem; }
+.ml-views { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 1rem; font-size: 0.875rem; }
+.ml-views a, .ml-views input { padding: 0.2rem 0.75rem; border-radius: 999px; background: var(--ml-surface); }

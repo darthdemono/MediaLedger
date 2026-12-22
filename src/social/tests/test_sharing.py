@@ -292,3 +292,62 @@ class TwoUserTests(Base):
             work = Work.objects.create(kind=Kind.MOVIE, title=f"w{i}")
             privacy.set_entry(self.owner, work, "entry", "public")
         self.assertLessEqual(count(), one)
+
+
+class PlayingNowTests(Base):
+    """Follow per-entry privacy in the playing-now strip of the public home."""
+
+    def setUp(self):
+        """Track two films."""
+        super().setUp()
+        for n, title in enumerate(("Heat", "Ran")):
+            item = Item.objects.create(
+                media_id=str(n),
+                source=Sources.MANUAL.value,
+                media_type=MediaTypes.MOVIE.value,
+                title=title,
+                image="x",
+            )
+            Movie.objects.create(
+                item=item, user=self.owner, status=Status.IN_PROGRESS.value
+            )
+            if title == "Heat":
+                self.work.item = item
+                self.work.save()
+
+    def playing(self, viewer, *titles, kind="movie"):
+        """Return the titles the public home prints as playing now."""
+        items = [
+            {
+                "kind": kind,
+                "title": t,
+                "sub": "",
+                "artist": "",
+                "album": "",
+                "source": "TV",
+                "art": "",
+                "track_id": None,
+                "playing": True,
+            }
+            for t in titles
+        ]
+        self.client.logout()
+        if viewer:
+            self.client.force_login(viewer)
+        with patch("app.public.live.items", return_value=items):
+            response = self.client.get(reverse("public_home", args=["owner"]))
+        return [i["title"] for i in response.context["playing"]]
+
+    def test_nothing_hidden_shows_everything(self):
+        """With no share rows the strip is unchanged."""
+        self.assertEqual(self.playing(None, "Heat", "Unknown"), ["Heat", "Unknown"])
+
+    def test_hidden_entry_and_unmatched_names_are_dropped(self):
+        """Friends-only stays with friends; unmatched names fail closed."""
+        self.share("friends")
+        self.assertEqual(self.playing(None, "Heat", "Ran", "Unknown"), ["Ran"])
+        self.assertEqual(self.playing(self.stranger, "HEAT!"), [])
+        self.assertEqual(self.playing(self.friend, "Heat"), ["Heat"])
+        both = ["Heat", "Unknown"]
+        self.assertEqual(self.playing(self.owner, *both), both)
+        self.assertEqual(self.playing(None, "Song", kind="music"), [])

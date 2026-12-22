@@ -15,8 +15,8 @@ from social.models import EntryShare
 TRACKED = ("tv", "anime", "manga", "movie", "game", "book", "comic", "boardgame")
 LIMIT = 1000
 CONFIRM_ABOVE = 100
-TERM = re.compile(r"^(kind|status|title|rating)(>=|<=|~|=)(.+)$")
-FIELDS = ("status", "rating", "visibility")
+TERM = re.compile(r"^(kind|status|title|rating|item|tag)(>=|<=|~|=)(.+)$")
+FIELDS = ("status", "rating", "visibility", "tag")
 AUDIENCES = ("private", "friends", "public")
 
 
@@ -60,6 +60,11 @@ def select(user, text):
             rows = rows.filter(status=value)
         elif key == "title" and op in ("~", "="):
             rows = rows.filter(work__title__icontains=value)
+        elif key == "item" and op == "=":
+            ids = [int(i) for i in value.split(",") if i.isdigit()]
+            rows = rows.filter(work__item_id__in=ids)
+        elif key == "tag" and op == "=":
+            rows = rows.filter(work_id__in=tagged(user, value.replace("_", " ")))
         elif key == "rating" and op in (">=", "<=", "="):
             try:
                 after.append((op, Decimal(value)))
@@ -73,6 +78,20 @@ def select(user, text):
     for op, number in after:
         rows = [r for r in rows if _ok(_rating(user, r.work_id), op, number)]
     return rows
+
+
+def tags_of(user, work_id):
+    """Return the tags of the standing opinion on a work."""
+    op = Opinion.objects.filter(user=user, work_id=work_id, experience=None).first()
+    return list(op.tags) if op else []
+
+
+def tagged(user, tag):
+    """Return ids of the works this user gave a tag."""
+    rows = Opinion.objects.filter(user=user, experience=None).exclude(tags=[])
+    return [
+        work_id for work_id, tags in rows.values_list("work_id", "tags") if tag in tags
+    ]
 
 
 def _ok(have, op, number):
@@ -120,6 +139,8 @@ def make_plan(user, selector, assignments):
             old = _current(
                 user, {"work_id": row.work_id, "field": field, "mode": row.mode}
             )
+            if field == "tag":
+                new = old if value in old else [*old, value]
             if old != new:
                 changes.append(
                     {
@@ -150,6 +171,14 @@ def _write(user, change, value):
         work = Work.objects.get(pk=change["work_id"])
         audience, group = privacy.parse_choice(value or "")
         privacy.set_entry(user, work, privacy.ENTRY, audience, group)
+        return
+    if change["field"] == "tag":
+        Opinion.objects.update_or_create(
+            user=user,
+            work_id=change["work_id"],
+            experience=None,
+            defaults={"tags": value},
+        )
         return
     # update(), not save(): the plan itself is the one event of a bulk edit
     rows = _tracker_rows(user, change["work_id"])
@@ -190,6 +219,8 @@ def _current(user, change):
             user=user, work_id=change["work_id"], mode=change["mode"]
         ).first()
         return row.status if row else None
+    if change["field"] == "tag":
+        return tags_of(user, change["work_id"])
     rating = _rating(user, change["work_id"])
     return None if rating is None else str(rating)
 
@@ -229,10 +260,13 @@ def undo_plan(plan):
     return plan
 
 
-def sync(user):
-    """Give every tracked title of a user its ledger row, so selectors see it."""
+def sync(user, item_ids=None):
+    """Give tracked titles of a user their ledger rows, so selectors see them."""
     for name in TRACKED:
-        for media in apps.get_model("app", name).objects.filter(user=user):
+        rows = apps.get_model("app", name).objects.filter(user=user)
+        if item_ids is not None:
+            rows = rows.filter(item_id__in=item_ids)
+        for media in rows:
             work = Work.objects.filter(item_id=media.item_id).first()
             work = work or work_for_item(media.item)
             Progress.objects.update_or_create(

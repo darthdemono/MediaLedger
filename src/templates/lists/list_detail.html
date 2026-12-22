@@ -58,7 +58,7 @@
       <label>Who can read this list
         <select name="audience" class="bg-[#2c3136] rounded px-2 py-1">{% for value, label in share.choices %}<option value="{{ value }}" {% if value == share.value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
       <button class="bg-indigo-600 rounded px-3 py-1">Save</button>
-      {% if share.value %}<a class="text-indigo-400 hover:underline" href="{% url 'ml_shared_list' user.username custom_list.id %}">Shared page</a>{% endif %}
+      {% if share.value %}<a class="text-indigo-400 hover:underline" href="{{ share.url }}">Shared page</a>{% endif %}
     </form>
   {% endif %}
 

@@ -1,5 +1,6 @@
 import json
 import logging
+from decimal import Decimal
 from pathlib import Path
 from urllib.parse import urlencode
 
@@ -21,6 +22,7 @@ from app import (
     anime_format,
     config,
     details,
+    formatters,
     game_records,
     helpers,
     history_processor,
@@ -51,6 +53,7 @@ from catalog import facets
 from catalog.backfill import KIND, work_for_item
 from events.models import Event
 from ledger import work_page
+from ledger.models import SavedView
 from listens import stats as listen_stats
 from ownership import addons, standing
 from social import privacy
@@ -502,6 +505,7 @@ def media_list(request, username, media_type):
             },
         ),
         "anime_movies": _anime_movie_count(target_user, media_type),
+        **_list_tools(request, target_user, media_type),
     }
 
     # Handle HTMX requests for partial updates. Soft-navigation requests (e.g.
@@ -527,6 +531,28 @@ def media_list(request, username, media_type):
         template_name = "app/media_list.html"
 
     return render(request, template_name, context)
+
+
+def _list_tools(request, target_user, media_type):
+    """Return what my own list page needs to select, edit and save views."""
+    if (
+        request.user != target_user
+        or request.GET.get("preview") == "1"
+        or media_type in (MediaTypes.SEASON.value, MediaTypes.EPISODE.value)
+    ):
+        return {"can_select": False}
+    scale = request.user.rating_scale
+    return {
+        "can_select": True,
+        "cell_statuses": config.statuses_for(media_type),
+        "cell_ratings": [
+            (Decimal(n), str(n / 2), formatters.labelled(Decimal(n), scale))
+            for n in range(1, 11)
+        ],
+        "saved_views": SavedView.objects.filter(
+            user=request.user, media_type=media_type
+        ),
+    }
 
 
 @require_GET

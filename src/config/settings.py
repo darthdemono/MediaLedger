@@ -735,6 +735,10 @@ JOBS_SCHEDULE = {
     "sync_jellyfin_history": {"task": "Sync Jellyfin history", "schedule": 60 * 10},
     "fill_anime_formats": {"task": "Fill anime formats", "schedule": 60 * 60},
     "sync_fixtures": {"task": "Sync fixtures", "schedule": 60 * 60 * 12},
+    "plan_reminders": {
+        "task": "Plan reminders",
+        "schedule": crontab(hour=DAILY_DIGEST_HOUR, minute=15),
+    },
     "cleanup_user_messages": {
         "task": "Cleanup user messages",
         "schedule": 60 * 60 * 24,  # every 24 hours
