@@ -25,7 +25,7 @@ Status words: **done** (shipped and tested), **partial** (shipped with a named g
 | GOG and Amazon via their backends | partial | Heroic's library cache imports for all three; the GOG and Amazon command-line tools are not run directly |
 | Physical media | done | Possessions on any work |
 | Jellyfin mirror | done | Plus "Available, not planned" listing (`ML_JELLYFIN_LISTS`) |
-| Navidrome mirror | done | Albums as available, API key (`NAVIDROME_URL`, `NAVIDROME_API_KEY`) |
+| Navidrome mirror | done | Albums as available, user and password (`NAVIDROME_URL`, `NAVIDROME_USER`, `NAVIDROME_PASSWORD`) |
 | Plex, Emby, Audiobookshelf, Komga mirrors | partial | Built from the official API docs with mocked tests; not tried against a real server |
 | Homepage endpoint | done | `/api/v1/homepage/summary` |
 

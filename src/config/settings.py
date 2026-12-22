@@ -794,7 +794,7 @@ OPTIONAL_JOBS = {
     ),
     "sync_lastfm": (("LASTFM_API_KEY", "LASTFM_USER"), "Sync Last.fm", 60 * 60),
     "mirror_navidrome": (
-        ("NAVIDROME_URL", "NAVIDROME_API_KEY"),
+        ("NAVIDROME_URL", "NAVIDROME_PASSWORD"),
         "Mirror Navidrome",
         60 * 60 * 6,
     ),

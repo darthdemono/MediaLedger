@@ -183,9 +183,9 @@ class ComicDetail(models.Model):
     class Origin(models.TextChoices):
         """Country or tradition."""
 
-        MANGA = "manga", "Manga (Japan)"
-        MANHWA = "manhwa", "Manhwa (Korea)"
-        MANHUA = "manhua", "Manhua (China)"
+        MANGA = "manga", "Manga"
+        MANHWA = "manhwa", "Manhwa"
+        MANHUA = "manhua", "Manhua"
         WESTERN = "western", "Western comic"
         BD = "bd", "Bande dessinee"
         OTHER = "other", "Other"

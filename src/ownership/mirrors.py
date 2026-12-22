@@ -241,7 +241,7 @@ SERVERS = {
         "Audiobookshelf",
         ("AUDIOBOOKSHELF_URL", "AUDIOBOOKSHELF_TOKEN"),
     ),
-    navidrome.SYSTEM: ("Navidrome", ("NAVIDROME_URL", "NAVIDROME_API_KEY")),
+    navidrome.SYSTEM: ("Navidrome", ("NAVIDROME_URL", "NAVIDROME_PASSWORD")),
     "komga": ("Komga", ("KOMGA_URL", "KOMGA_API_KEY")),
 }
 

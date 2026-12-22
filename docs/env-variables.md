@@ -34,7 +34,7 @@ Provider keys can also be read from files or saved in the admin panel. See
 | `LISTENBRAINZ_TOKEN` | Relay every listen submitted to MediaLedger on to ListenBrainz. |
 | `LISTENBRAINZ_USER` | With the token, also pull new ListenBrainz listens every hour. |
 | `LISTENBRAINZ_URL` | Default `https://api.listenbrainz.org`. |
-| `NAVIDROME_URL`, `NAVIDROME_API_KEY` | Mirror the albums on a Navidrome server (Subsonic API key). |
+| `NAVIDROME_URL`, `NAVIDROME_USER`, `NAVIDROME_PASSWORD` | Mirror the albums on a Navidrome server. |
 | `JELLYFIN_URL`, `JELLYFIN_API_KEY` | Mirror a Jellyfin server and list its unseen titles as Available. |
 | `ML_JELLYFIN_LISTS` | Default `True`. Set `False` to stop listing server titles as Available. |
 | `STEAM_API_KEY` | Steam import and Steam achievements. |

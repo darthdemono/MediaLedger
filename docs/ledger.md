@@ -220,7 +220,7 @@ Open **Music** and use **Add a listen by hand**: artist, track, optional album, 
 
 ### ListenBrainz and Navidrome
 
-Set `LISTENBRAINZ_TOKEN` and every listen submitted to MediaLedger is also sent on to ListenBrainz (best effort, never blocking). With `LISTENBRAINZ_USER` as well, new ListenBrainz listens are pulled every hour. Set `NAVIDROME_URL` and `NAVIDROME_API_KEY` to mirror the albums on your server. A Navidrome database (`navidrome.db`) imports like a Koito file and merges with listens already stored, which fills any gap left while a scrobble link was down.
+Set `LISTENBRAINZ_TOKEN` and every listen submitted to MediaLedger is also sent on to ListenBrainz (best effort, never blocking). With `LISTENBRAINZ_USER` as well, new ListenBrainz listens are pulled every hour. Set `NAVIDROME_URL`, `NAVIDROME_USER` and `NAVIDROME_PASSWORD` to mirror the albums on your server. A Navidrome database (`navidrome.db`) imports like a Koito file and merges with listens already stored, which fills any gap left while a scrobble link was down.
 
 Statistics and the Journal both carry a Music section for the chosen date range.
 
