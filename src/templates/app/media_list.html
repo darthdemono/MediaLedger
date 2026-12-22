@@ -144,7 +144,13 @@
     {% elif current_layout == "grid" %}
       <div class="media-grid ml-journal-grid">{% include "app/components/media_grid_items.html" %}</div>
     {% else %}
-      <div class="ml-list">{% include "app/components/media_row_items.html" %}</div>
+      <div x-data="{ view: Object.assign({ hidden: [], dense: false }, JSON.parse(localStorage.getItem('mlList-{{ media_type }}') || '{}')),
+                     save() { localStorage.setItem('mlList-{{ media_type }}', JSON.stringify(this.view)) },
+                     toggle(c) { const h = this.view.hidden; h.includes(c) ? h.splice(h.indexOf(c), 1) : h.push(c); this.save() } }"
+           :class="[view.dense ? 'ml-dense' : '', ...view.hidden.map(c => 'ml-hide-' + c)]">
+        {% include "app/components/list_view_controls.html" %}
+        <div class="ml-list">{% include "app/components/media_row_items.html" %}</div>
+      </div>
     {% endif %}
 
     <div id="loading-indicator" class="htmx-indicator text-center pt-8">

@@ -335,3 +335,38 @@ html[data-theme="amoled"] .ml-take-card { background: #0c0c0d !important; }
 html[data-theme="amoled"] .ml-row-card:hover,
 html[data-theme="amoled"] .mm-row:hover,
 html[data-theme="amoled"] .ml-take-card:hover { background: #151516 !important; }
+
+/* Collapsible side rail (desktop) */
+.ml-rail-toggle { display: none; color: #9ca3af; cursor: pointer; }
+@media (min-width: 1024px) {
+  .ml-rail .ml-side { width: 4.5rem; }
+  .ml-rail .ml-side > div:first-child { padding: 0; justify-content: center; }
+  .ml-rail .ml-side > div:first-child img, .ml-rail .ml-side h1 { display: none; }
+  .ml-rail-toggle { display: block; margin: auto 0 0; padding: 0.4rem; border-top: 1px solid #2c3136; }
+  .ml-rail .ml-side .ml-rail-toggle { display: block; }
+  .ml-rail .ml-side nav { padding: 0.5rem; }
+  .ml-rail .ml-side details > ul, .ml-rail .ml-side span.flex-1, .ml-rail .ml-side a > span,
+  .ml-rail .ml-side button > span, .ml-rail .ml-side summary > svg:last-child { display: none; }
+}
+
+/* Phone bottom bar */
+.ml-bottombar { display: none; }
+@media (max-width: 1023px) {
+  body { padding-bottom: 3.75rem; }
+  .ml-bottombar { position: fixed; inset: auto 0 0 0; z-index: 20; display: flex; justify-content: space-around; padding: 0.4rem 0 calc(0.4rem + env(safe-area-inset-bottom)); background: #1a1d20; border-top: 1px solid #2c3136; }
+  .ml-bottombar a { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; min-width: 3.5rem; font-size: 0.7rem; color: #9ca3af; }
+  .ml-bottombar a[aria-current="page"] { color: #fff; }
+}
+
+/* List view: column picker and density */
+.ml-columns { position: relative; }
+.ml-columns summary { cursor: pointer; padding: 0.25rem 0.75rem; border-radius: 0.5rem; background: #2a2f35; list-style: none; }
+.ml-columns fieldset { position: absolute; right: 0; z-index: 15; display: flex; flex-direction: column; gap: 0.35rem; margin-top: 0.35rem; padding: 0.75rem; min-width: 10rem; border-radius: 0.5rem; background: #39404b; }
+.ml-dense .ml-list { gap: 0.2rem; }
+.ml-dense .ml-row-card { padding: 0.25rem 0.75rem; }
+.ml-dense .ml-row-cover { width: 2.5rem; }
+.ml-dense .ml-row-score { font-size: 1.2rem; }
+.ml-dense .ml-row-main { gap: 0; }
+.ml-hide-cover .ml-row-cover, .ml-hide-progress .ml-col-progress, .ml-hide-comment .ml-col-comment,
+.ml-hide-details .ml-rec-fields, .ml-hide-score .ml-row-score, .ml-hide-status .ml-row-status,
+.ml-hide-date .ml-row-side .ml-card-date { display: none; }

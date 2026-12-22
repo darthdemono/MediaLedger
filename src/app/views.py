@@ -17,6 +17,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from app import (
+    activity,
     anime_format,
     config,
     details,
@@ -47,7 +48,6 @@ from app.models import (
 from app.providers import manual, services, tmdb
 from app.templatetags import app_tags
 from events.models import Event
-from listens import journal as music_journal
 from listens import stats as listen_stats
 from ownership import addons, standing
 from users.models import (
@@ -117,6 +117,9 @@ def home(request):
         "sort_choices": HomeSortChoices.choices,
         "hide_unreleased": hide_unreleased,
         "items_limit": items_limit,
+        "recent_days": history_processor.build_journal_days(
+            activity.recent(request.user), request.user
+        ),
     }
     return render(request, "app/home.html", context)
 
@@ -951,18 +954,7 @@ def history_modal(
     )
 
     total_medias = user_medias.count()
-    timeline_entries = []
-    for index, media in enumerate(user_medias, start=1):
-        if history := media.history.all():
-            media_entry_number = total_medias - index + 1
-            timeline_entries.extend(
-                history_processor.process_history_entries(
-                    history,
-                    media_type,
-                    media_entry_number,
-                    request.user,
-                ),
-            )
+    timeline_entries = activity.work_history(request.user, user_medias, media_type)
     return render(
         request,
         "app/components/fill_history.html",
@@ -1111,18 +1103,13 @@ def journal(request):
     # row, so each request reads at most one page per media type regardless of
     # scroll depth (never re-scanning everything above the current page).
     cursor = history_processor.parse_journal_cursor(request)
-    page_rows, has_next = history_processor.get_journal_page(
+    entries, page_rows, has_next = activity.feed(
         request.user,
         start_date,
         end_date,
         limit=items_per_page,
         cursor=cursor,
     )
-    entries = history_processor.build_journal_entries(page_rows, request.user)
-    # Music has no history table: add one listening summary per day in this span.
-    upper = cursor[0] if cursor is not None else None
-    lower = page_rows[-1][0] if has_next and page_rows else start_date
-    entries = music_journal.merge(entries, request.user, lower, upper)
     journal_days = history_processor.build_journal_days(entries, request.user)
 
     # Preserve the active date range when the feed paginates via HTMX.

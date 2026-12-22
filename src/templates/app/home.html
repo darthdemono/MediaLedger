@@ -49,6 +49,7 @@
       <a class="px-3 py-1 rounded-full bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]" href="{% url 'ml_connections' user.username %}">{% trans "Connections" %}</a>
       <a class="px-3 py-1 rounded-full bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]" href="{% url 'ml_import_music' user.username %}">{% trans "Import" %}</a>
     </p>
+    {% if recent_days %}{% include "app/components/recent_activity.html" %}{% endif %}
     <div class="space-y-15">
       {% for section in home_sections %}
         {% include "app/components/home_section.html" with section=section %}

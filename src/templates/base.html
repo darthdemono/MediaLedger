@@ -64,7 +64,9 @@
     {% block body %}
       {# Main container for the layout #}
       <div class="flex min-h-screen bg-[#212529] text-gray-100"
-           x-data="{ isMobileMenuOpen: false }">
+           x-data="{ isMobileMenuOpen: false, rail: localStorage.getItem('mlRail') === '1' }"
+           x-init="$watch('rail', on => localStorage.setItem('mlRail', on ? '1' : ''))"
+           :class="{ 'ml-rail': rail }">
 
         {# Mobile menu overlay #}
         <div x-show="isMobileMenuOpen"
@@ -72,7 +74,8 @@
              @click="isMobileMenuOpen = false"></div>
 
         {# Sidebar #}
-        <aside class="fixed top-0 left-0 z-40 h-screen w-64 bg-[#1a1d20] transform transition-transform duration-300 ease-in-out border-r border-[#2c3136] -translate-x-full lg:translate-x-0 lg:sticky flex flex-col"
+        <aside @click="const s = $event.target.closest('summary'); if (rail && s && window.innerWidth >= 1024) { $event.preventDefault(); rail = false; s.parentElement.open = true }"
+               class="ml-side fixed top-0 left-0 z-40 h-screen w-64 bg-[#1a1d20] transform transition-transform duration-300 ease-in-out border-r border-[#2c3136] -translate-x-full lg:translate-x-0 lg:sticky flex flex-col"
                :class="isMobileMenuOpen ? 'translate-x-0' : ''">
           <div class="h-16 flex items-center px-6 gap-3">
             <img src="{% static 'img/medialedger-logo.png' %}" alt="" class="w-8 h-8 rounded-md">
@@ -219,6 +222,14 @@
 
           {% block anonymous_login %}
           {% endblock anonymous_login %}
+
+          {# Last in the sidebar so it does not shift the order of the buttons above the fold. #}
+            <button type="button"
+                    class="ml-rail-toggle"
+                    @click="rail = !rail"
+                    :aria-expanded="(!rail).toString()"
+                    aria-label="{% trans 'Collapse or expand the sidebar' %}"
+                    x-text="rail ? '»' : '«'">«</button>
         </aside>
 
         {# Main content #}
@@ -307,6 +318,16 @@
         </div>
       </div>
     {% endblock body %}
+
+    {% if user.is_authenticated %}
+      <nav class="ml-bottombar" aria-label="{% trans 'Quick navigation' %}">
+        <a href="{% url 'home' %}" {% if request.path == "/" %}aria-current="page"{% endif %}>{% include "app/icons/house.svg" with classes="w-5 h-5" %}<span>{% trans "Home" %}</span></a>
+        <a href="{% url 'search' %}" onclick="const i = document.getElementById('global-search'); if (i) { event.preventDefault(); window.scrollTo(0, 0); i.focus() }">{% include "app/icons/magnifying-glass.svg" with classes="w-5 h-5" %}<span>{% trans "Search" %}</span></a>
+        <a href="{% url 'create_entry' %}">{% include "app/icons/circle-plus.svg" with classes="w-5 h-5" %}<span>{% trans "Add" %}</span></a>
+        <a href="{% url 'journal_overview' %}">{% include "app/icons/history.svg" with classes="w-5 h-5" %}<span>{% trans "Journal" %}</span></a>
+        <a href="{% url 'public_home' user.username %}">{% include "users/components/avatar.html" with who=user size="w-5 h-5" %}<span>{% trans "Profile" %}</span></a>
+      </nav>
+    {% endif %}
 
     <div class="fixed top-24 right-0 left-0 {% block messages_sidebar_offset %}lg:left-64{% endblock messages_sidebar_offset %} z-50 flex justify-center pointer-events-none">
       <div id="messages-list"
