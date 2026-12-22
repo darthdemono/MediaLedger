@@ -16,31 +16,32 @@ from app.providers import services
 
 logger = logging.getLogger(__name__)
 
-PAGE = 100  # Jikan's page size
-URL = "https://api.jikan.moe/v4/anime/{}/episodes"
+PAGE = 100  # episodes per page
+URL = "https://api.ani.zip/mappings"
 DAY = 86400
 
 
-def fetch(mal_id, page):
-    """Return {number: episode} from Jikan, empty when it cannot be reached."""
-    key = f"jikan_episodes_{mal_id}_{page}"
+def fetch(mal_id):
+    """Return {number: episode} from ani.zip, empty when it cannot be reached."""
+    key = f"anizip_episodes_{mal_id}"
     found = cache.get(key)
     if found is None:
         try:
-            response = requests.get(
-                URL.format(mal_id), params={"page": page}, timeout=8
-            )
+            response = requests.get(URL, params={"mal_id": mal_id}, timeout=10)
             response.raise_for_status()
             found = {
-                row["mal_id"]: {
-                    "title": row.get("title") or "",
-                    "aired": (row.get("aired") or "")[:10],
-                    "filler": row.get("filler"),
-                    "recap": row.get("recap"),
+                int(number): {
+                    "title": (row.get("title") or {}).get("en")
+                    or (row.get("title") or {}).get("x-jat")
+                    or "",
+                    "aired": row.get("airdate") or "",
+                    "overview": row.get("overview") or "",
+                    "image": row.get("image") or "",
                 }
-                for row in response.json()["data"]
+                for number, row in response.json()["episodes"].items()
+                if number.isdigit()  # specials are keyed S1, S2
             }
-        except (requests.RequestException, ValueError, KeyError):
+        except (requests.RequestException, ValueError, KeyError, AttributeError):
             logger.warning("No episode list for MAL anime %s", mal_id)
             cache.set(key, {}, 600)
             return {}
@@ -59,10 +60,10 @@ def _total(item):
 def _panel(request, item):
     raw = request.GET.get("page", request.POST.get("page", "1"))
     page = max(int(raw), 1) if raw.isdigit() else 1
-    details = fetch(item.media_id, page) if item.source == Sources.MAL.value else {}
+    details = fetch(item.media_id) if item.source == Sources.MAL.value else {}
     first = (page - 1) * PAGE + 1
-    total = _total(item)
-    numbers = set(range(first, min(total, page * PAGE) + 1)) | set(details)
+    total = max(_total(item), max(details, default=0))
+    numbers = range(first, min(total, page * PAGE) + 1)
     mine = {
         e.number: e for e in AnimeEpisode.objects.filter(user=request.user, item=item)
     }
@@ -79,13 +80,13 @@ def _panel(request, item):
             if n in mine and mine[n].score is not None
             else "",
         }
-        for n in sorted(numbers)
+        for n in numbers
     ]
     context = {
         "item": item,
         "rows": rows,
         "page": page,
-        "has_next": total > page * PAGE or len(details) == PAGE,
+        "has_next": total > page * PAGE,
         "score_scale": scale if formatters.converts(scale) else "",
     }
     return render(request, "app/components/anime_episodes.html", context)

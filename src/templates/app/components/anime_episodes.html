@@ -7,12 +7,16 @@
         <div class="flex flex-wrap items-baseline gap-x-3">
           <span class="font-semibold">E{{ e.number }}</span>
           <span class="flex-1 min-w-0">{{ e.title }}</span>
-          {% if e.filler %}<span class="text-xs text-amber-300">{% trans "Filler" %}</span>{% endif %}
-          {% if e.recap %}<span class="text-xs text-gray-400">{% trans "Recap" %}</span>{% endif %}
           <span class="text-xs text-gray-500">{{ e.aired }}</span>
           {% if e.watched %}<span class="text-xs text-emerald-400">{% trans "Watched" %}</span>{% endif %}
           {% if e.mine.score is not None %}<span class="text-amber-300 font-semibold">{{ e.mine.score|score_text:user }}</span>{% endif %}
         </div>
+        {% if e.overview %}
+          <div class="flex gap-3 mt-2">
+            {% if e.image %}<img class="w-32 h-18 object-cover rounded shrink-0" loading="lazy" src="{{ e.image }}" alt="">{% endif %}
+            <p class="text-xs text-gray-400 line-clamp-3">{{ e.overview }}</p>
+          </div>
+        {% endif %}
         {% if e.mine.notes %}<div class="ml-md text-gray-300 mt-1">{{ e.mine.notes|md }}</div>{% endif %}
         <details class="mt-1">
           <summary class="text-xs text-indigo-300 cursor-pointer">{% trans "Rate or comment" %}</summary>
