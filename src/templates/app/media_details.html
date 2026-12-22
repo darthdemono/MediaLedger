@@ -444,6 +444,9 @@
           {% endif %}
         {% endif %}
 
+            {% if current_instance.show_parts %}
+              <div class="bg-[#2a2f35] p-4 rounded-lg mb-3 text-start">{% include "app/components/media_parts.html" with media=current_instance %}</div>
+            {% endif %}
             {# Your words first #}
             {% if current_instance.notes %}
               <div class="bg-[#2a2f35] p-4 rounded-lg mb-3 text-start"
@@ -491,8 +494,9 @@
           </section>
         {% endif %}
 
-        {% if media_type == MediaTypes.ANIME.value and current_instance %}
-          <div hx-get="{% url 'anime_panel' current_instance.item.id %}" hx-trigger="load" hx-swap="outerHTML"></div>
+        {% if anime_item %}
+          <div hx-get="{% url 'anime_episodes' anime_item.id %}" hx-trigger="load" hx-swap="outerHTML"></div>
+          <div hx-get="{% url 'anime_panel' anime_item.id %}" hx-trigger="load" hx-swap="outerHTML"></div>
         {% endif %}
         {# Related Media #}
         {% if media.related %}

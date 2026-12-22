@@ -1,6 +1,7 @@
 from django.urls import path, register_converter
 
 from app import (
+    anime_episodes,
     anime_links,
     converters,
     game_records,
@@ -24,6 +25,12 @@ urlpatterns = [
     path("u/<str:username>/library", public.library, name="public_library"),
     path("game-data/<int:item_id>/", game_records.panel, name="game_panel"),
     path("game-data/<int:item_id>/hide", game_records.hide, name="game_hide"),
+    path("anime-episodes/<int:item_id>/", anime_episodes.panel, name="anime_episodes"),
+    path(
+        "anime-episodes/<int:item_id>/save",
+        anime_episodes.save,
+        name="anime_episode_save",
+    ),
     path("anime-link/<int:item_id>/", anime_links.panel, name="anime_panel"),
     path("anime-link/<int:item_id>/set", anime_links.link, name="anime_link"),
     path("anime-link/<int:item_id>/clear", anime_links.unlink, name="anime_unlink"),

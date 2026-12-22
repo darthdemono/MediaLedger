@@ -11,7 +11,7 @@ from django.utils.safestring import mark_safe
 from django.utils.translation import pgettext
 from unidecode import unidecode
 
-from app import config, formatters, helpers
+from app import breakdown, config, formatters, helpers
 from app.models import MediaTypes, Sources, Status
 from ledger.richtext import _spoilers as richtext_spoilers
 from users.models import WATCH_PROVIDER_REGION_UNSET
@@ -728,6 +728,12 @@ def get_pagination_range(current_page, total_pages, window):
         result.append(total_pages)
 
     return result
+
+
+@register.filter
+def parts(media):
+    """Return [(label, score)] of a title's seasons or episodes, when switched on."""
+    return breakdown.parts(media)
 
 
 @register.filter

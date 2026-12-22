@@ -6,7 +6,7 @@ from app.models import Item, MediaTypes, Sources
 
 logger = logging.getLogger(__name__)
 
-KINDS = [("show", "Shows"), ("movie", "Movies")]
+KINDS = [("show", "Shows"), ("movie", "Movies"), ("season", "Seasons")]
 
 
 def kind(media_format):
@@ -19,6 +19,14 @@ def kind_q(wanted):
     """Return a Q that selects anime of one kind through their item."""
     from django.db.models import Q  # noqa: PLC0415
 
+    from app.models import AnimeLink  # noqa: PLC0415
+
+    if wanted == "season":
+        # every season entry, the first one of each show included
+        links = AnimeLink.objects.filter(kind=AnimeLink.Kind.SEASON)
+        return Q(item_id__in=links.values("child_id")) | Q(
+            item_id__in=links.values("parent_id")
+        )
     movies = Q(item__format__iexact="Movie")
     return movies if wanted == "movie" else ~movies
 

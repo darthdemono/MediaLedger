@@ -382,6 +382,11 @@ class AnimeForm(MediaForm):
         """Bind form to model."""
 
         model = Anime
+        fields = [*MediaForm.Meta.fields, "show_parts"]
+        labels = {
+            **MediaForm.Meta.labels,
+            "show_parts": _("Show season or episode ratings"),
+        }
 
 
 class MovieForm(MediaForm):
@@ -470,7 +475,8 @@ class TvForm(MediaForm):
         """Bind form to model."""
 
         model = TV
-        fields = ["score", "status", "notes"]
+        fields = ["score", "status", "notes", "show_parts"]
+        labels = {**MediaForm.Meta.labels, "show_parts": _("Show season ratings")}
 
 
 class SeasonForm(MediaForm):
@@ -486,7 +492,9 @@ class SeasonForm(MediaForm):
             "score",
             "status",
             "notes",
+            "show_parts",
         ]
+        labels = {**MediaForm.Meta.labels, "show_parts": _("Show episode ratings")}
 
 
 class EpisodeForm(forms.ModelForm):

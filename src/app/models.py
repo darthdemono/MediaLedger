@@ -1177,6 +1177,7 @@ class TV(Media):
     """Model for TV shows."""
 
     tracker = FieldTracker()
+    show_parts = models.BooleanField(default=False)  # show per-part ratings
 
     class Meta:
         """Meta options for the model."""
@@ -1563,6 +1564,7 @@ class Season(Media):
         on_delete=models.CASCADE,
         related_name="seasons",
     )
+    show_parts = models.BooleanField(default=False)  # show per-part ratings
 
     tracker = FieldTracker()
 
@@ -2122,6 +2124,7 @@ class Anime(Media):
     """Model for anime."""
 
     tracker = FieldTracker()
+    show_parts = models.BooleanField(default=False)  # show per-part ratings
 
 
 class Movie(Media):
@@ -2244,3 +2247,27 @@ class AnimeLink(models.Model):
     def __str__(self):
         """Return child, kind and parent."""
         return f"{self.child} is {self.kind} of {self.parent}"
+
+
+class AnimeEpisode(models.Model):
+    """Your rating and comment on one episode of an anime entry."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    item = models.ForeignKey(Item, on_delete=models.CASCADE)
+    number = models.PositiveIntegerField()
+    score = models.DecimalField(max_digits=3, decimal_places=1, null=True, blank=True)
+    notes = models.TextField(blank=True, default="")
+
+    class Meta:
+        """One record per episode and user."""
+
+        ordering = ["number"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "item", "number"], name="app_animeepisode_one"
+            )
+        ]
+
+    def __str__(self):
+        """Name the episode."""
+        return f"{self.item} E{self.number}"

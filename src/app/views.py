@@ -42,6 +42,7 @@ from app.models import (
     AnimeLink,
     BasicMedia,
     Episode,
+    Item,
     MediaTypes,
     Season,
     Sources,
@@ -213,6 +214,8 @@ def _for_visitors(request, target_user, media_type, queryset):
         queryset = queryset.exclude(
             privacy.item_q(privacy.hidden_works(target_user, _as_viewer(request)))
         )
+    if media_type == MediaTypes.ANIME.value and request.GET.get("kind") == "season":
+        return visitor, queryset  # asking for seasons, so keep the linked ones
     return visitor, _hide_linked(target_user, media_type, queryset)
 
 
@@ -635,6 +638,21 @@ def _work_context(
     return work_page.context(user, work) if work else {}
 
 
+def _anime_item(source, media_type, media_id, metadata, instance):
+    """Return the Item of an anime page, so it can be placed without tracking it."""
+    if media_type != MediaTypes.ANIME.value:
+        return None
+    if instance:
+        return instance.item
+    item, _created = Item.objects.get_or_create(
+        media_id=media_id,
+        source=source,
+        media_type=media_type,
+        defaults={"title": metadata["title"], "image": metadata["image"]},
+    )
+    return item
+
+
 @require_GET
 def media_details(request, source, media_type, media_id, title):  # noqa: ARG001 title for URL
     """Return the details page for a media item."""
@@ -670,6 +688,9 @@ def media_details(request, source, media_type, media_id, title):  # noqa: ARG001
         "media_type": media_type,
         "user_medias": user_medias,
         "current_instance": current_instance,
+        "anime_item": _anime_item(
+            source, media_type, media_id, media_metadata, current_instance
+        ),
         "watch_providers": watch_providers,
         "watch_provider_region": request.user.watch_provider_region,
         **_work_context(

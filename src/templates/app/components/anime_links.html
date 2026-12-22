@@ -10,9 +10,9 @@
   {% endif %}
   {% for heading, links in groups %}
     <h3 class="text-sm font-semibold text-gray-300 mt-3 mb-2">{% trans heading %} <span class="text-gray-500 font-normal">{{ links|length }}</span></h3>
-    <div class="flex gap-3 overflow-x-auto pb-2">
+    <div class="flex flex-wrap gap-3 pb-2">
       {% for l in links %}
-        <a class="w-28 shrink-0 text-xs" href="{% url 'media_details' l.child.source l.child.media_type l.child.media_id l.child.title|slugify %}">
+        <a class="w-28 text-xs{% if l.child.id == item.id %} rounded ring-2 ring-indigo-500{% endif %}" href="{% url 'media_details' l.child.source l.child.media_type l.child.media_id l.child.title|slugify %}">
           <img class="w-28 h-40 object-cover rounded" loading="lazy" src="{{ l.child.image }}" alt="">
           <span class="block mt-1 text-gray-400">{% if l.kind == "season" %}{% trans "Season" %} {{ l.number }}{% elif l.kind == "movie" %}{% trans "Movie" %} {{ l.number }}{% else %}{% trans "Special" %} {{ l.number }}{% endif %}</span>
           <span class="block text-indigo-300 line-clamp-2">{{ l.child.title }}</span>

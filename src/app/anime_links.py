@@ -39,6 +39,28 @@ def _groups(links):
     ]
 
 
+def _root(mine, item):
+    """Climb to the entry everything else sits under."""
+    seen = set()
+    while item.pk not in seen:
+        seen.add(item.pk)
+        link = mine.filter(child=item).select_related("parent").first()
+        if not link:
+            break
+        item = link.parent
+    return item
+
+
+def _family(mine, root):
+    """Return the groups under root, the root itself counting as season 1."""
+    links = list(mine.filter(parent=root).select_related("child"))
+    if any(x.kind == AnimeLink.Kind.SEASON and x.number != 1 for x in links):
+        links.append(
+            AnimeLink(child=root, parent=root, kind=AnimeLink.Kind.SEASON, number=1)
+        )
+    return _groups(links)
+
+
 def _panel(request, item):
     mine = AnimeLink.objects.filter(user=request.user)
     tracked = (
@@ -53,8 +75,7 @@ def _panel(request, item):
         {
             "item": item,
             "up": mine.filter(child=item).select_related("parent").first(),
-            "down": mine.filter(parent=item).select_related("child"),
-            "groups": _groups(mine.filter(parent=item).select_related("child")),
+            "groups": _family(mine, _root(mine, item)),
             "choices": [a.item for a in tracked],
             "kinds": AnimeLink.Kind.choices,
         },

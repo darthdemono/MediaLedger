@@ -1,5 +1,6 @@
 {% load i18n app_tags %}
 {# A comment under a card or row, Markdown rendered, with a delete button for the owner. #}
+{% if media.show_parts and request.user == user and not preview %}{% include "app/components/media_parts.html" %}{% endif %}
 {% if media.notes %}
   <div class="ml-snip">
     <div class="ml-snip-text ml-md">{{ media.notes|md }}</div>

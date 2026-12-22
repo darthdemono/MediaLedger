@@ -114,6 +114,12 @@ def _type_entries(user, enabled_types):
         url = reverse("medialist", args=[user.username, media_type])
         label = str(media_type_readable_plural(media_type))
         children = _facet_children(key, media_type, url)
+        if media_type == "tv":
+            seasons = reverse("medialist", args=[user.username, "season"])
+            children = [
+                _node(f"{key}/show", "TV Shows", url),
+                _node(f"{key}/season", "TV Seasons", seasons),
+            ]
         groups[group].append(_node(key, label, url, children))
     return groups
 
@@ -342,7 +348,7 @@ def _visual_filled(user, shelf):
     )
 
 
-def _filled(user, key):  # noqa: C901, PLR0911 - one line per kind of library
+def _filled(user, key):  # noqa: C901, PLR0911, PLR0912 - one per kind of library
     """Return False for a library entry that would open an empty page."""
     group, _, rest = key.partition("/")
     name, _, value = rest.partition("/")
@@ -358,6 +364,10 @@ def _filled(user, key):  # noqa: C901, PLR0911 - one line per kind of library
         return bool(diary.podcasts(user))
     if key == "watch/videos":
         return bool(diary.videos(user))
+    if key == "watch/tv/season":
+        return has_items(user, "season")
+    if key == "watch/tv/show":
+        return has_items(user, "tv")
     if key in EVENT_KINDS:
         return Event.objects.filter(type=EVENT_KINDS[key]).exists()
     if name in MediaTypes.values and CATEGORY.get(name) == group:
