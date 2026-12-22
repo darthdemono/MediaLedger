@@ -99,11 +99,11 @@ A profile is private until you turn that off. A public one also serves `/u/<name
 
 ## Events
 
-**Events** (`/ml/events/`) are matches, race sessions, concerts and plays. They are not works: each has a time, venue, competition, season, participants and result, and you set Planned, Attended or Watched, a half-star rating and a note. Add them by hand; an event with a source id is never added twice. No sports data feed is built in.
+**Events** (`/ml/events/`) are matches, race sessions, concerts and plays. They are not works: each has a time, venue, competition, season, participants and result, and you set Planned, Attended or Watched, a half-star rating and a note. Add them by hand, or follow a competition or team with its TheSportsDB id and fixtures and results arrive twice a day. With the daily digest on, the next day's followed fixtures are pushed to your notification addresses, without scores.
 
 ## Online video
 
-The Library page has **Add video**. Paste a YouTube link (watch, youtu.be, shorts) and MediaLedger reads the title and channel from YouTube's public oEmbed, makes a Video work, links it from its channel (a channel is a work that "contains" its videos) and plans it. Adding the same link again changes nothing.
+The Library page has **Add video**. Paste a YouTube link (watch, youtu.be, shorts) and MediaLedger reads the title and channel from YouTube's public oEmbed, makes a Video work, links it from its channel (a channel is a work that "contains" its videos) and plans it. Adding the same link again changes nothing. A playlist link (`/playlist?list=`) or channel link (`/channel/UC...`) makes a container and adds the videos in YouTube's public feed, which holds the latest 15; adding it again picks up new ones.
 
 ## MCP server
 
@@ -111,7 +111,7 @@ The Library page has **Add video**. Paste a YouTube link (watch, youtu.be, short
 
 ## Plugins
 
-A plugin is a separate program with a `manifest.json` (id, version, entry file, declared credential fields, limits). `python manage.py plugin check|approve|revoke|run|audit FOLDER --user me` manages it. Every run happens inside **bubblewrap** with all namespaces unshared (so no network), the plugin folder read-only, a scratch folder, an empty environment, and CPU, memory, file size and time limits. A credential reaches a plugin only after `plugin approve --yes --field NAME` for that exact version, and goes in on stdin, never in the environment. Every approval, run and refusal is written to an audit log. Install `bubblewrap` on the host; without it plugins refuse to run, and in a default Docker container the kernel usually blocks it. A plugin that declares network domains is refused: filtering egress by domain needs a container backend that is not built. Plugins are not signed or distributed by MediaLedger.
+A plugin is a separate program with a `manifest.json` (id, version, entry file, declared credential fields, limits). `python manage.py plugin check|approve|revoke|run|audit FOLDER --user me` manages it. Every run happens inside **bubblewrap** with all namespaces unshared (so no network), the plugin folder read-only, a scratch folder, an empty environment, and CPU, memory, file size and time limits. A credential reaches a plugin only after `plugin approve --yes --field NAME` for that exact version, and goes in on stdin, never in the environment. Every approval, run and refusal is written to an audit log. Install `bubblewrap` on the host; without it plugins refuse to run, and in a default Docker container the kernel usually blocks it. A plugin that declares network domains is refused: filtering egress by domain needs a container backend that is not built. Plugins are not signed or distributed by MediaLedger. Set `ML_PLUGIN_DIR` to a folder of plugin folders to list them on the **Plugins** page. A sample is in `docs/examples/plugin-hello`.
 
 ## Backups
 
@@ -130,7 +130,7 @@ every_hours = 24
 verify = true                       # read the backup back as a restore test
 ```
 
-Jobs are checked hourly and run when due. Every backup gets a `.sha256` file. A job is only reported ok when its restore test passes: the checksum matches, the zip and each export parse, and the database copy passes SQLite's integrity check and has the ledger tables. Settings > Advanced (administrators) lists the latest runs and has **Back up now** and **Test restore**. Copying the files off the machine is left to your own tool (rsync, restic, rclone) pointed at the folder.
+Jobs are checked hourly and run when due. Every backup gets a `.sha256` file. A job is only reported ok when its restore test passes: the checksum matches, the zip and each export parse, and the database copy passes SQLite's integrity check and has the ledger tables. Settings > Advanced (administrators) lists the latest runs and has **Back up now** and **Test restore**. A second folder, such as another disk, is built in: `copy_to = "/mnt/offsite"`, with `copy_require_mountpoint` and `copy_keep` as optional keys. The copy is checksum-checked. Anything remote or encrypted is left to your own tool (rsync, restic, rclone).
 
 ```bash
 docker exec medialedger python manage.py backup --dir /medialedger/db/backups
@@ -144,6 +144,25 @@ A job can also hold `after = ["rclone", "copy", "{path}", "remote:medialedger"]`
 ## Rip queue and catch up
 
 The Library page links **Rip queue** (discs you own, not disposed of, that are on none of your servers) and **Catch up** (unseen works released in the last 14 days or due in the next 30, in franchises where you track something).
+
+## What next, parity report and courses
+
+**What next** lists things you want, planned or own and have not started, wanted ones first and then by how you rate their kind. **Parity report** takes a Letterboxd, IMDb or Goodreads CSV or a MyAnimeList XML export and lists the titles you have no record of; nothing is imported or stored. **Courses** (under Read) adds a course by title; log and rate it on its page. Under **Settings > Preferences** you can pick which source search tries first where a medium has more than one.
+
+## Read-only root filesystem
+
+The entrypoint writes only to `db`, `/tmp` and nginx's own folders, so this Compose addition should work (not yet run in a container):
+
+```yaml
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /run
+      - /var/log/nginx
+      - /var/lib/nginx
+```
+
+Keep `PUID` and `PGID` at the image's own ids: changing them needs a writable `/etc`.
 
 ## Health, upgrades and speed
 

@@ -14,7 +14,7 @@ Status words: **done** (shipped and tested), **partial** (shipped with a named g
 | RetroAchievements | done | Per game, user's own web API key, entered per request and not stored |
 | SteamGridDB art | done | `STEAMGRIDDB_API_KEY`; never replaces an image you chose |
 | OMDb and IMDb dataset lookups | open | IMDb has no API; the ratings CSV import exists. OMDb adds nothing TMDB lacks |
-| Provider priority order per media type | open | The base project picks one source per type; a priority list is a larger change to its search |
+| Provider priority order per media type | partial | Each user picks the source tried first (Preferences); there is no automatic fallback down a list |
 | UnENVerse connector (secrets backend) | partial | Phase 7c, see below. The research itself says one-click approval needs a new endpoint in unv-server, a change in that repository. Env and `*_FILE` secrets work today |
 
 ## Stores and servers
@@ -71,7 +71,7 @@ Status words: **done** (shipped and tested), **partial** (shipped with a named g
 |---|---|---|
 | Full Markdown vault with version stamps | done | Every tracked work, index, wikilinks, stamp-checked import. Obsidian Bases files are not generated |
 | `ml` command with plan, apply and undo | done | A Django command with a JSON envelope and exit codes. It calls the database directly, not the REST API |
-| Per-token scopes and audit log for the CLI | open | The command runs as the server administrator; plans are stored |
+| Per-token scopes and audit log for the CLI | done | `ML_TOKEN` limits the `ml` command and MCP server to a key's scopes; both keep an audit log |
 | UnENVerse connector | partial | `NAME_FILE` secrets and `unv exec` work. One-click approval needs a new endpoint in unv-server, a change in that repository |
 
 ## Phase 8: reliability (0.6.0)
@@ -80,12 +80,12 @@ Status words: **done** (shipped and tested), **partial** (shipped with a named g
 |---|---|---|
 | Configurable backups | done | TOML jobs: parts, folder, keep, schedule, mount check, checksum |
 | Restore tests | done | Run after every backup and on demand |
-| Backup targets over rclone, restic or borg, encryption, bandwidth limits, notifications | partial | A job can run an `after` command (your own rclone, restic or borg, if installed in the container) and an `on_failure` command; a failed `after` marks the run failed. No built-in targets, encryption or bandwidth limits |
+| Backup targets over rclone, restic or borg, encryption, bandwidth limits, notifications | partial | A second folder (`copy_to`, checksum-checked) is built in; an `after` command covers rclone, restic or borg if installed in the container. No built-in remote targets, encryption or bandwidth limits |
 | Profiling against targets | done | `bench_library`; it found and fixed a failing JSONL export and a slow vault export at 20,000 works |
 | CI performance gate | open | Needs a workflow change, which must be its own change |
 | Health checks | done | `/health/` and `/ml/status` |
 | Upgrade tooling | done | `upgrade_check --backup` |
-| Hardening | partial | Capabilities dropped, no-new-privileges, memory and CPU limits, tested. A read-only root filesystem fails because the entrypoint rewrites system files at start |
+| Hardening | partial | Capabilities dropped, no-new-privileges, memory and CPU limits, tested. The entrypoint no longer rewrites system files, so a read-only root should work with tmpfs mounts; not yet run in a container |
 | Multi-arch images | partial | The workflow builds amd64 and arm64; it has not run on real arm64 hardware |
 
 ## Phase 9: expansion (0.7.0)
@@ -94,14 +94,23 @@ Status words: **done** (shipped and tested), **partial** (shipped with a named g
 | --- | --- | --- |
 | Friends, shared plans, threaded comments | done | One query layer (`social/access.py`) with tests for strangers, replies and membership |
 | Public profiles, cross-instance following | open | Out of plan (cross-instance); public profiles not built |
-| Sports and other events | done | Event and attendance, by hand; no data feed (no source verified) |
-| Online video | partial | YouTube links with oEmbed titles and channel containers; other sites and playlists open |
+| Sports and other events | done | Event and attendance, by hand; followed competitions and teams get fixtures from TheSportsDB and a next-day alert |
+| Online video | partial | YouTube videos, playlists and channels (public feeds, latest 15); other sites open |
 | MCP server | done | stdio, five tools, approval required for writes; no network transport |
-| Isolated plugins | partial | bubblewrap sandbox, approvals, audit log, limits; network-using plugins refused, no signing, no registry, not usable in a default Docker container |
+| Isolated plugins | partial | bubblewrap sandbox, approvals, audit log, limits, catalogue page, sample plugin; network-using plugins refused, no signing or install from URL, not usable in a default Docker container |
 
 ## Not in 0.7.0
 
-Nothing from the plan remains unstarted; the open rows above are decisions or need hardware, a data source or an image change.
+See the open rows above and the table below.
+
+## Phases 12 to 15: what is left
+
+| Phase | Done | Not built, and why |
+|---|---|---|
+| 12 sports and video | Follows with fixtures, alerts, .ics, classic shelf, key moments; videos, playlists, channels, Takeout history | football-data.org and YouTube Data API (need keys), OpenF1 and Cricsheet sources, Twitch, Vimeo, Nebula, podcast RSS, yt-dlp plugin |
+| 13 coverage | Preferred search source, audiobook facet, courses page | Plex, Emby, Audiobookshelf, Komga mirrors (need servers), OMDb (key), visual novel and board-game facets, subscription tracker, cost per hour |
+| 14 insight | Rewind with a static page, taste, what next (by medium and ownership), parity report, Letterboxd, MAL, AniList and Goodreads exports | What next by mood or length (no such data), RecompAchievements, Xbox and PSN (no route), rank auto-fetch |
+| 15 platform | Plugin catalogue and sample, second backup folder, read-only root in the entrypoint, llms.txt and JSON-LD | Signed manifests, network plugins, ActivityPub (out of plan), arm64 hardware run, CI performance gate, remote encrypted backups, UnENVerse one-click (needs unv-server) |
 
 ## TV, anime and films (0.11.0)
 

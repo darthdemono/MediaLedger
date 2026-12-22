@@ -43,6 +43,7 @@ Provider keys can also be read from files or saved in the admin panel. See
 | `ML_NAVIDROME_DB` | Path to Navidrome's `navidrome.db`, mounted read-only. When set, new plays are read from it every 10 minutes. |
 | `ML_BACKUP_DIR`, `ML_BACKUP_KEEP` | Folder for daily backups, and how many to keep (default 7). |
 | `ML_BACKUP_POLICY` | Path to a TOML file with any number of backup jobs (see Backups in the ledger guide). |
+| `ML_PLUGIN_DIR` | Folder of installed plugins, listed on the Plugins page. |
 | `ML_PLUGIN_SCRATCH` | Folder for plugin scratch directories. Default is the system temp folder. |
 | `ML_SAVE_ANALYZER_CMD` | Command that prints a save summary as JSON; the save path is appended. |
 

@@ -16,32 +16,31 @@ are separate, compatibility APIs.
 | Custom lists and items | lists | GET/POST/PATCH/DELETE /lists/… |
 | Listens, music stats, top artists/albums/tracks (new) | listens | GET /listens/, /music/stats/, /music/top/{kind}/ |
 | Entitlements, possessions, availability (new) | ownership | GET /library/{entitlements,possessions,availability}/ |
+| Works: search, detail, log, rating, diary (new) | catalog, ledger | GET /works/, /works/{id}/, POST /works/{id}/log/, PUT /works/{id}/rating/, GET /diary/ |
+| Wants, copies, rip queue, catch-up, videos (new) | social, ownership, ledger | /wants/, /library/possessions/, /rip-queue/, /catch-up/, /videos/ |
+| Sports events, exports, plugins (new) | sports, integrations, plugins | /sports/events/, /exports/{name}/, /plugins/ |
 | Work relations, franchises (new) | relations | GET /works/{id}/relations/, /franchises/, /franchises/{id}/ |
 
 ## Missing, most valuable first
 
 | # | Feature | App | Planned method and path |
 | --- | --- | --- | --- |
-| 1 | Works: search, detail, cover, external ids | catalog, ledger | GET /works/, /works/{id}/ |
-| 2 | Log, rate, diary | ledger | POST /works/{id}/log/, PUT /works/{id}/rating/, GET /diary/ |
-| 3 | Add, edit, dispose a copy or entitlement; hide from public pages | ownership, ledger | POST/PATCH/DELETE /library/… |
-| 4 | Wants and backlog | social | GET/POST/DELETE /wants/ |
-| 5 | Add, edit, delete a listen (Koito API has add and delete) | listens | POST/PATCH/DELETE /listens/… |
-| 6 | Artist, album and song detail, merge, aliases (partly in /apis/web/v1) | listens | GET /music/{artists,albums,tracks}/{id}/ |
-| 7 | Now playing: music and games | listens | GET /now-playing/ |
-| 8 | Takes, notes, lyrics, commentary | listens | /music/takes/, /music/notes/, /music/tracks/{id}/lyrics/ |
-| 9 | Music journal, rewind, connections | listens | GET /music/journal/{day}/, /music/rewind/{year}/ |
-| 10 | Game runs, modes, ranks, art, trackers and game records | gameplay, app | /works/{id}/runs/, /games/{item_id}/records/ |
-| 11 | Relation review and edits, franchise nesting | relations | POST /relations/, PATCH /relations/{id}/, PATCH /franchises/{id}/ |
-| 12 | Sports events and attendance | sports | GET/POST /sports/events/… |
-| 13 | Friends, plans, comments, social feed | social | /friends/, /plans/, /works/{id}/comments/ |
-| 14 | Videos, rip queue, catch-up, browse, duplicates | ledger | GET /videos/, /rip-queue/, /catch-up/, /duplicates/ |
-| 15 | Tracker journal and feed | app | GET /journal/ |
-| 16 | Public profile pages | app | GET /users/{username}/… |
-| 17 | Imports and exports (CSV, JSONL, vault, markdown, backup) | integrations, ledger | POST /imports/{source}/, GET /exports/{format}/ |
-| 18 | User preferences, notifications, avatar | users | GET/PATCH /me/… |
-| 19 | API key management (exists outside /api/v1) | apikeys | keep where it is |
-| 20 | Plugins | plugins | GET /plugins/ |
+| 1 | Add, edit, dispose an entitlement; hide from public pages | ownership, ledger | POST/PATCH/DELETE /library/entitlements/… |
+| 2 | Add, edit, delete a listen (Koito API has add and delete) | listens | POST/PATCH/DELETE /listens/… |
+| 3 | Artist, album and song detail, merge, aliases (partly in /apis/web/v1) | listens | GET /music/{artists,albums,tracks}/{id}/ |
+| 4 | Now playing: music and games | listens | GET /now-playing/ |
+| 5 | Takes, notes, lyrics, commentary | listens | /music/takes/, /music/notes/, /music/tracks/{id}/lyrics/ |
+| 6 | Music journal, rewind, connections | listens | GET /music/journal/{day}/, /music/rewind/{year}/ |
+| 7 | Game runs, modes, ranks, art, trackers and game records | gameplay, app | /works/{id}/runs/, /games/{item_id}/records/ |
+| 8 | Relation review and edits, franchise nesting | relations | POST /relations/, PATCH /relations/{id}/, PATCH /franchises/{id}/ |
+| 9 | Sports attendance and follows | sports | /sports/events/{id}/attendance/, /sports/follows/ |
+| 10 | Friends, plans, comments, social feed | social | /friends/, /plans/, /works/{id}/comments/ |
+| 11 | Duplicates and browse | catalog | GET /duplicates/ |
+| 12 | Tracker journal and feed | app | GET /journal/ |
+| 13 | Public profile pages | app | GET /users/{username}/… |
+| 14 | Imports, vault and markdown exports, backup | integrations, ledger | POST /imports/{source}/ |
+| 15 | User preferences, notifications, avatar | users | GET/PATCH /me/… |
+| 16 | API key management (exists outside /api/v1) | apikeys | keep where it is |
 
 ## Scopes
 

@@ -14,12 +14,17 @@
 - Activity stream, side rail, phone bottom bar, list column picker and density.
 - Plan answers, votes, planned dates and calendar feeds; followed fixtures, spoiler folding, key moments.
 - Achievements, yearly rewind, taste profile, weekly catch-up digest, YouTube history import, Letterboxd, MAL and AniList exports.
+- REST: works, logging, rating, diary, wants, copies, rip queue, catch-up, videos, sports events, exports and plugins.
+- What next, parity report, Courses and Plugins pages; a preferred search source per medium; Goodreads export.
+- YouTube playlist and channel links; next-day alerts for followed fixtures.
+- Backup jobs can copy to a second folder. The entrypoint no longer rewrites system files.
 
 ### Fixed
 
 - Ratings follow your chosen scale, and saving shows a confirmation.
 - Game add-ons stay out of the games list; guessed ones wait in the review queue.
 - Joined artist credits count separately.
+- A backup job whose mount check or write fails after the first folder is now reported as failed.
 - `ML_TOKEN` limits the `ml` command and the MCP server to an API key's scopes, and both keep an audit log (`ml audit`).
 
 ## 0.11.0
