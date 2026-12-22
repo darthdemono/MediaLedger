@@ -6,6 +6,20 @@
 
 - Public profiles have an `llms.txt`, and their JSON-LD names each entry by medium (movie, series, game, book, music recording). Both are served only when the profile is public.
 - An optional stylesheet for your own public pages, limited to colours, fonts and spacing.
+- Koito-compatible web API: export, the read routes, catalogue editing, listens, account and purge.
+- A Last.fm-compatible submit endpoint at `/2.0/`, beside the ListenBrainz one.
+- Story share cards with up to four lyric lines, when Navidrome is connected.
+- Provider API keys from Settings, environment variables, `_FILE` secrets or an UnENVerse vault.
+- REST reads for listens, music statistics, library ownership and relations. Keys are now limited to their scopes on `/api/v1`.
+- Activity stream, side rail, phone bottom bar, list column picker and density.
+- Plan answers, votes, planned dates and calendar feeds; followed fixtures, spoiler folding, key moments.
+- Achievements, yearly rewind, taste profile, weekly catch-up digest, YouTube history import, Letterboxd, MAL and AniList exports.
+
+### Fixed
+
+- Ratings follow your chosen scale, and saving shows a confirmation.
+- Game add-ons stay out of the games list; guessed ones wait in the review queue.
+- Joined artist credits count separately.
 - `ML_TOKEN` limits the `ml` command and the MCP server to an API key's scopes, and both keep an audit log (`ml audit`).
 
 ## 0.11.0
