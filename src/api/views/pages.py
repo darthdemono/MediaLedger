@@ -17,7 +17,7 @@ def page_response(request, queryset, serializer):
         queryset[offset : offset + limit],
         limit,
         offset,
-        total=queryset.count(),
+        total=len(queryset) if isinstance(queryset, list) else queryset.count(),
         sliced=True,
     )
     data["results"] = serializer(data["results"], many=True).data

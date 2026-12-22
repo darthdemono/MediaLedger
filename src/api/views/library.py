@@ -1,7 +1,12 @@
 """Ownership: entitlements, possessions and availability."""
 
-from drf_spectacular.utils import OpenApiParameter
+from http import HTTPStatus as HTTP  # noqa: N814
 
+from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
+from rest_framework.response import Response
+
+from api.exceptions import ApiError
+from api.schemas import BadRequestResponse, NotFoundResponse, list_path_param
 from api.scopes import LibraryView
 from api.serializers_read import (
     AvailabilitySerializer,
@@ -9,11 +14,13 @@ from api.serializers_read import (
     PaginatedAvailabilitySerializer,
     PaginatedEntitlementsSerializer,
     PaginatedPossessionsSerializer,
+    PossessionInputSerializer,
     PossessionSerializer,
 )
 from ownership.models import Availability, Entitlement, Possession
 
 from .pages import page_response, page_schema
+from .works import get_work, validated
 
 
 def _owned(request, model, filters=()):
@@ -66,6 +73,71 @@ class PossessionsView(LibraryView):
         """Retrieve the user's possessions."""
         rows = _owned(request, Possession, ("form",))
         return page_response(request, rows, PossessionSerializer)
+
+    @extend_schema(
+        operation_id="library_possessions_post",
+        summary="Add a copy",
+        request=PossessionInputSerializer,
+        responses={
+            201: OpenApiResponse(PossessionSerializer, description="Added"),
+            400: BadRequestResponse,
+            404: NotFoundResponse,
+        },
+    )
+    def post(self, request):
+        """Record a physical copy or file of a work."""
+        data = validated(PossessionInputSerializer, request)
+        if "work_id" not in data:
+            msg = "work_id is required."
+            raise ApiError(msg, HTTP.BAD_REQUEST)
+        work = get_work(data.pop("work_id"))
+        row = Possession.objects.create(user=request.user, work=work, **data)
+        return Response(PossessionSerializer(row).data, status=HTTP.CREATED)
+
+
+# /api/v1/library/possessions/[possession_id]/
+class PossessionDetailView(LibraryView):
+    """One of my copies."""
+
+    serializer_class = PossessionInputSerializer
+
+    def _mine(self, request, possession_id):
+        row = Possession.objects.filter(pk=possession_id, user=request.user).first()
+        if row is None:
+            msg = "Copy not found."
+            raise ApiError(msg, HTTP.NOT_FOUND)
+        return row
+
+    @extend_schema(
+        operation_id="library_possession_patch",
+        summary="Change or dispose of a copy",
+        parameters=[list_path_param("possession_id", "The ID of the copy.")],
+        request=PossessionInputSerializer,
+        responses={
+            200: PossessionSerializer,
+            400: BadRequestResponse,
+            404: NotFoundResponse,
+        },
+    )
+    def patch(self, request, possession_id):
+        """Change fields; set disposed_on to dispose of the copy."""
+        row = self._mine(request, possession_id)
+        body = PossessionInputSerializer(row, data=request.data, partial=True)
+        body.is_valid(raise_exception=True)
+        body.validated_data.pop("work_id", None)  # a copy never moves
+        body.save()
+        return Response(PossessionSerializer(row).data)
+
+    @extend_schema(
+        operation_id="library_possession_delete",
+        summary="Delete a copy",
+        parameters=[list_path_param("possession_id", "The ID of the copy.")],
+        responses={204: None, 404: NotFoundResponse},
+    )
+    def delete(self, request, possession_id):
+        """Delete a copy entered by mistake."""
+        self._mine(request, possession_id).delete()
+        return Response(status=HTTP.NO_CONTENT)
 
 
 # /api/v1/library/availability/

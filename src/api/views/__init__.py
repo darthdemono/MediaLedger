@@ -14,6 +14,7 @@ from .episodes import (
 from .library import (
     AvailabilityView,
     EntitlementsView,
+    PossessionDetailView,
     PossessionsView,
 )
 from .lists import (
@@ -41,6 +42,11 @@ from .music import (
     MusicStatsView,
     MusicTopView,
 )
+from .platform import (
+    ExportView,
+    PluginsView,
+    SportsEventsView,
+)
 from .relations import (
     FranchiseDetailView,
     FranchisesView,
@@ -66,12 +72,27 @@ from .system import (
     HealthView,
     InfoView,
 )
+from .works import (
+    CatchUpView,
+    DiaryView,
+    RipQueueView,
+    VideosView,
+    WantDetailView,
+    WantsView,
+    WorkDetailView,
+    WorkLogView,
+    WorkRatingView,
+    WorksView,
+)
 
 __all__ = [
     "AvailabilityView",
     "CalendarUpdateView",
     "CalendarView",
+    "CatchUpView",
+    "DiaryView",
     "EntitlementsView",
+    "ExportView",
     "FranchiseDetailView",
     "FranchisesView",
     "HealthView",
@@ -110,8 +131,19 @@ __all__ = [
     "MediaTypeListView",
     "MusicStatsView",
     "MusicTopView",
+    "PluginsView",
+    "PossessionDetailView",
     "PossessionsView",
+    "RipQueueView",
     "SearchProviderView",
+    "SportsEventsView",
     "StatisticsView",
+    "VideosView",
+    "WantDetailView",
+    "WantsView",
+    "WorkDetailView",
+    "WorkLogView",
+    "WorkRatingView",
     "WorkRelationsView",
+    "WorksView",
 ]

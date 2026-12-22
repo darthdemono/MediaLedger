@@ -197,6 +197,44 @@ urlpatterns = [
         name="api_search_provider",
     ),
     re_path(r"^statistics/?$", views.StatisticsView.as_view(), name="api_statistics"),
+    re_path(r"^catch-up/?$", views.CatchUpView.as_view(), name="api_catch_up"),
+    re_path(r"^diary/?$", views.DiaryView.as_view(), name="api_diary"),
+    re_path(
+        r"^exports/(?P<name>[a-z-]+)/?$", views.ExportView.as_view(), name="api_export"
+    ),
+    re_path(
+        r"^library/possessions/(?P<possession_id>\d+)/?$",
+        views.PossessionDetailView.as_view(),
+        name="api_library_possession",
+    ),
+    re_path(r"^plugins/?$", views.PluginsView.as_view(), name="api_plugins"),
+    re_path(r"^rip-queue/?$", views.RipQueueView.as_view(), name="api_rip_queue"),
+    re_path(
+        r"^sports/events/?$", views.SportsEventsView.as_view(), name="api_sports_events"
+    ),
+    re_path(r"^videos/?$", views.VideosView.as_view(), name="api_videos"),
+    re_path(r"^wants/?$", views.WantsView.as_view(), name="api_wants"),
+    re_path(
+        r"^wants/(?P<work_id>\d+)/?$",
+        views.WantDetailView.as_view(),
+        name="api_want_detail",
+    ),
+    re_path(r"^works/?$", views.WorksView.as_view(), name="api_works"),
+    re_path(
+        r"^works/(?P<work_id>\d+)/?$",
+        views.WorkDetailView.as_view(),
+        name="api_work_detail",
+    ),
+    re_path(
+        r"^works/(?P<work_id>\d+)/log/?$",
+        views.WorkLogView.as_view(),
+        name="api_work_log",
+    ),
+    re_path(
+        r"^works/(?P<work_id>\d+)/rating/?$",
+        views.WorkRatingView.as_view(),
+        name="api_work_rating",
+    ),
     re_path(
         r"^works/(?P<work_id>\d+)/relations/?$",
         views.WorkRelationsView.as_view(),
