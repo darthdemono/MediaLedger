@@ -2,6 +2,9 @@
 
 This page outlines the environment variables used in the MediaLedger project.
 
+Provider keys can also be read from files or saved in the admin panel. See
+[Provider keys](configuration.md).
+
 ## Media Sources
 
 | Name            | Notes                                                                                                                                                                                                                                                 |

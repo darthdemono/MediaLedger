@@ -13,10 +13,11 @@ from app.providers import services
 
 logger = logging.getLogger(__name__)
 base_url = "https://api.themoviedb.org/3"
-base_params = {
-    "api_key": settings.TMDB_API,
-    "language": settings.TMDB_LANG,
-}
+
+
+def base_params():
+    """Return the query parameters every TMDB request carries."""
+    return {"api_key": settings.TMDB_API, "language": settings.TMDB_LANG}
 
 
 def handle_error(error):
@@ -82,7 +83,7 @@ def search(media_type, query, page, *, show_adult_titles=True):
         url = f"{base_url}/search/{media_type}"
 
         params = {
-            **base_params,
+            **base_params(),
             "query": query,
             "page": page,
         }
@@ -135,7 +136,7 @@ def find(external_id, external_source):
         url = f"{base_url}/find/{external_id}"
 
         params = {
-            **base_params,
+            **base_params(),
             "external_source": external_source,
         }
 
@@ -164,7 +165,7 @@ def movie(media_id):
         url = f"{base_url}/movie/{media_id}"
         appends = ["recommendations", "external_ids", "credits", "watch/providers"]
         params = {
-            **base_params,
+            **base_params(),
             "append_to_response": ",".join(appends),
         }
 
@@ -184,7 +185,7 @@ def movie(media_id):
                         Sources.TMDB.value,
                         "GET",
                         f"{base_url}/collection/{collection_id}",
-                        params={**base_params},
+                        params={**base_params()},
                     )
                 except requests.exceptions.HTTPError as error:
                     logger.warning("Failed to get collection: %s", error)
@@ -308,7 +309,7 @@ def fetch_and_cache_seasons(media_id, season_numbers, tv_data):
         )
 
         params = {
-            **base_params,
+            **base_params(),
             "append_to_response": f"{base_append},{append_text}",
         }
 
@@ -404,7 +405,7 @@ def tv(media_id):
     if data is None:
         url = f"{base_url}/tv/{media_id}"
         params = {
-            **base_params,
+            **base_params(),
             "append_to_response": "recommendations,external_ids,watch/providers",
         }
 
@@ -808,7 +809,7 @@ def watch_provider_regions():
 
     if data is None:
         url = f"{base_url}/watch/providers/regions"
-        params = {**base_params}
+        params = {**base_params()}
 
         try:
             response = services.api_request(
@@ -845,7 +846,7 @@ def get_changed_ids(media_type):
 
     while True:
         params = {
-            **base_params,
+            **base_params(),
             "start_date": start_date.isoformat(),
             "end_date": end_date.isoformat(),
             "page": page,
