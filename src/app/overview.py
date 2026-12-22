@@ -90,9 +90,10 @@ def play_log(user, start=None, ids=None):
     counts as nothing, because when it was played is unknown.
     """
     model = apps.get_model("app", MediaTypes.GAME.value)
-    history = model.history.filter(user=user)
-    if ids is not None:
-        history = history.filter(id__in=ids)
+    if ids is None:
+        # history rows carry no user, so pick them by the user's entry ids
+        ids = list(model.objects.filter(user=user).values_list("id", flat=True))
+    history = model.history.filter(id__in=ids)
     out, last = [], {}
     rows = history.order_by("history_date", "history_id")
     for pk, when, total in rows.values_list("id", "history_date", "progress"):
