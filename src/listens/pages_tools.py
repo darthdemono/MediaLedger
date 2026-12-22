@@ -2,7 +2,7 @@
 
 import requests
 from django.conf import settings
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.decorators import login_not_required, login_required
 from django.core.cache import cache
 from django.db.models import Count, Max
 from django.http import Http404, HttpResponse, HttpResponseRedirect
@@ -10,7 +10,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.html import escape
 
-from listens import covers, live
+from listens import covers, live, reader
 from listens.models import Listen, ListenSource, Release
 from listens.reactions import REACTIONS
 from listens.views import _own
@@ -150,11 +150,12 @@ def connections(request, username):
     )
 
 
-@login_required
+@login_not_required
 def cover(request, username, pk):
     """Album art: stored URL, else Navidrome through this server, else a placeholder."""
-    _own(request, username)
-    release = get_object_or_404(Release, pk=pk, user=request.user)
+    page = reader.context(request, username)
+    release = get_object_or_404(Release, pk=pk, user=page["owner"])
+    reader.not_hidden(request, page, release)
     if release.cover_url:
         return HttpResponseRedirect(release.cover_url)
     miss = f"ml-cover-miss-{release.pk}"

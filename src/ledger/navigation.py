@@ -11,6 +11,7 @@ from catalog import facets
 from catalog.views import VISUAL
 from ledger import diary
 from listens.models import Listen
+from social import privacy
 from sports.models import Event, Follow
 
 # Where each Yamtrack media type's own list sits.
@@ -403,6 +404,70 @@ def build(user, path, enabled_types, params=None):
     if hides_empty(user, "own"):
         nodes = drop_empty(user, nodes)
     for group in _prune(nodes):
+        _mark(group, path, params or {})
+        group["icon"] = ICONS[group["key"]]
+        group["open"] = group["open"] or group["key"] in ALWAYS_OPEN
+        out.append(group)
+    return out
+
+
+def _public_url(owner, node):
+    """Return the page a visitor gets for this entry, or None when there is none."""
+    name, key = owner.username, node["key"]
+
+    def shown(*sections):
+        return all(privacy.publishes(owner, s) for s in sections)
+
+    pages = {
+        "diary/journal": ("public_journal", ("journal",)),
+        "play/library": ("public_library", ("library", "holdings")),
+        "listen/music": ("ml_music", ("music",)),
+    }
+    if key in pages:
+        route, sections = pages[key]
+        return reverse(route, args=[name]) if shown(*sections) else None
+    if key.startswith("visual/"):
+        return _public_shelf(owner, key.partition("/")[2])
+    prefix = f"/{name}/"
+    url = node["url"] or ""
+    if not url.startswith(reverse("medialist", args=[name, "tv"])[: -len("tv")]):
+        return None
+    media_type = url.partition("?")[0].removeprefix(prefix).rsplit("/", 1)[-1]
+    return url if shown("game" if media_type == "game" else "media") else None
+
+
+def _public_shelf(owner, shelf):
+    """Point a Visual books shelf at the public list that holds its titles."""
+    if not privacy.publishes(owner, "media"):
+        return None
+    origins = VISUAL[shelf][1]
+    order = ("comic", "manga") if shelf == "comics" else ("manga", "comic")
+    for media_type in order:
+        if has_items(owner, media_type, facets.origin_q(media_type, origins)):
+            url = reverse("medialist", args=[owner.username, media_type])
+            return url if shelf in {"comics", "manga"} else f"{url}?origin={shelf}"
+    return None
+
+
+def _as_public(owner, nodes):
+    return [
+        {
+            **node,
+            "url": _public_url(owner, node),
+            "children": _as_public(owner, node["children"]),
+        }
+        for node in nodes
+    ]
+
+
+def build_public(owner, path, params=None):
+    """Return the owner's sidebar as a visitor sees it: same order, pages only."""
+    types = owner.get_enabled_media_types()
+    nodes = apply_prefs(tree(owner, types), owner.nav_prefs or {})
+    if hides_empty(owner, "public"):
+        nodes = drop_empty(owner, nodes)
+    out = []
+    for group in _prune(_as_public(owner, nodes)):
         _mark(group, path, params or {})
         group["icon"] = ICONS[group["key"]]
         group["open"] = group["open"] or group["key"] in ALWAYS_OPEN

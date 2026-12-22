@@ -2,7 +2,7 @@
 {% load app_tags listens_tags %}{% block title %}Rewind {{ year }}{% endblock title %}
 {% block content %}
   <h1 class="text-2xl font-semibold mb-2">Rewind {{ year }}</h1>
-  <p class="mb-4 text-sm"><a class="text-indigo-400 hover:underline" href="{% url 'ml_music' user.username %}">&larr; Music</a></p>
+  <p class="mb-4 text-sm"><a class="text-indigo-400 hover:underline" href="{% url 'ml_music' owner.username|default:user.username %}">&larr; Music</a></p>
   <p class="mb-4">{{ total }} listens, {{ hours|hours_for:user }}, {{ distinct_artists }} artists.</p>
   <div class="grid md:grid-cols-3 gap-4 mb-4 text-sm">
     <section class="rounded-lg bg-[#2c3136] p-4"><h2 class="font-medium mb-2">Artists</h2><ol class="space-y-1">{% for a in artists %}<li>{% artist_links a.artist %} <span class="text-gray-400">{{ a.n }}</span></li>{% endfor %}</ol></section>

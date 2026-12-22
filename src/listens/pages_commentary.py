@@ -1,14 +1,14 @@
 """Commentary: takes on artists, albums and songs, moment notes, and the feed."""
 
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.decorators import login_not_required, login_required
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from app import formatters, share_card
-from listens import entities, share
+from listens import entities, reader, share
 from listens.models import Artist, Listen, Note, Release, Take, Track
 from listens.pages_detail import TAKE_FIELD
 from listens.reactions import REACTIONS
@@ -26,6 +26,12 @@ def _back(request, kind, pk):
     if nxt and url_has_allowed_host_and_scheme(nxt, {request.get_host()}):
         return redirect(nxt)
     return redirect(URLS[kind], username=request.user.username, pk=pk)
+
+
+def _audience(post, current="private"):
+    """Return who may read it; a form without the choice keeps what it had."""
+    value = post.get("visibility")
+    return value if value in {"private", "public"} else current
 
 
 def _tags(text):
@@ -62,6 +68,8 @@ def take_save(request, username, kind, pk):
         "loved": bool(post.get("loved")),
         "tags": _tags(post.get("tags", "")),
     }
+    if post.get("visibility"):
+        values["visibility"] = _audience(post)
     if not (
         values["rating"] is not None
         or values["text"]
@@ -95,7 +103,12 @@ def note_add(request, username, pk):
             pk=request.POST["listen"], user=request.user, song=track
         ).first()
     Note.objects.create(
-        user=request.user, track=track, listen=listen, reaction=reaction, text=text
+        user=request.user,
+        track=track,
+        listen=listen,
+        reaction=reaction,
+        text=text,
+        visibility=_audience(request.POST),
     )
     messages.success(request, "Note added.")
     return _back(request, "song", pk)
@@ -115,7 +128,8 @@ def note_edit(request, username, pk):
         messages.error(request, "Pick a reaction or write a note.")
     else:
         note.reaction, note.text = reaction, text
-        note.save(update_fields=["reaction", "text"])
+        note.visibility = _audience(request.POST, note.visibility)
+        note.save(update_fields=["reaction", "text", "visibility"])
         messages.success(request, "Note saved.")
     return _back(request, "song", note.track_id)
 
@@ -184,14 +198,15 @@ def _take_cover(take):
     )
 
 
-@login_required
+@login_not_required
 def commentary(request, username):
     """Everything you have said about music: takes and notes, newest first."""
-    _own(request, username)
+    page = reader.context(request, username)
+    owner = page["owner"]
     show = request.GET.get("show", "all")
     subject = request.GET.get("s", "")
     q = request.GET.get("q", "")
-    takes = Take.objects.filter(user=request.user).select_related(
+    takes = reader.words(page, Take.objects.filter(user=owner)).select_related(
         "artist", "release", "track"
     )
     if show == "loved":
@@ -206,12 +221,14 @@ def commentary(request, username):
             "take": t,
             "cover": _take_cover(t),
             "label": (t.artist or t.release or t.track).__str__(),
-            "plays": share.plays(request.user, t),
+            "plays": share.plays(owner, t),
         }
         for t in takes[:FEED]
     ]
     if show in {"all", "notes"} and subject in {"", "song"}:
-        notes = Note.objects.filter(user=request.user).select_related("track")
+        notes = reader.words(page, Note.objects.filter(user=owner)).select_related(
+            "track"
+        )
         items += [
             {
                 "when": n.created_at,
@@ -219,17 +236,18 @@ def commentary(request, username):
                 "cover": n.track.release_id,
                 "label": n.track.title,
                 "plays": Listen.objects.filter(
-                    user=request.user, deleted_at=None, song=n.track
+                    user=owner, deleted_at=None, song=n.track
                 ).count(),
             }
             for n in notes[:FEED]
         ]
     items.sort(key=lambda i: i["when"], reverse=True)
-    found = entities.search(request.user, q) if q else ([], [], [])
+    found = entities.search(owner, q) if q and not page["readonly"] else ([], [], [])
     return render(
         request,
         "listens/commentary.html",
         {
+            **page,
             "items": items[:FEED],
             "show": show,
             "s": subject,

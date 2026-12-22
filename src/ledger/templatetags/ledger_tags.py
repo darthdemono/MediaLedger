@@ -29,6 +29,12 @@ def sidebar_groups(user, path, params):
     return navigation.build(user, path, user.get_enabled_media_types(), params)
 
 
+@register.simple_tag
+def public_groups(owner, path, params):
+    """Return the owner's sidebar as a visitor sees it."""
+    return navigation.build_public(owner, path, params)
+
+
 @register.inclusion_tag("social/_thread.html", takes_context=True)
 def thread(context, work):
     """Show the comments on a work in place, with a form to add one."""

@@ -2,13 +2,13 @@
 {% block title %}Lyrics: {{ subject.title }}{% endblock title %}
 {% block content %}
   {% include "listens/_nav.html" %}
-  <h1 class="text-3xl font-bold"><a class="hover:underline" href="{% url 'ml_track_page' user.username subject.pk %}">{{ subject.title }}</a></h1>
+  <h1 class="text-3xl font-bold"><a class="hover:underline" href="{% url 'ml_track_page' owner.username|default:user.username subject.pk %}">{{ subject.title }}</a></h1>
   <section class="mm-panel">
     <h2>Lyric share card</h2>
     {% if problem %}
       <p class="text-sm text-gray-300" role="status">{{ problem }}</p>
     {% else %}
-      <form method="get" action="{% url 'ml_lyrics_card' user.username subject.pk %}" class="mm-form space-y-2">
+      <form method="get" action="{% url 'ml_lyrics_card' owner.username|default:user.username subject.pk %}" class="mm-form space-y-2">
         <input type="hidden" name="download" value="1">
         <p class="text-sm text-gray-400">Pick up to {{ max }} lines.</p>
         {% for line in lines %}

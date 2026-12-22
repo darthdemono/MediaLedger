@@ -12,7 +12,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from app.models import Game
 from catalog.normalize import fold_text
-from listens import entities, stats
+from listens import entities, reader, stats
 from listens.api import _user
 from listens.importers import ADAPTERS, import_file
 from listens.ingest import record
@@ -40,13 +40,16 @@ def _own(request, username):
         raise Http404
 
 
-@login_required
+@login_not_required
 def music(request, username):
     """Recent listens and the top lists for a period."""
-    _own(request, username)
+    page = reader.context(request, username)
+    owner = page["owner"]
     period = request.GET.get("period", "month")
-    qs = stats.listens(request.user, stats.since_period(period))
+    qs = reader.listens(request, page, stats.listens(owner, stats.since_period(period)))
+    every = reader.listens(request, page, stats.listens(owner))
     context = {
+        **page,
         "period": period,
         "periods": [
             ("week", "Last 7 days"),
@@ -63,12 +66,12 @@ def music(request, username):
         "artists": _bars(stats.top_artists(qs)),
         "tracks": _bars(stats.top_tracks(qs)),
         "releases": _bars(stats.top_releases(qs)),
-        "recent": stats.listens(request.user)[:30],
+        "recent": every[:30],
         "reactions": REACTIONS,
         "section": "history",
         "tab": "overview",
         "years": sorted(
-            {m["month"].year for m in stats.per_month(stats.listens(request.user))},
+            {m["month"].year for m in stats.per_month(every)},
             reverse=True,
         ),
     }

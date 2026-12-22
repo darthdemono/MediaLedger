@@ -29,6 +29,6 @@
     <p class="text-sm"><code class="mm-chip">{{ endpoint }}</code> (music server: its ListenBrainz base URL setting; scrobblers: custom ListenBrainz URL)</p>
     <p class="text-sm mt-2 text-gray-400">Other readers of now playing can GET <code class="mm-chip">/1/user/{{ user.username }}/playing-now</code> with the same token.</p>
     <p class="text-sm mt-3 text-gray-300">Games: POST JSON <code class="mm-chip">{"title": "...", "source": "my tool", "details": "...", "image": "https://..."}</code> to <code class="mm-chip">/ml/games/playing</code> with <code class="mm-chip">Authorization: Token ...</code> every 30 seconds; send <code class="mm-chip">{"stopped": true, "source": "my tool"}</code> to clear. <code class="mm-chip">tools/ml-game-watcher.py</code> reports a running game by its process or forwards Discord Rich Presence.</p>
-    <p class="text-sm mt-2">History file imports are on the <a class="text-indigo-300 hover:underline" href="{% url 'ml_import_music' user.username %}">Import</a> page.</p>
+    <p class="text-sm mt-2">History file imports are on the <a class="text-indigo-300 hover:underline" href="{% url 'ml_import_music' owner.username|default:user.username %}">Import</a> page.</p>
   </section>
 {% endblock content %}
