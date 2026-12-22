@@ -1,7 +1,7 @@
 from django.urls import path
 
 from catalog import views as catalog_views
-from ledger import diary_views, insight_views, queue_views, views
+from ledger import bulk_views, diary_views, insight_views, queue_views, views
 from ownership import views as ownership_views
 
 urlpatterns = [
@@ -15,6 +15,10 @@ urlpatterns = [
     path("browse/", catalog_views.browse, name="ml_browse"),
     path("duplicates/", catalog_views.duplicates, name="ml_duplicates"),
     path("duplicates/merge", catalog_views.merge_works, name="ml_merge"),
+    path("bulk/", bulk_views.bulk, name="ml_bulk"),
+    path("bulk/<int:plan_id>/<str:action>", bulk_views.bulk_run, name="ml_bulk_run"),
+    path("work/<int:work_id>/edition", views.edition, name="ml_edition"),
+    path("components/", views.components, name="ml_components"),
     path("library/", views.library, name="ml_library"),
     path("library/hide/<int:pk>", views.library_hide, name="ml_library_hide"),
     path("library/hide-store", views.library_hide_store, name="ml_library_hide_store"),

@@ -9,10 +9,13 @@ from django.db.models import Count, Q
 from django.http import HttpResponse, JsonResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.utils.dateparse import parse_datetime
+from django.utils.dateparse import parse_date, parse_datetime
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_http_methods, require_POST
 
+from app import activity
+from app.models import BasicMedia
+from catalog import taxonomy
 from catalog.models import Work
 from gameplay import panel
 from ledger import (
@@ -33,6 +36,8 @@ from ownership import addons, reshelf
 from ownership.models import Entitlement, Possession
 from relations.models import Relation
 from relations.views import soundtrack_plays
+from social import privacy
+from users.models import ThemeChoices
 
 
 @login_required
@@ -56,8 +61,60 @@ def work_detail(request, work_id):
         "soundtracks": soundtrack_plays(user, work),
         "relation_types": Relation.Type.choices,
         "ids": work.external_ids.all(),
+        "share_rows": privacy.form_rows(user, work),
+        "editions": work.editions.all(),
+        "history": _history(user, work),
+        "book_categories": taxonomy.names(),
     }
     return render(request, "ledger/work_detail.html", context)
+
+
+def _history(user, work):
+    """Return the tracker timeline of a work, newest first."""
+    if not work.item_id:
+        return []
+    medias = BasicMedia.objects.filter_media_prefetch(
+        user,
+        work.item.media_id,
+        work.item.media_type,
+        work.item.source,
+        season_number=work.item.season_number,
+    )
+    rows = activity.work_history(user, medias, work.item.media_type)
+    return sorted(rows, key=lambda r: r["date"], reverse=True)[:20]
+
+
+@login_required
+def components(request):
+    """Show every shared component in any theme, without saving the theme."""
+    theme = request.GET.get("theme", "")
+    if theme in ThemeChoices.values:
+        request.user.theme = theme  # this response only
+    return render(
+        request,
+        "ledger/components.html",
+        {"themes": ThemeChoices.choices, "sample": 4},
+    )
+
+
+@login_required
+@require_POST
+def edition(request, work_id):
+    """Add an edition to a work, or take one of mine away."""
+    work = get_object_or_404(Work, pk=work_id)
+    remove = request.POST.get("remove", "")
+    if remove.isdigit():
+        # only hand made ones: seasons and tracked editions carry an item
+        work.editions.filter(
+            pk=remove, item=None, experiences=None, opinions=None
+        ).delete()
+    elif title := request.POST.get("title", "").strip()[:200]:
+        try:
+            released = parse_date(request.POST.get("released", ""))
+        except ValueError:
+            released = None
+        work.editions.get_or_create(title=title, defaults={"release_date": released})
+    return redirect(reverse("ml_work", args=[work.id]) + "#editions")
 
 
 @login_required

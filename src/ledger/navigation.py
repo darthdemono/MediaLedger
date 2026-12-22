@@ -126,6 +126,7 @@ def build(user, path, enabled_types, params=None):
     groups["collection"] += [
         _item("Franchises", reverse("ml_franchises"), path),
         _item("Lists", reverse("lists"), path),
+        _item("Bulk edit", reverse("ml_bulk"), path),
         _item("Rip queue", reverse("ml_rip_queue"), path),
         _item("Catch up", reverse("ml_catch_up"), path),
         _item("Rewind", reverse("ml_year_rewind"), path),
