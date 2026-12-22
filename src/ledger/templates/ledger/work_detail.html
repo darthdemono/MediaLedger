@@ -3,7 +3,7 @@
 {% block title %}{{ work.title }}{% endblock title %}
 {% block content %}
   {% if work.cover %}<div class="ml-work-backdrop ml-work-backdrop-blur" style="background-image: url('{{ work.cover }}')" aria-hidden="true"></div>{% endif %}
-  <div class="flex gap-6">
+  <div class="flex gap-6 ml-work-cols">
     {% if work.cover %}<img src="{{ work.cover }}" alt="" class="w-40 rounded-lg self-start">{% endif %}
     <div class="flex-1 space-y-4">
       <div>
