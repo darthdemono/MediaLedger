@@ -1,6 +1,6 @@
 # Provider keys
 
-MediaLedger talks to outside providers with API keys. There are two ways to set them.
+MediaLedger talks to outside providers with API keys. There are three ways to set them.
 
 ## Environment
 
@@ -26,6 +26,38 @@ An admin (superuser) can open **Settings, Integrations, Provider API keys** and 
 - The environment wins. A key set there cannot be changed in the panel.
 - Changes apply at once to pages and background jobs, with no restart. A sync that needs the
   new key is scheduled within a minute.
+
+## UnENVerse vault
+
+Optional. Keys can be read from an [UnENVerse](https://github.com/darthdemono/UnENVerse) vault
+server. The order is: environment, admin panel, vault, built-in default.
+
+| Variable | Meaning |
+| -------- | ------- |
+| `UNV_URL` | Server address, for example `http://unv:8743` |
+| `UNV_TOKEN_FILE` | Mounted file holding the user token (absolute, or a name under `/run/secrets/`) |
+| `UNV_PROJECT` | Vault project the keys are in |
+| `UNV_ENTRIES` | Comma-separated `VARIABLE=Provider[:field]` list; the field defaults to `api_key` |
+
+```yaml
+environment:
+  - UNV_URL=http://unv:8743
+  - UNV_TOKEN_FILE=unv_token
+  - UNV_PROJECT=medialedger
+  - UNV_ENTRIES=TMDB_API=Tmdb,IGDB_ID=Twitch:client_id,IGDB_SECRET=Twitch:api_secret
+secrets:
+  - unv_token
+```
+
+- `field` is an entry field such as `api_key` or `api_secret`, or the name of an extra variable.
+- Only listed entries are used and bundles are ignored. Each provider name must match one entry
+  in the project. The server returns those entries whole, so keep the project to single-purpose
+  entries.
+- Use a dedicated read-only user limited to that project. The token is read from the file only.
+- Values stay in memory and are read again every five minutes. If the server is unreachable or
+  locked, or the token is revoked, the vault keys drop out and the other sources still apply.
+- `https` is required, except for loopback and private addresses and host names without a dot
+  (container names). `UNV_ALLOW_HTTP=1` overrides this.
 
 ## Keys
 

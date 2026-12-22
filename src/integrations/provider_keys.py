@@ -5,8 +5,9 @@ order, then the built-in default from settings. Values from SOURCES are written
 onto django.conf.settings at the start of every request and background job, so
 a change needs no restart.
 
-A new source (an external vault connector) is any object with a `label` and a
-`values()` method returning {setting name: plain value}; append it to SOURCES.
+A source (the panel, the UnENVerse vault) is any object with a `label` and a
+`values()` method returning {setting name: plain value}; SOURCES is in
+precedence order.
 """
 
 import logging
@@ -20,6 +21,7 @@ from django.utils.translation import gettext_lazy as _
 
 from integrations.imports.helpers import decrypt, encrypt
 from integrations.models import ProviderKey
+from integrations.unv import UnvSource
 
 logger = logging.getLogger(__name__)
 
@@ -68,7 +70,7 @@ class PanelSource:
         return found
 
 
-SOURCES = [PanelSource()]
+SOURCES = [PanelSource(), UnvSource()]
 
 _originals = {}  # setting name -> value it had before a source overrode it
 _lock = threading.Lock()
@@ -91,8 +93,9 @@ def _resolve():
 
 def apply():
     """Put source values onto settings and undo the ones that were removed."""
+    # Resolved before the lock: a slow vault must not queue every request.
+    found = _resolve()
     with _lock:
-        found = _resolve()
         changed = False
         for name in [n for n in _originals if n not in found]:
             setattr(settings, name, _originals.pop(name))
