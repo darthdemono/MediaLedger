@@ -33,6 +33,14 @@ def parent_for(title, titles):
     return best
 
 
+def addon_works():
+    """Return every work linked as an add-on of another, unless rejected."""
+    links = Relation.objects.filter(type=Relation.Type.ADDON).exclude(
+        status=Relation.Status.REJECTED
+    )
+    return Work.objects.filter(id__in=links.values("from_work_id"))
+
+
 def addon_ids(works):
     """Return ids of works that are already an add-on of something."""
     return set(

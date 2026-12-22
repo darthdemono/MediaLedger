@@ -1,5 +1,6 @@
 from collections import defaultdict
 from datetime import timedelta
+from functools import partial
 
 from django.apps import apps
 from django.db.models import Q
@@ -590,6 +591,7 @@ def format_description(field_name, old_value, new_value, media_type=None, user=N
         old_value = app_tags.datetime_format(old_value, user)
 
     activity = config.get_activity(media_type) if media_type else None
+    rated = partial(app_tags.score_text, user=user)
 
     # If old_value is None, treat it as an initial setting
     if old_value is None:
@@ -600,7 +602,7 @@ def format_description(field_name, old_value, new_value, media_type=None, user=N
                 return str(INITIAL_STATUS_DESCRIPTIONS[new_value][activity])
 
         if field_name == "score":
-            return pgettext("history", "Rated %(score)s/10") % {"score": new_value}
+            return pgettext("history", "Rated %(score)s") % {"score": rated(new_value)}
 
         if field_name == "progress" and media_type:
             if media_type == MediaTypes.GAME.value:
@@ -643,10 +645,11 @@ def format_description(field_name, old_value, new_value, media_type=None, user=N
 
     if field_name == "score":
         if old_value == 0:
-            return pgettext("history", "Rated %(score)s/10") % {"score": new_value}
+            return pgettext("history", "Rated %(score)s") % {"score": rated(new_value)}
+        same_unit = getattr(user, "rating_scale", None) in (None, "10", "10d")
         return pgettext("history", "Changed rating from %(old)s to %(new)s") % {
-            "old": old_value,
-            "new": new_value,
+            "old": old_value if same_unit else rated(old_value),
+            "new": new_value if same_unit else rated(new_value),
         }
 
     if field_name == "progress":

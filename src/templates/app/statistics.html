@@ -129,7 +129,7 @@
           <h3 class="text-sm font-medium text-gray-400">{% trans "Average Rating" %}</h3>
           {% if score_distribution.total_scored %}
             <p class="text-2xl font-bold">
-              {{ score_distribution.average_score }} <span class="text-gray-500 text-lg">/ 10</span>
+              {{ score_distribution.average_score|score_text:user }}
             </p>
           {% else %}
             <p class="text-2xl font-bold text-gray-500">--</p>
@@ -258,7 +258,7 @@
         <h2 class="text-xl font-semibold mb-1">{% trans "Episode ratings" %}</h2>
         <p class="text-sm text-gray-400 mb-4">{{ episode_ratings.count }} {% trans "episodes rated, average" %} {{ episode_ratings.average }} / 10</p>
         <ul class="text-sm space-y-1">
-          {% for e in episode_ratings.best %}<li><span class="text-amber-300">{{ e.score|floatformat:"-1" }}</span> {{ e.title }}</li>{% endfor %}
+          {% for e in episode_ratings.best %}<li><span class="text-amber-300">{{ e.score|floatformat:"-1"|score_text:user }}</span> {{ e.title }}</li>{% endfor %}
         </ul>
       </div>
     {% endif %}

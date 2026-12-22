@@ -1,3 +1,4 @@
+import json
 import logging
 from pathlib import Path
 from urllib.parse import urlencode
@@ -30,7 +31,7 @@ from app import (
 from app import home as home_helpers
 from app import share_card as share_card_png
 from app import statistics as stats
-from app.forms import EpisodeForm, get_form_class
+from app.forms import EpisodeForm, get_form_class, stored_score, use_scale
 from app.models import (
     TV,
     Anime,
@@ -48,6 +49,7 @@ from app.templatetags import app_tags
 from events.models import Event
 from listens import journal as music_journal
 from listens import stats as listen_stats
+from ownership import addons
 from users.models import (
     DateFormatChoices,
     HomeSortChoices,
@@ -119,6 +121,12 @@ def home(request):
     return render(request, "app/home.html", context)
 
 
+def _saved(response):
+    """Mark an htmx answer so the page shows a saved toast."""
+    response["HX-Trigger"] = json.dumps({"ml:saved": str(_("Saved."))})
+    return response
+
+
 @require_POST
 def progress_edit(request, media_type, instance_id):
     """Increase or decrease the progress of a media item from home page."""
@@ -160,16 +168,18 @@ def progress_edit(request, media_type, instance_id):
             response = HttpResponse()
             response["HX-Retarget"] = f"#home-media-{media.item.media_type}-{media.id}"
             response["HX-Reswap"] = "delete"
-            return response
+            return _saved(response)
 
     context = {
         "media": media,
         "home_status": home_status,
     }
-    return render(
-        request,
-        "app/components/progress_changer.html",
-        context,
+    return _saved(
+        render(
+            request,
+            "app/components/progress_changer.html",
+            context,
+        )
     )
 
 
@@ -209,7 +219,9 @@ def _attach_facts(user, media_type, page):
 
 
 def _hide_linked(user, media_type, queryset):
-    """Anime seasons and specials show under their parent, not as separate rows."""
+    """Leave out what shows under a parent: anime seasons and game add-ons."""
+    if media_type == MediaTypes.GAME.value:
+        return queryset.exclude(item__work__in=addons.addon_works())
     if media_type != MediaTypes.ANIME.value:
         return queryset
     linked = AnimeLink.objects.filter(user=user).values("child_id")
@@ -260,7 +272,7 @@ def _status_tabs(user, media_type, current):
     """Return [(value, label, count, active)] for the tabs above a list."""
     model = apps.get_model("app", media_type)
     counts = dict(
-        model.objects.filter(user=user)
+        _hide_linked(user, media_type, model.objects.filter(user=user))
         .values_list("status")
         .annotate(n=Count("id"))
         .order_by()
@@ -598,11 +610,13 @@ def update_media_score(request, media_type, instance_id):
         score,
     )
 
-    return JsonResponse(
-        {
-            "success": True,
-            "score": score,
-        },
+    return _saved(
+        JsonResponse(
+            {
+                "success": True,
+                "score": score,
+            },
+        )
     )
 
 
@@ -696,6 +710,7 @@ def track_modal(
             title += f" S{season_number}"
 
     form = get_form_class(media_type)(instance=media, initial=initial_data)
+    use_scale(form, request.user.rating_scale)
 
     return render(
         request,
@@ -725,7 +740,7 @@ def media_save(request):
                 media_type,
                 media_id,
                 source,
-                request.POST,
+                stored_score(request.POST),
                 season_number,
             )
         except tracking.InvalidFormError as error:
@@ -739,10 +754,12 @@ def media_save(request):
         return helpers.redirect_back(request)
 
     instance = helpers.get_owned_media_or_404(request, media_type, instance_id)
-    form = get_form_class(media_type)(request.POST, instance=instance)
+    data = stored_score(request.POST, instance.score)
+    form = get_form_class(media_type)(data, instance=instance)
     if form.is_valid():
         form.save()
         logger.info("%s saved successfully.", form.instance)
+        messages.success(request, _("Saved."))
     else:
         logger.error(form.errors.as_json())
         helpers.form_error_messages(form, request)
@@ -789,7 +806,7 @@ def episode_save(request):
     episode_number = int(request.POST["episode_number"])
     source = request.POST["source"]
 
-    form = EpisodeForm(request.POST)
+    form = EpisodeForm(stored_score(request.POST))
     if not form.is_valid():
         logger.error("Form validation failed: %s", form.errors)
         return HttpResponseBadRequest(_("Invalid form data"))
@@ -804,6 +821,7 @@ def episode_save(request):
         notes=form.cleaned_data["notes"],
         score=form.cleaned_data["score"],
     )
+    messages.success(request, _("Saved."))
 
     return helpers.redirect_back(request)
 

@@ -65,6 +65,25 @@ def unit(scale=TEN):
     return {FIVE: "/5", HUNDRED: "/100", THUMBS: ""}.get(scale, "/10")
 
 
+def labelled(score, scale=None):
+    """Return a score with its unit, such as 4/5; 10 scales keep the stored digits."""
+    if score is None:
+        return ""
+    if scale in (None, TEN, TEN_DECIMAL):
+        return f"{score}/10"
+    return f"{display(score, scale)}{unit(scale)}"
+
+
+def converts(scale):
+    """Return True when typed input on a scale differs from the stored 0 to 10."""
+    return scale in (FIVE, HUNDRED, THUMBS)
+
+
+def top(scale=TEN):
+    """Return the highest number that can be typed on a scale."""
+    return {FIVE: 5, HUNDRED: 100}.get(scale, 10)
+
+
 def to_stored(value, scale=TEN):
     """Return the 0 to 10 number for something typed on a scale.
 

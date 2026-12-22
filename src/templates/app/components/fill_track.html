@@ -20,6 +20,7 @@
     {{ form.source }}
     {{ form.media_id }}
     {{ form.season_number }}
+    {% if form.score_scale %}<input type="hidden" name="score_scale" value="{{ form.score_scale }}">{% endif %}
 
     {% with total_fields=form.fields|length %}
       {% if total_fields > 8 %}<div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4">{% endif %}

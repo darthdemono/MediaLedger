@@ -1,4 +1,5 @@
 import math
+from decimal import Decimal, InvalidOperation
 
 from django import forms
 from django.conf import settings
@@ -7,7 +8,7 @@ from django.utils.text import format_lazy
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
-from app import config
+from app import config, formatters
 from app.models import (
     NO_END_STATUSES,
     TV,
@@ -239,6 +240,43 @@ class ManualItemForm(forms.ModelForm):
         if commit:
             instance.save()
         return instance
+
+
+def use_scale(form, scale):
+    """Show and ask the score of a form on the user's rating scale."""
+    if not formatters.converts(scale) or "score" not in form.fields:
+        return
+    stored = form.initial.get("score")
+    if stored is not None:
+        form.initial["score"] = formatters.display(stored, scale)
+    widget = forms.TextInput(attrs={"placeholder": "- + ++"})
+    if scale != formatters.THUMBS:
+        top = formatters.top(scale)
+        step = 1 if scale == formatters.HUNDRED else 0.5
+        widget = forms.NumberInput(
+            attrs={"min": 0, "max": top, "step": step, "placeholder": f"0-{top}"}
+        )
+    form.fields["score"].widget = widget
+    form.score_scale = scale
+
+
+def stored_score(data, stored=None):
+    """Turn a score typed on a scale (named by score_scale) back into 0 to 10.
+
+    An unchanged value keeps the stored number, so saving a form never rounds it.
+    """
+    scale, raw = data.get("score_scale"), data.get("score")
+    if not raw or not formatters.converts(scale):
+        return data
+    data = data.copy()
+    if stored is not None and raw == formatters.display(stored, scale):
+        data["score"] = str(stored)
+        return data
+    try:
+        data["score"] = str(formatters.to_stored(raw, scale).quantize(Decimal("0.1")))
+    except (ValueError, InvalidOperation):
+        data["score"] = "-1"  # rejected by the field, so the user sees an error
+    return data
 
 
 class MediaForm(forms.ModelForm):

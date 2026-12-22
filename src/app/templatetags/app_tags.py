@@ -351,6 +351,7 @@ def get_sidebar_media_types(user):
             "display_name": media_type_readable_plural(media_type),
         }
         for media_type in enabled_types
+        if media_type != MediaTypes.SEASON.value  # seasons live under their show
     ]
 
 
@@ -733,6 +734,18 @@ def get_pagination_range(current_page, total_pages, window):
 def rating_display(score, user):
     """Return a 0 to 10 score as text on the user's chosen rating scale."""
     return formatters.display(score, getattr(user, "rating_scale", formatters.TEN))
+
+
+@register.filter
+def score_text(score, user):
+    """Return a 0 to 10 score with its unit on the user's chosen rating scale."""
+    return formatters.labelled(score, getattr(user, "rating_scale", None))
+
+
+@register.filter
+def score_top(scale):
+    """Return the highest number that can be typed on a rating scale."""
+    return formatters.top(scale)
 
 
 @register.filter

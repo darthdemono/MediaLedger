@@ -100,7 +100,7 @@ class JournalViewTests(TestCase):
             for change in entry["changes"]
         ]
         self.assertIn("Finished watching", descriptions)
-        self.assertIn("Rated 8.0/10", descriptions)
+        self.assertIn("Rated 4/5", descriptions)
         self.assertIn("Marked as currently watching", descriptions)
 
         # Newest activity is first

@@ -174,7 +174,7 @@
               <div class="flex items-center justify-center">
                 {% include "app/icons/star.svg" with classes="w-5 h-5 mr-1.5 text-yellow-400 fill-yellow-400" %}
                 {% if media.score is not None %}
-                  <span class="text-lg font-bold text-white">{{ media.score }}</span><span class="text-gray-400 ml-0.5 text-sm">/10</span>
+                  <span class="text-lg font-bold text-white">{{ media.score|score_text:user }}</span>
                 {% else %}
                   <span class="text-lg font-bold text-gray-400">-</span>
                 {% endif %}
@@ -187,7 +187,7 @@
 
           {# User score #}
           {% if user_medias %}
-            <div x-data="{ showRatingPopup: false, rating: {{ current_instance.score|default:'null' }}, hoverRating: null, isHovering: false }"
+            <div x-data="{ showRatingPopup: false, rating: {{ current_instance.score|default:'null' }}, hoverRating: null, isHovering: false, shown(r) { const s = '{{ user.rating_scale }}'; if (s === '5') return r / 2; if (s === '100') return Math.round(r * 10); if (s === 'thumbs') return r < 4 ? '-' : r < 8 ? '+' : '++'; return r; } }"
                  class="relative">
               <!-- Rating display -->
               <div @click="showRatingPopup = !showRatingPopup"
@@ -197,8 +197,8 @@
                   {% include "app/icons/star.svg" with classes="w-5 h-5 mr-1.5 text-yellow-400 fill-yellow-400" %}
                   <template x-if="rating">
                     <div class="flex items-baseline">
-                      <span class="text-lg font-bold text-white" x-text="rating"></span>
-                      <span class="text-gray-400 ml-0.5 text-sm">/10</span>
+                      <span class="text-lg font-bold text-white" x-text="shown(rating)"></span>
+                      <span class="text-gray-400 ml-0.5 text-sm">{% if user.rating_scale == '5' %}/5{% elif user.rating_scale == '100' %}/100{% elif user.rating_scale != 'thumbs' %}/10{% endif %}</span>
                     </div>
                   </template>
                   <template x-if="!rating">
@@ -228,7 +228,7 @@
                         <div :class="{ 'text-yellow-400': {{ rating_value }} <= (isHovering ? hoverRating : rating), 'text-gray-600': {{ rating_value }} > (isHovering ? hoverRating : rating) }">
                           {% include "app/icons/star.svg" with classes="w-5 h-5 hover:scale-110 transition-transform" %}
                         </div>
-                        <span class="text-xs mt-1 text-gray-400">{{ rating_value }}</span>
+                        <span class="text-xs mt-1 text-gray-400">{{ rating_value|rating_display:user }}</span>
                       </button>
                     {% endfor %}
                   {% endwith %}
@@ -487,7 +487,7 @@
                     <div class="flex items-center gap-x-1.5 min-w-0 text-sm">
                       {% if user_media.score %}
                         {% include "app/icons/star.svg" with classes="w-4 h-4 text-yellow-400 fill-yellow-400 shrink-0" %}
-                        <span class="font-medium text-gray-200">{{ user_media.score }}</span>
+                        <span class="font-medium text-gray-200">{{ user_media.score|score_text:user }}</span>
                       {% else %}
                         {% include "app/icons/star.svg" with classes="w-4 h-4 text-gray-500 fill-gray-500 shrink-0" %}
                         <span class="text-gray-400">–</span>
@@ -668,7 +668,7 @@
                           {% if episode.history|length > 1 %}• {% blocktrans with watch_count=episode.history|length %}Watched {{ watch_count }} times{% endblocktrans %}{% endif %}
                         </p>
                         {% with watch=episode.history.0 %}
-                          {% if watch.score is not None %}<p class="text-xs text-amber-300 mt-1 px-4">{% trans "Rating" %}: {{ watch.score|floatformat:"-1" }}/10</p>{% endif %}
+                          {% if watch.score is not None %}<p class="text-xs text-amber-300 mt-1 px-4">{% trans "Rating" %}: {{ watch.score|floatformat:"-1"|score_text:user }}</p>{% endif %}
                           {% if watch.notes %}<p class="text-xs text-gray-300 italic mt-1 px-4">{{ watch.notes|linebreaksbr }}</p>{% endif %}
                           {% if watch.score is not None or watch.notes %}<p class="text-xs mt-1 px-4"><a class="ml-add" href="{% url 'share_card' 'episode' watch.id %}?download=1">{% trans "Download card" %}</a></p>{% endif %}
                         {% endwith %}

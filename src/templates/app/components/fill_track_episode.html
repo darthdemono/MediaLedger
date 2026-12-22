@@ -116,12 +116,13 @@
                  for="episode-score-{{ episode.episode_number }}">{% trans "Rating" %}</label>
           <input class="w-full p-3 bg-[#343a40] rounded-md text-white border border-gray-600 focus:outline-none focus:ring-2 focus:ring-[#4a9eff]"
                  id="episode-score-{{ episode.episode_number }}"
-                 type="number"
+                 type="{% if user.rating_scale == 'thumbs' %}text{% else %}number{% endif %}"
                  name="score"
                  min="0"
-                 max="10"
+                 max="{{ user.rating_scale|score_top }}"
                  step="0.1"
-                 placeholder="0 - 10">
+                 placeholder="{% if user.rating_scale == 'thumbs' %}- + ++{% else %}0 - {{ user.rating_scale|score_top }}{% endif %}">
+          <input type="hidden" name="score_scale" value="{{ user.rating_scale }}">
         </div>
 
         <div class="mt-4">

@@ -19,7 +19,7 @@ from ledger import backfill, markdown, policy, services, upgrade, vault, video
 from ledger.jsonl_export import export_jsonl
 from ledger.jsonl_import import import_jsonl
 from ledger.models import BackupRun, Experience, Opinion, Progress
-from ownership import reshelf, state
+from ownership import addons, reshelf, state
 from ownership import standing as standing_mod
 from ownership.models import Entitlement, Possession
 from relations.models import FranchiseMembership, Relation
@@ -188,7 +188,7 @@ def library(request):
     if mode == "addons":
         rows = rows.filter(addon_q)
     else:
-        rows = rows.exclude(work__in=Work.objects.filter(relations_out__type="addon"))
+        rows = rows.exclude(work__in=addons.addon_works())
     if kind:
         rows = rows.filter(work__kind=kind)
     if mode == "subscription":
