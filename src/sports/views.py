@@ -4,7 +4,6 @@ from datetime import timedelta
 
 import icalendar
 from django.contrib import messages
-from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_not_required, login_required
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -12,6 +11,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from django.views.decorators.http import require_POST, require_safe
 
+from apikeys.auth import calendar_user
 from sports import services, tasks
 from sports.models import Attendance, Event, Follow
 
@@ -78,8 +78,8 @@ def follow_remove(request, follow_id):
 @login_not_required
 @require_safe
 def events_ics(_, token):
-    """Followed and logged events of the token's owner."""
-    user = get_user_model().objects.filter(token=token, is_active=True).first()
+    """Followed and logged events of the calendar key's owner."""
+    user = calendar_user(token)
     if user is None:
         return HttpResponse(status=401)
     cal = icalendar.Calendar()

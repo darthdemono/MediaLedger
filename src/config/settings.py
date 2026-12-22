@@ -314,7 +314,10 @@ AUTH_PASSWORD_VALIDATORS = [
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
+    "filters": {"redact_keys": {"()": "apikeys.redact.RedactKeys"}},
     "loggers": {
+        "django.request": {"filters": ["redact_keys"]},
+        "django.server": {"filters": ["redact_keys"]},
         "requests_ratelimiter.requests_ratelimiter": {
             "level": "WARNING",
         },
@@ -706,7 +709,7 @@ JOBS_SCHEDULE = {
     },
     "catch_up_digest": {
         "task": "Catch-up digest",
-        "schedule": crontab(hour=DAILY_DIGEST_HOUR, minute=5, day_of_week=1),
+        "schedule": crontab(hour=DAILY_DIGEST_HOUR, minute=5),
     },
     "sync_ledger": {
         "task": "Sync ledger",

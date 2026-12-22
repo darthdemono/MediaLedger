@@ -5,6 +5,7 @@ line; with a key they are limited to its scopes. Every call is logged either way
 """
 
 from apikeys.models import AccessLog, ApiKey
+from apikeys.scopes import CALENDAR_SCOPE
 
 READ = "library:read"
 WRITE = "library:write"
@@ -20,7 +21,7 @@ def resolve(user, token):
     if not token:
         return None
     key = ApiKey.verify(token)
-    if key is None or key.user_id != user.id:
+    if key is None or key.user_id != user.id or CALENDAR_SCOPE in key.scopes:
         msg = "Token is invalid, expired, revoked or belongs to another user"
         raise AccessError(msg)
     return key

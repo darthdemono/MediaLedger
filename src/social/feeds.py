@@ -1,22 +1,22 @@
-"""The plans calendar, read by calendar apps with the user's token."""
+"""The plans calendar, read by calendar apps with a calendar key."""
 
 from datetime import timedelta
 
 import icalendar
-from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_not_required
 from django.http import HttpResponse
 from django.utils import timezone
 from django.views.decorators.http import require_safe
 
+from apikeys.auth import calendar_user
 from social import access
 
 
 @login_not_required
 @require_safe
 def plans_ics(_, token):
-    """Dated plan works of the token's owner as all-day events."""
-    user = get_user_model().objects.filter(token=token, is_active=True).first()
+    """Dated plan works of the calendar key's owner as all-day events."""
+    user = calendar_user(token)
     if user is None:
         return HttpResponse(status=401)
     cal = icalendar.Calendar()
