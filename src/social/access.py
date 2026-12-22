@@ -1,9 +1,17 @@
 """Who may see or change what. Every social query goes through here."""
 
 from django.contrib.auth import get_user_model
-from django.db.models import Q
+from django.db.models import Count, Q
 
-from social.models import Comment, Friendship, PlanItem, PlanMember, SharedPlan
+from social.models import (
+    Comment,
+    Friendship,
+    PlanItem,
+    PlanMember,
+    PlanRsvp,
+    PlanVote,
+    SharedPlan,
+)
 
 
 class Denied(Exception):  # noqa: N818
@@ -80,6 +88,42 @@ def add_item(user, plan, work, note=""):
     return PlanItem.objects.get_or_create(
         plan=plan, work=work, defaults={"added_by": user, "note": note}
     )[0]
+
+
+def ranked_items(plan):
+    """Open works first, most voted first; ties go to priority, then the oldest."""
+    return (
+        plan.items.select_related("work", "added_by")
+        .annotate(vote_count=Count("votes"))
+        .order_by("done", "-vote_count", "-priority", "created_at", "id")
+    )
+
+
+def set_rsvp(user, plan_id, answer):
+    """Say in, maybe or out for a plan the user may see."""
+    plan = get_plan(user, plan_id)
+    if answer not in PlanRsvp.Answer.values:
+        msg = "Unknown answer"
+        raise Denied(msg)
+    PlanRsvp.objects.update_or_create(plan=plan, user=user, defaults={"answer": answer})
+
+
+def toggle_vote(user, plan_id, item_id):
+    """Vote for a work on a visible plan, or take the vote back."""
+    item = get_plan(user, plan_id).items.filter(pk=item_id).first()
+    if item is None:
+        msg = "No such item"
+        raise Denied(msg)
+    vote, created = PlanVote.objects.get_or_create(item=item, user=user)
+    if not created:
+        vote.delete()
+
+
+def dated_items(user):
+    """Open, dated works on every plan the user may see."""
+    return PlanItem.objects.filter(
+        plan__in=plans_for(user), done=False, planned_for__isnull=False
+    ).select_related("plan", "work")
 
 
 def visible_comments(user, work):

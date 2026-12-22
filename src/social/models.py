@@ -87,6 +87,46 @@ class PlanItem(models.Model):
         ]
 
 
+class PlanRsvp(models.Model):
+    """One person's in, maybe or out for a plan."""
+
+    class Answer(models.TextChoices):
+        """Attendance answer."""
+
+        IN = "in", "In"
+        MAYBE = "maybe", "Maybe"
+        OUT = "out", "Out"
+
+    plan = models.ForeignKey(SharedPlan, on_delete=models.CASCADE, related_name="rsvps")
+    user = models.ForeignKey(USER, on_delete=models.CASCADE, related_name="+")
+    answer = models.CharField(max_length=5, choices=Answer.choices)
+
+    class Meta:
+        """Model options."""
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["plan", "user"], name="social_planrsvp_unique"
+            )
+        ]
+
+
+class PlanVote(models.Model):
+    """One person's vote for a work on a plan."""
+
+    item = models.ForeignKey(PlanItem, on_delete=models.CASCADE, related_name="votes")
+    user = models.ForeignKey(USER, on_delete=models.CASCADE, related_name="+")
+
+    class Meta:
+        """Model options."""
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["item", "user"], name="social_planvote_unique"
+            )
+        ]
+
+
 class Comment(models.Model):
     """A threaded comment on a work, private or visible to friends."""
 

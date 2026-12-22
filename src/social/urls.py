@@ -1,6 +1,6 @@
 from django.urls import path
 
-from social import views
+from social import feeds, views
 
 urlpatterns = [
     path("", views.home, name="ml_social"),
@@ -19,5 +19,8 @@ urlpatterns = [
     path("plans/<int:plan_id>/", views.plan_detail, name="ml_plan"),
     path("plans/<int:plan_id>/member", views.plan_member, name="ml_plan_member"),
     path("plans/<int:plan_id>/item", views.plan_item, name="ml_plan_item"),
+    path("plans/<int:plan_id>/rsvp", views.plan_rsvp, name="ml_plan_rsvp"),
+    path("plans/<int:plan_id>/vote", views.plan_vote, name="ml_plan_vote"),
+    path("plans/ics/<str:token>.ics", feeds.plans_ics, name="ml_plans_ics"),
     path("work/<int:work_id>/comments", views.work_comments, name="ml_comments"),
 ]

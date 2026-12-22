@@ -7,13 +7,14 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.dateparse import parse_date
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from catalog.models import Work
 from ownership import standing
 from social import access, wants
-from social.models import Comment, Friendship, SharedPlan
+from social.models import Comment, Friendship, PlanRsvp, SharedPlan
 
 
 def _try(request, call, *args, **kwargs):
@@ -74,7 +75,9 @@ def plan_detail(request, plan_id):
         return redirect("ml_social")
     context = {
         "plan": plan,
-        "items": plan.items.select_related("work", "added_by"),
+        "items": access.ranked_items(plan),
+        "rsvps": plan.rsvps.select_related("user").order_by("user__username"),
+        "answers": PlanRsvp.Answer.choices,
         "members": plan.members.select_related("user"),
         "is_owner": plan.owner_id == request.user.id,
     }
@@ -108,7 +111,39 @@ def plan_item(request, plan_id):
         plan.items.filter(pk=request.POST["done"]).update(done=True)
     else:
         work = get_object_or_404(Work, pk=request.POST.get("work", 0))
-        access.add_item(request.user, plan, work, request.POST.get("note", "")[:200])
+        item = access.add_item(
+            request.user, plan, work, request.POST.get("note", "")[:200]
+        )
+        try:
+            day = parse_date(request.POST.get("planned_for", ""))
+        except ValueError:
+            day = None
+        if day:
+            plan.items.filter(pk=item.pk).update(planned_for=day)
+    return redirect("ml_plan", plan_id)
+
+
+@login_required
+@require_POST
+def plan_rsvp(request, plan_id):
+    """Say whether I am in."""
+    _try(
+        request,
+        access.set_rsvp,
+        request.user,
+        plan_id,
+        request.POST.get("answer", ""),
+    )
+    return redirect("ml_plan", plan_id)
+
+
+@login_required
+@require_POST
+def plan_vote(request, plan_id):
+    """Vote for a work, or take the vote back."""
+    item_id = request.POST.get("item", "")
+    if item_id.isdigit():
+        _try(request, access.toggle_vote, request.user, plan_id, item_id)
     return redirect("ml_plan", plan_id)
 
 
