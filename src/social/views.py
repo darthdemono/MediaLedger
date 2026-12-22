@@ -135,7 +135,8 @@ def plan_item(request, plan_id):
     if request.POST.get("done"):
         plan.items.filter(pk=request.POST["done"]).update(done=True)
     else:
-        work = get_object_or_404(Work, pk=request.POST.get("work", 0))
+        raw = request.POST.get("work", "")
+        work = get_object_or_404(Work, pk=raw if raw.isdecimal() else 0)
         item = access.add_item(
             request.user, plan, work, request.POST.get("note", "")[:200]
         )

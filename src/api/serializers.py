@@ -186,7 +186,15 @@ class ChangesHistoryChangeSerializer(serializers.Serializer):
     """Serializer for a single change in a history entry."""
 
     field = serializers.ChoiceField(
-        choices=["end_date", "notes", "progress", "score", "start_date", "status"]
+        choices=[
+            "date_precision",
+            "end_date",
+            "notes",
+            "progress",
+            "score",
+            "start_date",
+            "status",
+        ]
     )
     old_value = serializers.JSONField(allow_null=True, required=False)
     new_value = serializers.JSONField(allow_null=True, required=False)

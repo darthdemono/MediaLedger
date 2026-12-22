@@ -6,6 +6,7 @@ urlpatterns = [
     path("achievements/", views.achievement_table, name="gp_achievements"),
     path("<int:work_id>/mode", views.set_mode, name="gp_mode"),
     path("<int:work_id>/run", views.add_run, name="gp_run"),
+    path("<int:work_id>/day", views.set_day, name="gp_day"),
     path("<int:work_id>/rank", views.add_rank, name="gp_rank"),
     path("<int:work_id>/import", views.import_data, name="gp_import"),
     path("<int:work_id>/fetch", views.fetch_achievements, name="gp_fetch"),

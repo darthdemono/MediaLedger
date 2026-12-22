@@ -8,6 +8,38 @@ from django.db.models import Q
 USER = settings.AUTH_USER_MODEL
 
 
+class GuestRating(models.Model):
+    """A score from somebody without an account, sent through the owner's link."""
+
+    owner = models.ForeignKey(USER, on_delete=models.CASCADE, related_name="+")
+    item = models.ForeignKey("app.Item", on_delete=models.CASCADE, related_name="+")
+    name = models.CharField(max_length=40)
+    score = models.PositiveSmallIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        """Model options."""
+
+        ordering = ["-created_at"]
+
+
+class GiftClaim(models.Model):
+    """Somebody said they will give the owner this title. The owner never sees it."""
+
+    owner = models.ForeignKey(USER, on_delete=models.CASCADE, related_name="+")
+    item = models.ForeignKey("app.Item", on_delete=models.CASCADE, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        """Model options."""
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["owner", "item"], name="social_giftclaim_once"
+            )
+        ]
+
+
 class Friendship(models.Model):
     """A request from one user to another; accepted makes them friends."""
 

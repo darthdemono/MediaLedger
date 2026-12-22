@@ -35,6 +35,7 @@ class Manifest:
         if not ID.match(self.id) or not VERSION.match(self.version):
             msg = "id or version is invalid"
             raise ManifestError(msg)
+        self.description = str(raw.get("description") or "")[:300]
         perms = raw.get("permissions") or {}
         self.network = list(perms.get("network") or [])
         self.credentials = list(perms.get("credentials") or [])

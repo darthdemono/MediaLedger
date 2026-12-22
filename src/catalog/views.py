@@ -2,14 +2,94 @@
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db.models import Count, Min
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from app.models import BasicMedia, Status
 from app.providers.services import ProviderAPIError
-from catalog import details, facets, merge, taxonomy
-from catalog.models import BookDetail, ComicDetail, Kind, Work
+from catalog import details, facets, merge, radar, taxonomy
+from catalog.models import (
+    BookDetail,
+    ComicDetail,
+    CreatorFollow,
+    Credit,
+    Kind,
+    Work,
+)
+from catalog.normalize import fold_text
+
+
+@login_required
+def creators(request):
+    """List who made more than one of the works here."""
+    rows = (
+        Credit.objects.values("key")
+        .annotate(shown=Min("name"), works=Count("work", distinct=True))
+        .order_by("-works", "shown")
+    )
+    q = request.GET.get("q", "").strip()
+    rows = rows.filter(key__contains=fold_text(q)) if q else rows.filter(works__gt=1)
+    return render(request, "catalog/creators.html", {"rows": rows[:200], "q": q})
+
+
+@login_required
+def creator(request, name):
+    """Everything one director, studio or author made, across media."""
+    from listens.models import Artist  # noqa: PLC0415
+    from relations.views import _mine  # noqa: PLC0415
+
+    key = fold_text(name)[:200]
+    found = list(Credit.objects.filter(key=key).select_related("work__item"))
+    artist = Artist.objects.filter(user=request.user, key=key).first()
+    if not found and not artist:
+        raise Http404
+    mine = _mine(request.user)
+    groups = {}
+    for credit in sorted(
+        found, key=lambda c: (str(c.work.first_release_date or "9999"), c.work.title)
+    ):
+        groups.setdefault((credit.role, credit.work.get_kind_display()), []).append(
+            {"work": credit.work, "status": mine.get(credit.work_id, "")}
+        )
+    return render(
+        request,
+        "catalog/creator.html",
+        {
+            "name": found[0].name if found else artist.name,
+            "groups": sorted(groups.items()),
+            "artist": artist,
+            "followed": CreatorFollow.objects.filter(
+                user=request.user, key=key
+            ).exists(),
+        },
+    )
+
+
+@login_required
+@require_POST
+def follow_creator(request, name):
+    """Follow a creator, or stop following."""
+    key = fold_text(name)[:200]
+    mine = CreatorFollow.objects.filter(user=request.user, key=key)
+    if mine.exists():
+        mine.delete()
+    elif key:
+        CreatorFollow.objects.create(user=request.user, key=key, name=name[:200])
+    return redirect("ml_creator", name=name)
+
+
+@login_required
+def release_radar(request):
+    """Show new and coming releases of followed creators."""
+    follows = list(CreatorFollow.objects.filter(user=request.user))
+    rows, failed = radar.releases(request.user, follows)
+    return render(
+        request,
+        "catalog/radar.html",
+        {"follows": follows, "rows": rows, "failed": failed},
+    )
 
 
 @login_required

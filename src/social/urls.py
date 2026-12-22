@@ -1,12 +1,13 @@
 from django.urls import path
 
-from social import feeds, share_views, views
+from social import feeds, guest, share_views, views
 
 urlpatterns = [
     path("", views.home, name="ml_social"),
     path("notifications/", views.notifications, name="ml_notifications"),
     path("feed/", share_views.friends_feed, name="ml_friends_feed"),
     path("compare/<str:username>/", share_views.compare, name="ml_compare"),
+    path("guest-ratings/", guest.ratings, name="guest_ratings"),
     path("react/<str:username>/<int:work_id>", share_views.react, name="ml_react"),
     path("wants/", views.wants_page, name="ml_wants"),
     path("wants/bulk", views.wants_bulk, name="ml_wants_bulk"),

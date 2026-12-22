@@ -8,6 +8,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import F
+from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -24,6 +25,8 @@ from gameplay.models import (
 )
 
 MAX_UPLOAD = 20 * 1024 * 1024
+GRID = "grid"
+DAY_HOURS = 24
 
 
 def _game(work_id):
@@ -106,6 +109,26 @@ def add_run(request, work_id):
         note=post.get("note", ""),
     )
     return _back(work)
+
+
+@login_required
+@require_POST
+def set_day(request, work_id):
+    """Set the hours of one tapped day on the grid; zero clears it."""
+    work = _game(work_id)
+    day = _day(request.POST.get("date", ""))
+    hours = _number(request.POST.get("hours", ""))
+    bad_hours = hours is None or not 0 <= hours <= DAY_HOURS
+    if not day or day > timezone.localdate() or bad_hours:
+        return HttpResponseBadRequest("Give a past day and 0 to 24 hours.")
+    key = {"user": request.user, "source": GRID, "source_ref": f"{work.id}:{day}"}
+    if hours:
+        Run.objects.update_or_create(
+            **key, defaults={"work": work, "started_on": day, "hours": hours}
+        )
+    else:
+        Run.objects.filter(**key).delete()
+    return HttpResponse(status=204)
 
 
 @login_required

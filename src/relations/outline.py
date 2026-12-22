@@ -88,8 +88,11 @@ def load(text, root=""):
             before = Work.objects.count()
             work = _work(title, year, Kind.SHOW if show else Kind.MOVIE)
             stubs += Work.objects.count() - before
+            # bullet order is the recommended order
             _, joined = FranchiseMembership.objects.get_or_create(
-                franchise=node, work=work, defaults={"source": "outline"}
+                franchise=node,
+                work=work,
+                defaults={"source": "outline", "rec_order": works},
             )
             works += joined
     return nodes, works, stubs

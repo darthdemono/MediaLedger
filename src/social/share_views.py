@@ -12,7 +12,7 @@ from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.feedgenerator import Atom1Feed
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_POST, require_safe
 
 from catalog.models import Work
 from ledger.models import Opinion, Progress
@@ -22,6 +22,7 @@ from social.models import Audience, Comment, Reaction
 from users.models import User
 
 FEED_SIZE = 50
+RATING_SPAN = 5  # stored ratings are half stars out of five
 
 
 def _entries(owner, viewer, work_ids=None):
@@ -125,7 +126,7 @@ def _page(owner, viewer):
 
 
 @login_not_required
-@require_GET
+@require_safe
 def shared(request, username):
     """Everything of one person that you may see."""
     owner = _owner(username, "shared", request.user)
@@ -149,7 +150,7 @@ def shared(request, username):
 
 
 @login_not_required
-@require_GET
+@require_safe
 def shared_work(request, username, work_id):
     """One shared entry."""
     owner = _owner(username, "shared", request.user)
@@ -182,7 +183,7 @@ def shared_work(request, username, work_id):
 
 
 @login_not_required
-@require_GET
+@require_safe
 def shared_list(request, username, list_id, slug=""):  # noqa: ARG001
     """Show a list somebody shared, as titles and covers."""
     owner = _owner(username, "shared", request.user)
@@ -210,9 +211,13 @@ def _list_items(owner, viewer, list_id, who=None):
     if not found:
         raise Http404
     hidden = privacy.item_q(privacy.hidden_works(owner, viewer), prefix="")
-    return found[0], found[0].items.exclude(hidden).order_by(
-        "customlistitem__list_item_id"
-    )
+    items = found[0].items.exclude(hidden).order_by("customlistitem__list_item_id")
+    if found[0].ranked:
+        places = dict(found[0].customlistitem_set.values_list("item_id", "position"))
+        items = sorted(
+            items, key=lambda i: (places.get(i.pk) is None, places.get(i.pk) or 0)
+        )
+    return found[0], items
 
 
 def _atom(request, title, link, rows):
@@ -235,7 +240,7 @@ def _atom(request, title, link, rows):
 
 
 @login_not_required
-@require_GET
+@require_safe
 def feed(request, username):
     """Atom feed of the public entries. Feed readers are strangers."""
     owner = _feed_owner(username)
@@ -257,7 +262,7 @@ def feed(request, username):
 
 
 @login_not_required
-@require_GET
+@require_safe
 def list_feed(request, username, list_id):
     """Atom feed of a public list."""
     owner = _feed_owner(username)
@@ -273,7 +278,7 @@ def list_feed(request, username, list_id):
 
 
 @login_not_required
-@require_GET
+@require_safe
 def shared_json(request, username):
     """Read-only JSON of what the viewer may see on the shared page."""
     owner = _owner(username, "shared", request.user)
@@ -304,7 +309,7 @@ def _as_json(request, owner, entry):
 
 
 @login_required
-@require_GET
+@require_safe
 def friends_feed(request):
     """Show what friends share with me, newest first."""
     rows = []
@@ -321,7 +326,7 @@ def friends_feed(request):
 
 
 @login_required
-@require_GET
+@require_safe
 def compare(request, username):
     """Compare a friend's wants and ratings with mine."""
     friend = _owner(username, "shared", request.user)
@@ -349,8 +354,17 @@ def compare(request, username):
             "friend": friend,
             "both_want": [w for w in _wants(friend, request.user) if w.pk in wanted],
             "both_rated": both_rated,
+            "match": _match(both_rated),
         },
     )
+
+
+def _match(both_rated):
+    """Return how close two people's ratings are, 0 to 100, or None."""
+    if not both_rated:
+        return None
+    gap = sum(abs(mine - theirs) for _, mine, theirs in both_rated) / len(both_rated)
+    return round(100 - float(gap) * 100 / RATING_SPAN)
 
 
 def _back(request, fallback):

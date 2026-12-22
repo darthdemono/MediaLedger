@@ -1,6 +1,7 @@
 """Shared catalog: Work, Edition, Part, ExternalId and field provenance."""
 
 # ruff: noqa: DJ008
+from django.conf import settings
 from django.db import models
 
 from catalog import taxonomy
@@ -18,6 +19,7 @@ class Kind(models.TextChoices):
     PODCAST = "podcast", "Podcast"
     VIDEO = "video", "Video"
     COURSE = "course", "Course"
+    OTHER = "other", "Other"
 
 
 class Work(models.Model):
@@ -157,6 +159,51 @@ class FieldClaim(models.Model):
                 name="catalog_fieldclaim_unique",
             ),
         ]
+
+
+class Credit(models.Model):
+    """Who made a work: director, studio, author, artist."""
+
+    work = models.ForeignKey(Work, on_delete=models.CASCADE, related_name="credits")
+    name = models.CharField(max_length=200)
+    key = models.CharField(max_length=200, db_index=True)
+    role = models.CharField(max_length=20)
+
+    class Meta:
+        """One row per work, person and role."""
+
+        ordering = ["role", "name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["work", "key", "role"], name="catalog_credit_unique"
+            ),
+        ]
+
+    def __str__(self):
+        """Return name and role."""
+        return f"{self.name} ({self.role})"
+
+
+class CreatorFollow(models.Model):
+    """A creator whose new releases a user wants to hear about."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    name = models.CharField(max_length=200)
+    key = models.CharField(max_length=200)
+
+    class Meta:
+        """One follow per person."""
+
+        ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "key"], name="catalog_follow_unique"
+            )
+        ]
+
+    def __str__(self):
+        """Return the name."""
+        return self.name
 
 
 class BookDetail(models.Model):

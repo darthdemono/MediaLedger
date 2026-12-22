@@ -29,7 +29,7 @@ from api.serializers import (
     SearchMediaSerializer,
     SearchResponseSerializer,
 )
-from app.models import MediaTypes, Sources
+from app.models import CHILD_TYPES, Sources
 
 
 # /api/v1/search/[media_type]/
@@ -75,7 +75,7 @@ class SearchProviderView(LibraryView):
         limit, offset = parse_limit_offset(request)
 
         validate_media_path(media_type, source or None, complete=True)
-        if media_type in (MediaTypes.SEASON.value, MediaTypes.EPISODE.value):
+        if media_type in CHILD_TYPES:
             # Since data of seasons and episodes (title, author, description,
             # etc.) is not saved in the db but retrieved every time, it's not
             # possible to search for them

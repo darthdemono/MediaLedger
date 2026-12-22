@@ -13,6 +13,7 @@ SCOPES = (
     "library:write",
     "profile:read",
     "keys:manage",
+    "webhook:write",
 )
 DEFAULT_SCOPES = ("listens:submit", "listens:read")
 # Legacy User.token grants everything except managing keys.

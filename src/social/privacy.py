@@ -355,7 +355,8 @@ def form_rows(user, work):
     rows = []
     for field, label in EntryShare.Field.choices:
         if field == ENTRY:
-            options = [("", "Only me"), *shared]
+            # no row keeps the older public pages; "private" also leaves them
+            options = [("", "Default (public pages)"), ("private", "Only me"), *shared]
         else:
             options = [("", "Same as entry"), ("private", "Only me"), *shared]
         rows.append(

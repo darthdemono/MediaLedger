@@ -181,7 +181,7 @@ class TaxonomyNavTests(TestCase):
         )
         self.user.nav_prefs = {
             f"collection/library/{route}": {"hidden": True}
-            for route in ("ml_franchises", "lists")
+            for route in ("ml_franchises", "lists", "ml_creators")
         }
         groups = navigation.build(self.user, "/", self.user.get_enabled_media_types())
         keys = [node["key"] for node, _depth in navigation.flat(groups)]

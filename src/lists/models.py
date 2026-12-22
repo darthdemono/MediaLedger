@@ -112,6 +112,7 @@ class CustomList(models.Model):
         "type", max_length=10, choices=Kind, default=Kind.ANY, blank=True
     )
     name = models.CharField(max_length=255)
+    ranked = models.BooleanField("ranked, drag to order", default=False)
     description = models.TextField(blank=True, default="")
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     collaborators = models.ManyToManyField(
@@ -309,6 +310,8 @@ class CustomListItem(models.Model):
     custom_list = models.ForeignKey(CustomList, on_delete=models.CASCADE)
     list_item_id = models.PositiveIntegerField(null=True, blank=True)
     date_added = models.DateTimeField(auto_now_add=True)
+    # place in a ranked list; list_item_id stays the stable API id
+    position = models.PositiveIntegerField(null=True, blank=True)
 
     objects = CustomListItemManager()
 

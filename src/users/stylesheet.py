@@ -9,6 +9,37 @@ run script nor restyle the rest of the page.
 import re
 
 MAX_LENGTH = 10_000
+# Starting points for the public page; each must pass scope() (a test checks).
+PRESETS = (
+    (
+        "Paper",
+        (
+            "* { font-family: Georgia, serif; }\n"
+            "h1, h2 { color: #f5deb3; }\na { color: #e9c46a; }"
+        ),
+    ),
+    (
+        "Terminal",
+        (
+            "* { font-family: monospace; }\n"
+            "h1, h2, h3 { color: #39ff14; }\na { color: #7cfc9a; }"
+        ),
+    ),
+    (
+        "Ocean",
+        (
+            "h1, h2 { color: #7dd3fc; }\na { color: #38bdf8; }\n"
+            "img { border-radius: 16px; }"
+        ),
+    ),
+    (
+        "Flat",
+        (
+            "img { border-radius: 0; box-shadow: none; }\n"
+            "h1, h2 { text-transform: uppercase; letter-spacing: 2px; }"
+        ),
+    ),
+)
 SCOPE = "#ml-profile"
 
 _FORBIDDEN = re.compile(r"[@\\<\[\]\"'/]")

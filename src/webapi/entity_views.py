@@ -53,7 +53,12 @@ def aliases(request, kind, pk):
     names = dict.fromkeys([name, *(getattr(row, "aliases", None) or [])])
     return JsonResponse(
         [
-            {"alias": alias, "source": "MediaLedger", "is_primary": alias == name}
+            {
+                "id": row.id,
+                "alias": alias,
+                "source": "MediaLedger",
+                "is_primary": alias == name,
+            }
             for alias in names
         ],
         safe=False,

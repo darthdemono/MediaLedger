@@ -2,7 +2,7 @@ import logging
 
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.db.models import F, Q
+from django.db.models import F, OuterRef, Q, Subquery
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
@@ -11,9 +11,10 @@ from django.views.decorators.http import require_GET, require_POST
 from app import helpers
 from app.models import Item, MediaManager, MediaTypes
 from app.providers import services
+from ledger.models import SavedView
 from listens.models import Track
 from lists.forms import CustomListForm
-from lists.models import CustomList, ListSong
+from lists.models import CustomList, CustomListItem, ListSong
 from social import privacy
 from users.models import ListDetailSortChoices, ListSortChoices, MediaStatusChoices
 
@@ -75,8 +76,23 @@ def lists(request):
             "sort_choices": ListSortChoices.choices,
             "kind": kind,
             "kinds": CustomList.Kind.choices,
+            # a saved view is a live filter, so it works as a smart list
+            "smart_lists": SavedView.objects.filter(user=request.user),
         },
     )
+
+
+def _ranked(custom_list, items):
+    """Return (items, page size); a ranked list is ordered by its saved places."""
+    if not custom_list.ranked:
+        return items, 16
+    entry = CustomListItem.objects.filter(custom_list=custom_list, item=OuterRef("pk"))
+    ranked = custom_list.items.filter(pk__in=items.values("pk")).annotate(
+        place=Subquery(entry.values("position")[:1]),
+        number=Subquery(entry.values("list_item_id")[:1]),
+    )
+    # ponytail: one page up to 500, so the whole list can be dragged
+    return ranked.order_by(F("place").asc(nulls_last=True), "number"), 500
 
 
 @require_GET
@@ -160,9 +176,10 @@ def list_detail(request, list_id):
     items = items.order_by(
         *sort_mapping.get(params["sort_by"], ["-customlistitem__date_added"]),
     )
+    items, per_page = _ranked(custom_list, items)
 
     # Paginate
-    paginator = Paginator(items, 16)
+    paginator = Paginator(items, per_page)
     items_page = paginator.get_page(params["page"])
 
     # If no status filter was applied, fetch media objects for paginated items only
@@ -186,6 +203,12 @@ def list_detail(request, list_id):
     context = {
         "custom_list": custom_list,
         "items": items_page,
+        # a filtered view cannot be reordered: hidden rows would lose their place
+        "can_drag": custom_list.ranked
+        and custom_list.user_can_edit(request.user)
+        and not params["search_query"]
+        and params["media_type"] == "all"
+        and params["status_filter"] in (None, "", MediaStatusChoices.ALL),
         "has_next": items_page.has_next(),
         "next_page_number": items_page.next_page_number()
         if items_page.has_next()
@@ -350,6 +373,24 @@ def list_item_toggle(request):
         "lists/components/list_item_button.html",
         {"custom_list": custom_list, "item": item, "has_item": has_item},
     )
+
+
+@require_POST
+def list_order(request, list_id):
+    """Save the order of a ranked list as item ids from first to last."""
+    custom_list = get_object_or_404(CustomList, id=list_id, ranked=True)
+    if not custom_list.user_can_edit(request.user):
+        raise Http404
+    ids = [int(i) for i in request.POST.getlist("ids") if i.isdigit()]
+    entries = {e.item_id: e for e in custom_list.customlistitem_set.all()}
+    changed = []
+    for place, item_id in enumerate(ids):
+        entry = entries.get(item_id)
+        if entry:
+            entry.position = place
+            changed.append(entry)
+    CustomListItem.objects.bulk_update(changed, ["position"])
+    return HttpResponse(status=204)
 
 
 @require_POST

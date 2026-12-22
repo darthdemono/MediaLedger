@@ -106,6 +106,7 @@ def add_sub_account(request):
     """Create an account below yours. It has its own library, and you can switch in."""
     model = get_user_model()
     name = request.POST.get("username", "").strip()
+    # no password: a household profile, reachable only by switching into it
     password = request.POST.get("password", "")
     if request.user.is_demo:
         messages.error(request, "Not available for the demo account.")
@@ -113,12 +114,13 @@ def add_sub_account(request):
         messages.error(request, "Pick a username that is not taken.")
     else:
         try:
-            validate_password(password)
+            if password:
+                validate_password(password)
         except ValidationError as e:
             messages.error(request, " ".join(e.messages))
         else:
             model.objects.create_user(
-                username=name, password=password, parent=request.user
+                username=name, password=password or None, parent=request.user
             )
             messages.success(request, f"Account {name} added.")
     return redirect("account")

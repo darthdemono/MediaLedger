@@ -2,6 +2,8 @@
 
 import hmac
 
+from django.conf import settings
+
 from apikeys.models import KEY_PREFIX, ApiKey
 from apikeys.scopes import CALENDAR_SCOPE, LEGACY_SCOPES, Caller
 from users.models import User
@@ -34,11 +36,31 @@ def resolve_key(raw):
             return None
         key.touch()
         return Caller(key.user, list(key.scopes), key)
-    # Legacy User.token: no prefix, all scopes except keys:manage.
+    # The old User.token sits in webhook URLs, so it opens only the webhooks.
+    # ML_LEGACY_TOKEN turns its old all-scope use back on while clients move.
+    if not settings.ML_LEGACY_TOKEN:
+        return None
     user = User.objects.filter(token=raw).first()
     if user is None or not hmac.compare_digest(user.token, raw):
         return None
     return Caller(user, list(LEGACY_SCOPES), None)
+
+
+def webhook_user(raw):
+    """Return the user a webhook URL belongs to, or None.
+
+    Accepts a key with the webhook:write scope, or the older User.token.
+    """
+    if raw.startswith(KEY_PREFIX):
+        key = ApiKey.verify(raw)
+        if key is None or "webhook:write" not in key.scopes:
+            return None
+        key.touch()
+        return key.user if key.user.is_active else None
+    user = User.objects.filter(token=raw, is_active=True).first()
+    if user is None or not hmac.compare_digest(user.token, raw):
+        return None
+    return user
 
 
 def calendar_user(raw):

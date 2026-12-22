@@ -15,11 +15,13 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from django_celery_beat.models import PeriodicTask
 
 from app import config
-from app.models import Item, MediaTypes, Status
+from app.models import CHILD_TYPES, Item, MediaTypes, Status
 from app.providers import tmdb
 from ledger import navigation
+from listens.models import Note, Take
 from social import privacy
 from users import preferences as preferences_registry
+from users import stylesheet
 from users.forms import (
     CatchUpForm,
     NotificationSettingsForm,
@@ -35,6 +37,7 @@ from users.models import (
     TimeFormatChoices,
     TimeUnitChoices,
     WeekStartDayChoices,
+    WhoWatchedChoices,
 )
 
 logger = logging.getLogger(__name__)
@@ -94,6 +97,7 @@ def account(request):
         "user_form": user_form,
         "password_form": password_form,
         "themes": ThemeChoices.choices,
+        "css_presets": stylesheet.PRESETS,
         "rating_scales": RatingScaleChoices.choices,
         "sub_accounts": request.user.sub_accounts.order_by("username"),
         "switched": bool(request.session.get("main_account_id")),
@@ -238,7 +242,7 @@ def _source_choices(user):
     """Return (media type, label, choices) for types with more than one source."""
     rows = []
     for media_type in MediaTypes.values:
-        if media_type in (MediaTypes.SEASON.value, MediaTypes.EPISODE.value):
+        if media_type in CHILD_TYPES:
             continue
         sources = config.get_sources(media_type)
         if len(sources) < 2:  # noqa: PLR2004
@@ -257,11 +261,7 @@ def _source_choices(user):
 def preferences(request):
     """Render the preferences settings page."""
     # seasons follow their show and episodes follow their season
-    media_types = [
-        value
-        for value in MediaTypes.values
-        if value not in (MediaTypes.SEASON.value, MediaTypes.EPISODE.value)
-    ]
+    media_types = [value for value in MediaTypes.values if value not in CHILD_TYPES]
     watch_provider_regions = tmdb.watch_provider_regions()
 
     if request.method == "GET":
@@ -270,6 +270,7 @@ def preferences(request):
             "users/preferences.html",
             {
                 "media_types": media_types,
+                "goal_rows": [(t, request.user.goals.get(t, "")) for t in media_types],
                 "media_groups": [
                     (label, [t for t in media_types if navigation.CATEGORY[t] == key])
                     for key, label in navigation.LABELS.items()
@@ -299,10 +300,11 @@ def preferences(request):
     media_types_checked = request.POST.getlist("media_types_checkboxes")
 
     provider_region = request.POST.get("watch_provider_region", "")
-    if provider_region in [region[0] for region in watch_provider_regions]:
-        request.user.watch_provider_region = provider_region
-    else:
-        request.user.watch_provider_region = WATCH_PROVIDER_REGION_UNSET
+    if len(watch_provider_regions) > 1:  # keep it while TMDB cannot be reached
+        if provider_region in [region[0] for region in watch_provider_regions]:
+            request.user.watch_provider_region = provider_region
+        else:
+            request.user.watch_provider_region = WATCH_PROVIDER_REGION_UNSET
 
     # Update user preferences for each media type
     for media_type in media_types:
@@ -348,10 +350,27 @@ def public_pages(request):
     if request.method == "POST":
         if user.is_demo:
             messages.error(request, _("This section is view-only for demo accounts."))
+        elif "publish_all" in request.POST:
+            count = Take.objects.filter(user=user).update(visibility="public")
+            count += Note.objects.filter(user=user).update(visibility="public")
+            messages.success(
+                request,
+                _("%(count)s music comments made public.") % {"count": count},
+            )
         else:
             shown = request.POST.getlist("show")
             user.public_off = [k for k in privacy.PUBLIC_KEYS if k not in shown]
-            user.save(update_fields=["public_off"])
+            user.commentary_public = "commentary_public" in request.POST
+            user.bio = request.POST.get("bio", "").strip()[:300]
+            user.profile_links = request.POST.get("profile_links", "")[:1000]
+            user.save(
+                update_fields=[
+                    "public_off",
+                    "commentary_public",
+                    "bio",
+                    "profile_links",
+                ]
+            )
             messages.success(request, _("Settings updated."))
         return redirect("public_pages")
 
@@ -381,6 +400,9 @@ def nav_settings(request):
     if request.method == "POST":
         if user.is_demo:
             messages.error(request, _("This section is view-only for demo accounts."))
+        elif request.POST.get("preset") in preferences_registry.PRESETS:
+            preferences_registry.apply_preset(user, request.POST["preset"])
+            messages.success(request, _("Settings updated."))
         else:
             user.nav_prefs = navigation.read_prefs(nodes, request.POST, user.nav_prefs)
             user.save(update_fields=["nav_prefs"])
@@ -555,10 +577,14 @@ def update_jellyfin_webhook_events(request):
     request.user.jellyfin_mark_unplayed_enabled = (
         "jellyfin_mark_unplayed_enabled" in request.POST
     )
+    who = request.POST.get("jellyfin_who_watched", "")
+    if who in WhoWatchedChoices.values:
+        request.user.jellyfin_who_watched = who
     request.user.save(
         update_fields=[
             "jellyfin_mark_played_enabled",
             "jellyfin_mark_unplayed_enabled",
+            "jellyfin_who_watched",
         ],
     )
     messages.success(request, _("Jellyfin webhook settings updated successfully"))

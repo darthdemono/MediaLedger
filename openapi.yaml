@@ -16,7 +16,7 @@ paths:
       - backup
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -128,7 +128,7 @@ paths:
       - calendar
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -211,7 +211,7 @@ paths:
       - calendar
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '202':
           content:
@@ -277,7 +277,7 @@ paths:
       - catch-up
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -359,7 +359,7 @@ paths:
       - changes_history
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -463,7 +463,7 @@ paths:
       - changes_history
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '204':
           description: History record deleted successfully
@@ -544,7 +544,7 @@ paths:
       - diary
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -602,7 +602,7 @@ paths:
       - duplicates
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -664,7 +664,7 @@ paths:
       - exports
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -737,7 +737,7 @@ paths:
       - franchises
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -802,7 +802,7 @@ paths:
       - franchises
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -871,7 +871,7 @@ paths:
               $ref: '#/components/schemas/PatchedFranchiseParentRequest'
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -942,7 +942,7 @@ paths:
       - friends
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -1018,7 +1018,7 @@ paths:
         required: true
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '201':
           content:
@@ -1096,7 +1096,7 @@ paths:
       - friends
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -1174,7 +1174,7 @@ paths:
       - games
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -1256,7 +1256,7 @@ paths:
               $ref: '#/components/schemas/GameRecordInputRequest'
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '201':
           content:
@@ -1345,7 +1345,7 @@ paths:
               $ref: '#/components/schemas/PatchedGameRecordInputRequest'
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -1428,7 +1428,7 @@ paths:
       - games
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '204':
           description: Successful response
@@ -1557,7 +1557,7 @@ paths:
               $ref: '#/components/schemas/ImportInputRequest'
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '202':
           content:
@@ -1687,7 +1687,7 @@ paths:
       - journal
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -1753,7 +1753,7 @@ paths:
       - library
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -1838,7 +1838,7 @@ paths:
       - library
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -1901,7 +1901,7 @@ paths:
         required: true
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '201':
           content:
@@ -1983,7 +1983,7 @@ paths:
               $ref: '#/components/schemas/PatchedEntitlementInputRequest'
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -2059,7 +2059,7 @@ paths:
       - library
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '204':
           description: No response body
@@ -2132,7 +2132,7 @@ paths:
       - library
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -2195,7 +2195,7 @@ paths:
         required: true
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '201':
           content:
@@ -2277,7 +2277,7 @@ paths:
               $ref: '#/components/schemas/PatchedPossessionInputRequest'
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -2353,7 +2353,7 @@ paths:
       - library
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '204':
           description: No response body
@@ -2434,7 +2434,7 @@ paths:
       - listens
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -2497,7 +2497,7 @@ paths:
         required: true
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '201':
           content:
@@ -2580,7 +2580,7 @@ paths:
               $ref: '#/components/schemas/PatchedListenEditRequest'
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -2657,7 +2657,7 @@ paths:
       - listens
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '204':
           description: Successful response
@@ -2759,7 +2759,7 @@ paths:
       - lists
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -2859,7 +2859,7 @@ paths:
         required: true
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '201':
           content:
@@ -3007,7 +3007,7 @@ paths:
       - lists
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -3122,7 +3122,7 @@ paths:
               $ref: '#/components/schemas/PatchedListUpdateRequestRequest'
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -3224,7 +3224,7 @@ paths:
       - lists
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '204':
           description: List deleted successfully
@@ -3366,7 +3366,7 @@ paths:
       - lists
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -3496,7 +3496,7 @@ paths:
       - lists
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -3672,7 +3672,7 @@ paths:
       - lists
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '204':
           description: Item deleted successfully
@@ -3750,7 +3750,7 @@ paths:
       - me
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -3825,7 +3825,7 @@ paths:
               $ref: '#/components/schemas/PatchedMeRequest'
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -3896,7 +3896,7 @@ paths:
       - me
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -3966,7 +3966,7 @@ paths:
       - me
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '204':
           description: Successful response
@@ -4158,7 +4158,7 @@ paths:
       - media
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -4361,7 +4361,7 @@ paths:
       - media
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -4497,7 +4497,7 @@ paths:
                   and use `source: manual` to create a manual media item.'
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '201':
           content:
@@ -4657,7 +4657,7 @@ paths:
       - media
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -4854,7 +4854,7 @@ paths:
               $ref: '#/components/schemas/PatchedHistoryUpdateRequestRequest'
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -5046,7 +5046,7 @@ paths:
       - media
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '204':
           description: Media item deleted successfully
@@ -5157,7 +5157,7 @@ paths:
       - media
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -5358,7 +5358,7 @@ paths:
               $ref: '#/components/schemas/PatchedUpdateSeasonRequest'
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -5554,7 +5554,7 @@ paths:
       - media
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '204':
           description: Media item deleted successfully
@@ -5671,7 +5671,7 @@ paths:
       - media
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -5850,7 +5850,7 @@ paths:
               $ref: '#/components/schemas/PatchedUpdateEpisodeRequest'
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -6024,7 +6024,7 @@ paths:
       - media
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '204':
           description: Media item deleted successfully
@@ -6155,7 +6155,7 @@ paths:
       - media
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -6308,7 +6308,7 @@ paths:
       - media
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -6455,7 +6455,7 @@ paths:
       - media
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -6599,7 +6599,7 @@ paths:
               $ref: '#/components/schemas/PatchedUpdateEpisodeRequest'
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -6738,7 +6738,7 @@ paths:
       - media
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '204':
           description: Consumption entry deleted successfully
@@ -6869,7 +6869,7 @@ paths:
       - media
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -7009,7 +7009,7 @@ paths:
       - media
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -7155,7 +7155,7 @@ paths:
       - media
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '204':
           description: Episode removed from list successfully
@@ -7284,7 +7284,7 @@ paths:
       - media
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -7443,7 +7443,7 @@ paths:
       - media
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -7603,7 +7603,7 @@ paths:
       - media
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -7778,7 +7778,7 @@ paths:
       - media
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -7919,7 +7919,7 @@ paths:
       - media
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -8057,7 +8057,7 @@ paths:
               $ref: '#/components/schemas/PatchedUpdateSeasonRequest'
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -8190,7 +8190,7 @@ paths:
       - media
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '204':
           description: Consumption entry deleted successfully
@@ -8315,7 +8315,7 @@ paths:
       - media
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -8449,7 +8449,7 @@ paths:
       - media
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -8589,7 +8589,7 @@ paths:
       - media
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '204':
           description: Season removed from list successfully
@@ -8712,7 +8712,7 @@ paths:
       - media
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -8865,7 +8865,7 @@ paths:
       - media
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -9019,7 +9019,7 @@ paths:
       - media
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -9154,7 +9154,7 @@ paths:
       - media
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -9286,7 +9286,7 @@ paths:
               $ref: '#/components/schemas/PatchedHistoryUpdateRequestRequest'
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -9413,7 +9413,7 @@ paths:
       - media
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '204':
           description: Consumption entry deleted successfully
@@ -9532,7 +9532,7 @@ paths:
       - media
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -9660,7 +9660,7 @@ paths:
       - media
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -9794,7 +9794,7 @@ paths:
       - media
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '204':
           description: Media removed from list successfully
@@ -9911,7 +9911,7 @@ paths:
       - media
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -10058,7 +10058,7 @@ paths:
       - media
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -10215,7 +10215,7 @@ paths:
       - media
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -10328,7 +10328,7 @@ paths:
       - music
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -10417,7 +10417,7 @@ paths:
               $ref: '#/components/schemas/PatchedMusicEditRequest'
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -10488,7 +10488,7 @@ paths:
       - music
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -10566,7 +10566,7 @@ paths:
       - music
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -10637,7 +10637,7 @@ paths:
       - music
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -10712,7 +10712,7 @@ paths:
               $ref: '#/components/schemas/NoteInputRequest'
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '201':
           content:
@@ -10795,7 +10795,7 @@ paths:
               $ref: '#/components/schemas/PatchedNoteInputRequest'
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -10872,7 +10872,7 @@ paths:
       - music
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '204':
           description: Successful response
@@ -10945,7 +10945,7 @@ paths:
       - music
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -11029,7 +11029,7 @@ paths:
       - music
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -11087,7 +11087,7 @@ paths:
       - music
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -11163,7 +11163,7 @@ paths:
         required: true
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -11241,7 +11241,7 @@ paths:
       - music
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '204':
           description: Successful response
@@ -11343,7 +11343,7 @@ paths:
       - music
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -11420,7 +11420,7 @@ paths:
       - music
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -11491,7 +11491,7 @@ paths:
       - now-playing
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -11562,7 +11562,7 @@ paths:
       - plans
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -11638,7 +11638,7 @@ paths:
         required: true
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '201':
           content:
@@ -11716,7 +11716,7 @@ paths:
       - plans
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -11800,7 +11800,7 @@ paths:
         required: true
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '201':
           content:
@@ -11890,7 +11890,7 @@ paths:
       - plans
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -11974,7 +11974,7 @@ paths:
         required: true
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '201':
           content:
@@ -12058,7 +12058,7 @@ paths:
         required: true
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -12129,7 +12129,7 @@ paths:
       - plugins
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -12177,7 +12177,7 @@ paths:
       - relations
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -12253,7 +12253,7 @@ paths:
         required: true
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '201':
           content:
@@ -12336,7 +12336,7 @@ paths:
               $ref: '#/components/schemas/PatchedRelationDecisionRequest'
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -12422,7 +12422,7 @@ paths:
       - rip-queue
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -12532,7 +12532,7 @@ paths:
       - search
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -12636,7 +12636,7 @@ paths:
       - sports
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -12699,7 +12699,7 @@ paths:
         required: true
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '201':
           content:
@@ -12764,7 +12764,7 @@ paths:
       - sports
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -12847,7 +12847,7 @@ paths:
         required: true
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -12924,7 +12924,7 @@ paths:
       - sports
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '204':
           description: Successful response
@@ -12990,7 +12990,7 @@ paths:
       - sports
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -13066,7 +13066,7 @@ paths:
         required: true
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '201':
           content:
@@ -13144,7 +13144,7 @@ paths:
       - sports
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '204':
           description: Successful response
@@ -13223,7 +13223,7 @@ paths:
       - statistics
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -13288,7 +13288,7 @@ paths:
       - users
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -13372,7 +13372,7 @@ paths:
       - users
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -13458,7 +13458,7 @@ paths:
       - videos
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -13531,7 +13531,7 @@ paths:
       - wants
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -13594,7 +13594,7 @@ paths:
         required: true
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -13677,7 +13677,7 @@ paths:
       - wants
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '204':
           description: No response body
@@ -13739,6 +13739,7 @@ paths:
           - course
           - game
           - movie
+          - other
           - podcast
           - show
           - video
@@ -13764,7 +13765,7 @@ paths:
       - works
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -13829,7 +13830,7 @@ paths:
       - works
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -13895,7 +13896,7 @@ paths:
       - works
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -13973,7 +13974,7 @@ paths:
       - works
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -14056,7 +14057,7 @@ paths:
         required: true
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '201':
           content:
@@ -14139,7 +14140,7 @@ paths:
               $ref: '#/components/schemas/LogRequest'
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '201':
           content:
@@ -14222,7 +14223,7 @@ paths:
         required: true
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -14306,7 +14307,7 @@ paths:
         required: true
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '201':
           content:
@@ -14390,7 +14391,7 @@ paths:
         required: true
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -14481,7 +14482,7 @@ paths:
       - works
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -14558,7 +14559,7 @@ paths:
       - works
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -14640,7 +14641,7 @@ paths:
               $ref: '#/components/schemas/RunInputRequest'
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '201':
           content:
@@ -14724,7 +14725,7 @@ paths:
         required: true
       security:
       - bearerAuth: []
-      - ApiKeyAuth: []
+        ApiKeyAuth: []
       responses:
         '200':
           content:
@@ -15427,6 +15428,7 @@ components:
       - value
     FieldEnum:
       enum:
+      - date_precision
       - end_date
       - notes
       - progress
@@ -15435,6 +15437,7 @@ components:
       - status
       type: string
       description: |-
+        * `date_precision` - date_precision
         * `end_date` - end_date
         * `notes` - notes
         * `progress` - progress
@@ -15724,6 +15727,10 @@ components:
           type: string
           format: uri
           maxLength: 200
+        custom_image:
+          type: string
+          format: uri
+          maxLength: 200
         season_number:
           type: integer
           maximum: 9223372036854775807
@@ -15742,6 +15749,7 @@ components:
         format:
           type: string
           maxLength: 30
+        alt_titles: {}
       required:
       - image
       - media_id
@@ -17524,6 +17532,8 @@ components:
     ThemeEnum:
       enum:
       - dark
+      - light
+      - system
       - amoled
       - letterboxd
       - nord
@@ -17532,6 +17542,8 @@ components:
       type: string
       description: |-
         * `dark` - Dark
+        * `light` - Light
+        * `system` - Follow the system
         * `amoled` - AMOLED black
         * `letterboxd` - Letterboxd
         * `nord` - Nord
@@ -17910,6 +17922,7 @@ components:
       - podcast
       - video
       - course
+      - other
       type: string
       description: |-
         * `movie` - Movie
@@ -17921,6 +17934,7 @@ components:
         * `podcast` - Podcast
         * `video` - Video
         * `course` - Course
+        * `other` - Other
     WorkRelation:
       type: object
       description: A relation seen from one of its two works; `work` is the other

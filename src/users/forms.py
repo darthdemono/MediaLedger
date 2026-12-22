@@ -135,6 +135,9 @@ class NotificationSettingsForm(forms.ModelForm):
             "notification_urls",
             "daily_digest_enabled",
             "release_notifications_enabled",
+            "notify_on_completion",
+            "weekly_digest",
+            "evening_checkin",
         ]
         widgets = {
             "notification_urls": forms.Textarea(

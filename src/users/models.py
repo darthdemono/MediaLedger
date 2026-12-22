@@ -133,6 +133,8 @@ class ThemeChoices(models.TextChoices):
     """Colour themes, applied by static/css/themes.css."""
 
     DARK = "dark", _("Dark")
+    LIGHT = "light", _("Light")
+    SYSTEM = "system", _("Follow the system")
     AMOLED = "amoled", _("AMOLED black")
     LETTERBOXD = "letterboxd", _("Letterboxd")
     NORD = "nord", _("Nord")
@@ -159,11 +161,19 @@ class TimeUnitChoices(models.TextChoices):
     DAYS = "d", _("1d 4h 30min")
 
 
+class WhoWatchedChoices(models.TextChoices):
+    """What a finished Jellyfin play does when there are household profiles."""
+
+    OFF = "off", _("Just record it for me")
+    ASK = "ask", _("Record it for me, then ask who else watched")
+    HOLD = "hold", _("Record nothing until I say who watched")
+
+
 class User(AbstractUser):
     """Custom user model."""
 
     rating_scale = models.CharField(
-        max_length=8, default=RatingScaleChoices.FIVE, choices=RatingScaleChoices
+        max_length=8, default=RatingScaleChoices.TEN_DECIMAL, choices=RatingScaleChoices
     )
     theme = models.CharField(
         max_length=20, default=ThemeChoices.AMOLED, choices=ThemeChoices
@@ -201,6 +211,21 @@ class User(AbstractUser):
     public_css = models.TextField(blank=True, default="")
     # Public sections and fields switched off; see social.privacy.PUBLIC_KEYS
     public_off = models.JSONField(default=list, blank=True)
+    # Whether a new take or note on music starts out public
+    commentary_public = models.BooleanField(default=False)
+    # Send a notification (or webhook) when an entry is marked completed
+    notify_on_completion = models.BooleanField(default=False)
+    # Weekly listening summary through the notification URLs
+    weekly_digest = models.BooleanField(default=False)
+    # Ask in the evening when nothing was logged today
+    evening_checkin = models.BooleanField(default=False)
+    # Skip images, for slow or metered connections
+    low_data = models.BooleanField(default=False)
+    # Yearly targets, such as {"movie": 50}
+    goals = models.JSONField(blank=True, default=dict)
+    # Shown at the top of the public home page
+    bio = models.CharField(max_length=300, blank=True, default="")
+    profile_links = models.TextField(max_length=1000, blank=True, default="")
     # Which system the public game list shows when a visitor picks none ("" = all)
     public_os_filter = models.CharField(max_length=60, blank=True, default="")
 
@@ -529,6 +554,9 @@ class User(AbstractUser):
         unique=True,
         default=generate_token,
         help_text=_("Token for external integrations"),
+    )
+    jellyfin_who_watched = models.CharField(
+        max_length=4, choices=WhoWatchedChoices, default=WhoWatchedChoices.OFF
     )
     plex_usernames = models.TextField(
         blank=True,

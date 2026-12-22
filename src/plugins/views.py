@@ -1,5 +1,6 @@
 """The plugin catalogue: what is installed on the server and what you allowed."""
 
+import json
 from pathlib import Path
 
 from django.conf import settings
@@ -9,7 +10,7 @@ from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods
 
 from plugins import host, install, signing
-from plugins.manifest import Manifest, ManifestError
+from plugins.manifest import ID, Manifest, ManifestError
 
 
 def catalogue(user):
@@ -30,6 +31,7 @@ def catalogue(user):
             {
                 "id": manifest.id,
                 "version": manifest.version,
+                "description": manifest.description,
                 "network": manifest.network,
                 "credentials": manifest.credentials,
                 "approved": bool(host.granted(user, manifest)),
@@ -37,6 +39,34 @@ def catalogue(user):
             }
         )
     return rows
+
+
+def offered(installed):
+    """Return (plugins listed by the configured catalogue, error text)."""
+    try:
+        listed = json.loads(install.download(settings.ML_PLUGIN_CATALOGUE))
+    except (install.InstallError, ValueError) as e:
+        return [], f"The catalogue could not be read: {e}"
+    have = {row["id"]: row.get("version") for row in installed}
+    rows = []
+    for entry in listed if isinstance(listed, list) else []:
+        if not isinstance(entry, dict):
+            continue
+        plugin_id, url = str(entry.get("id", "")), str(entry.get("url", ""))
+        version = str(entry.get("version", ""))
+        if not ID.match(plugin_id) or not url.startswith("https://"):
+            continue
+        rows.append(
+            {
+                "id": plugin_id,
+                "version": version,
+                "url": url,
+                "name": str(entry.get("name") or plugin_id)[:80],
+                "description": str(entry.get("description") or "")[:300],
+                "installed": have.get(plugin_id),
+            }
+        )
+    return rows, ""
 
 
 @login_required
@@ -61,4 +91,9 @@ def plugin_list(request):
                 )
         return redirect("ml_plugins")
     context = {"rows": catalogue(request.user), "folder": settings.ML_PLUGIN_DIR}
+    context["has_catalogue"] = bool(settings.ML_PLUGIN_CATALOGUE)
+    # asked for only on demand, so the page never waits on the network by itself
+    if settings.ML_PLUGIN_CATALOGUE and "browse" in request.GET:
+        context["offered"], context["error"] = offered(context["rows"])
+        context["browsing"] = True
     return render(request, "plugins/list.html", context)
