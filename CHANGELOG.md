@@ -5,6 +5,10 @@
 ### Added
 
 - Public profiles have an `llms.txt`, and their JSON-LD names each entry by medium (movie, series, game, book, music recording). Both are served only when the profile is public.
+- Sharing: copies and wants have their own audience, entries and lists can be shared with anyone who has the link, and comments can be for a friend group or public.
+- Friends feed, reactions, notifications, a compare page, plan reminders, readable list addresses, preview images and a read-only `shared.json`. Shared lists show each member's status and rating as far as they share it.
+- Select mode on Grid and List with preview and undo, status and rating cells in the List view, tags, and saved views.
+- A time unit preference, a design token file and a backdrop on work pages.
 - An optional stylesheet for your own public pages, limited to colours, fonts and spacing.
 - Koito-compatible web API: export, the read routes, catalogue editing, listens, account and purge.
 - A Last.fm-compatible submit endpoint at `/2.0/`, beside the ListenBrainz one.
@@ -28,6 +32,7 @@
 
 ### Fixed
 
+- "Playing now" on a public home no longer shows entries you hid. Once anything is hidden from a visitor, names that match nothing you track are left out too.
 - Ratings follow your chosen scale, and saving shows a confirmation.
 - Game add-ons stay out of the games list; guessed ones wait in the review queue.
 - Joined artist credits count separately.

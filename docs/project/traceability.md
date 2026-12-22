@@ -130,3 +130,17 @@ Mediums: TV Shows, TV Seasons, TV Episodes, Movies, Anime Shows, Anime Seasons, 
 | Export | done | CSV carries episodes with their rating |
 | Airing calendar and .ics | done | The inherited calendar page and per-user .ics link already cover shows and anime |
 | Jellyfin mirror | partial | Series are mirrored and listed as Available; seasons count through their series |
+
+## Unreleased: sharing, lists and pages
+
+| Requirement | Status | Notes |
+|---|---|---|
+| Visibility of copies and wants, link-only audience | done | Removing the audience revokes a link. A link works on a private profile too |
+| Private, friends, group and public comments | done | Public comments on a private profile reach friends only |
+| Friends feed, reactions, notifications, compare page, plan reminders | done | Linked from Friends and plans. Apprise is used when a member has URLs |
+| Shared lists with each person's status and rating, slugs, preview images, shared.json | done | A member's standing shows only as far as their own sharing allows |
+| Public profile layout modules, theme editor, embeds, external identities, household profiles | open | Not in this round |
+| Select mode, inline cells, tags, saved views | done | Cells cover status and rating |
+| Time units, preference list, design tokens | partial | The utility sheet is still prebuilt and themes.css keeps its own colours; the Dockerfile ships no CSS build tool |
+| Work page backdrop | done | TMDB backdrop, else the cover blurred |
+| Page budgets | partial | The first page of a list is bounded and tested; timings need a browser |
