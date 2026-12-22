@@ -278,7 +278,7 @@ def shared_json(request, username):
     """Read-only JSON of what the viewer may see on the shared page."""
     owner = _owner(username, "shared", request.user)
     entries, lists = _page(owner, request.user)
-    if not entries and not lists:
+    if not entries and not lists and request.user != owner:
         raise Http404
     link = request.build_absolute_uri
     return JsonResponse(

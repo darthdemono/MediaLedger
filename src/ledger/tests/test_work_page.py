@@ -114,5 +114,5 @@ class FacetTests(TestCase):
                 )
         page = self.client.get(url, {"origin": "bd", "layout": "grid"})
         self.assertEqual([m.item.title for m in page.context["media_list"]], ["Tintin"])
-        self.assertContains(page, "?origin=manga")
+        self.assertContains(page, reverse("ml_visual", args=["manga"]))
         self.assertContains(page, "&amp;origin=bd&layout=table")

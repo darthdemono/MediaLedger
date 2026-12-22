@@ -123,7 +123,6 @@ DRAWERS = (
         (
             ("Franchises", "ml_franchises"),
             ("Lists", "lists"),
-            ("Media servers", "ml_servers"),
         ),
     ),
     (
@@ -144,6 +143,7 @@ DRAWERS = (
         (
             ("Bulk edit", "ml_bulk"),
             ("Add by identifier", "ml_lookup"),
+            ("Media servers", "ml_servers"),
             ("Rip queue", "ml_rip_queue"),
             ("Duplicates", "ml_duplicates"),
             ("Review queue", "ml_review"),

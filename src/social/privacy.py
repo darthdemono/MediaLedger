@@ -65,7 +65,10 @@ PUBLIC_KEYS = [key for key, _label in PUBLIC_SECTIONS + PUBLIC_FIELDS]
 
 def publishes(owner, key, viewer=None):
     """Return True when this viewer may see a section or field of the owner."""
-    own = viewer is not None and viewer.is_authenticated and viewer.pk == owner.pk
+    if isinstance(viewer, Viewer):
+        own = viewer.own
+    else:
+        own = viewer is not None and viewer.is_authenticated and viewer.pk == owner.pk
     return own or key not in owner.public_off
 
 
