@@ -172,6 +172,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "app.middleware.UserLanguageMiddleware",
+    "integrations.provider_keys.ProviderKeysMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "django.contrib.auth.middleware.LoginRequiredMiddleware",
@@ -616,20 +617,28 @@ SELECT2_CSS = [
 SELECT2_THEME = "tailwindcss-4"
 
 # Jellyfin mirror (Availability only). Both must be set to enable it.
-LASTFM_API_KEY = config("LASTFM_API_KEY", default="")
+LASTFM_API_KEY = config("LASTFM_API_KEY", default=secret("LASTFM_API_KEY_FILE", ""))
 LASTFM_USER = config("LASTFM_USER", default="")
 # ListenBrainz: relay every submission on, and pull history back, with one token.
 LISTENBRAINZ_URL = config("LISTENBRAINZ_URL", default="https://api.listenbrainz.org")
-LISTENBRAINZ_TOKEN = config("LISTENBRAINZ_TOKEN", default="")
+LISTENBRAINZ_TOKEN = config(
+    "LISTENBRAINZ_TOKEN", default=secret("LISTENBRAINZ_TOKEN_FILE", "")
+)
 LISTENBRAINZ_USER = config("LISTENBRAINZ_USER", default="")
 # Navidrome: mirror its albums as "in your server" (Subsonic API key).
 NAVIDROME_URL = config("NAVIDROME_URL", default="")
-NAVIDROME_API_KEY = config("NAVIDROME_API_KEY", default="")
+NAVIDROME_API_KEY = config(
+    "NAVIDROME_API_KEY", default=secret("NAVIDROME_API_KEY_FILE", "")
+)
 # Read-only service account for cover art and now playing (Subsonic token login).
 NAVIDROME_USER = config("NAVIDROME_USER", default="")
-NAVIDROME_PASSWORD = config("NAVIDROME_PASSWORD", default="")
+NAVIDROME_PASSWORD = config(
+    "NAVIDROME_PASSWORD", default=secret("NAVIDROME_PASSWORD_FILE", "")
+)
 # Jellyfin key used only to read what is playing and to proxy posters.
-JELLYFIN_NOW_KEY = config("JELLYFIN_NOW_KEY", default="")
+JELLYFIN_NOW_KEY = config(
+    "JELLYFIN_NOW_KEY", default=secret("JELLYFIN_NOW_KEY_FILE", "")
+)
 # Who is who: "navidrome_name:medialedger_name,..." for each server. A player that
 # is not listed here is not shown to anyone, unless MediaLedger has one account.
 ML_NAVIDROME_USERS = config("ML_NAVIDROME_USERS", default="")
@@ -637,7 +646,9 @@ ML_NAVIDROME_DB = config("ML_NAVIDROME_DB", default="")  # path to navidrome.db
 ML_STEAM_USERS = config("ML_STEAM_USERS", default="")  # "steamid64:medialedger_name"
 ML_JELLYFIN_USERS = config("ML_JELLYFIN_USERS", default="")
 JELLYFIN_URL = config("JELLYFIN_URL", default="")
-JELLYFIN_API_KEY = config("JELLYFIN_API_KEY", default="")
+JELLYFIN_API_KEY = config(
+    "JELLYFIN_API_KEY", default=secret("JELLYFIN_API_KEY_FILE", "")
+)
 ML_JELLYFIN_USER = config("ML_JELLYFIN_USER", default="")
 # Put server titles you do not track on the lists as "Available, not planned".
 ML_JELLYFIN_LISTS = config("ML_JELLYFIN_LISTS", default=True, cast=bool)
@@ -710,26 +721,26 @@ JOBS_SCHEDULE = {
 if ML_BACKUP_DIR or ML_BACKUP_POLICY:
     JOBS_SCHEDULE["backup"] = {"task": "Backup", "schedule": 60 * 60}
 
-if JELLYFIN_URL and JELLYFIN_API_KEY:
-    JOBS_SCHEDULE["mirror_jellyfin"] = {
-        "task": "Mirror Jellyfin",
-        "schedule": 60 * 60 * 6,  # every 6 hours
-    }
-
-if LASTFM_API_KEY and LASTFM_USER:
-    JOBS_SCHEDULE["sync_lastfm"] = {"task": "Sync Last.fm", "schedule": 60 * 60}
-
-if NAVIDROME_URL and NAVIDROME_API_KEY:
-    JOBS_SCHEDULE["mirror_navidrome"] = {
-        "task": "Mirror Navidrome",
-        "schedule": 60 * 60 * 6,
-    }
-
-if LISTENBRAINZ_TOKEN and LISTENBRAINZ_USER:
-    JOBS_SCHEDULE["sync_listenbrainz"] = {
-        "task": "Sync ListenBrainz",
-        "schedule": 60 * 60,
-    }
+# Jobs that run only while every listed setting has a value. Keys can arrive
+# from the admin panel while the app runs, so config.jobs checks these live.
+OPTIONAL_JOBS = {
+    "mirror_jellyfin": (
+        ("JELLYFIN_URL", "JELLYFIN_API_KEY"),
+        "Mirror Jellyfin",
+        60 * 60 * 6,  # every 6 hours
+    ),
+    "sync_lastfm": (("LASTFM_API_KEY", "LASTFM_USER"), "Sync Last.fm", 60 * 60),
+    "mirror_navidrome": (
+        ("NAVIDROME_URL", "NAVIDROME_API_KEY"),
+        "Mirror Navidrome",
+        60 * 60 * 6,
+    ),
+    "sync_listenbrainz": (
+        ("LISTENBRAINZ_TOKEN", "LISTENBRAINZ_USER"),
+        "Sync ListenBrainz",
+        60 * 60,
+    ),
+}
 
 IS_PROD = not any(cmd in sys.argv for cmd in ("runserver", "test"))
 if IS_PROD:
@@ -801,4 +812,6 @@ REDIRECT_LOGIN_TO_SSO = config("REDIRECT_LOGIN_TO_SSO", default=False, cast=bool
 SESSION_COOKIE_AGE = config("SESSION_COOKIE_AGE", default=60 * 60 * 24 * 14, cast=int)
 ML_SAVE_ANALYZER_CMD = config("ML_SAVE_ANALYZER_CMD", default="")
 ML_LEGENDARY_CMD = config("ML_LEGENDARY_CMD", default="legendary")
-STEAMGRIDDB_API_KEY = config("STEAMGRIDDB_API_KEY", default="")
+STEAMGRIDDB_API_KEY = config(
+    "STEAMGRIDDB_API_KEY", default=secret("STEAMGRIDDB_API_KEY_FILE", "")
+)
