@@ -1,93 +1,61 @@
-"""Listening numbers: stats, summary, first and listen activity (listens:read)."""
-
-from datetime import timedelta
+"""Headline numbers: stats and summary (scope listens:read)."""
 
 from django.contrib.auth.decorators import login_not_required
-from django.db.models import Count, Sum
-from django.db.models.functions import (
-    Coalesce,
-    TruncDate,
-    TruncMonth,
-    TruncWeek,
-    TruncYear,
-)
+from django.db.models import Sum
+from django.db.models.functions import Coalesce
 from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.http import require_GET
 
 from apikeys.scopes import requires_scope
-from webapi.helpers import (
-    current_streak,
-    error,
-    int_param,
-    iso,
-    longest_streak,
-    period_start,
-    user_listens,
-    windowed,
-)
-from webapi.top_views import top_item, top_queryset
+from webapi.helpers import longest_streak, user_listens
+from webapi.params import bad_params, in_range, time_range, timezone_for
+from webapi.serializers import LINKS, day_counts, ranked, totals
 
-STEPS = {"day": TruncDate, "week": TruncWeek, "month": TruncMonth, "year": TruncYear}
-DEFAULT_RANGE_DAYS = 365
-MAX_RANGE_DAYS = 3650
 TOP_N = 5
-MINUTE_MS = 60_000
 
 
 def _ratio(a, b):
-    """Return a / b rounded to 2 places, or 0 when b is 0."""
-    return round(a / b, 2) if b else 0
+    """Return a / b, or 0 when b is 0."""
+    return a / b if b else 0
 
 
-def _days(qs):
-    """Return the sorted distinct dates with listens in qs."""
-    return list(
-        qs.annotate(day=TruncDate("listened_at"))
-        .values_list("day", flat=True)
-        .order_by("day")
-        .distinct()
-    )
+def _seconds(qs):
+    """Return the seconds listened: the sum of the track lengths."""
+    ms = qs.aggregate(ms=Sum(Coalesce("song__duration_ms", "track_ms", 0)))["ms"]
+    return (ms or 0) // 1000
 
 
-def _counts(qs):
-    """Return the headline counts for a listen queryset."""
-    ms = qs.aggregate(ms=Sum(Coalesce("played_ms", "track_ms", 0)))["ms"] or 0
-    return {
-        "listen_count": qs.count(),
-        "track_count": qs.values("name_key").distinct().count(),
-        "album_count": qs.exclude(release="").values("release").distinct().count(),
-        "artist_count": qs.values("artist").distinct().count(),
-        "minutes_listened": ms // MINUTE_MS,
-    }
-
-
-def _period_qs(request):
-    """Return (queryset, error_response) for the period parameter."""
-    start, bad = period_start(request)
-    if bad:
-        return None, bad
-    return windowed(request.api_caller.user, start), None
+def _distinct(qs, kind):
+    """Return how many different things of a kind were heard."""
+    link = LINKS[kind]
+    heard = qs.filter(**{link + "__isnull": False}).values(link)
+    return heard.order_by().distinct().count()
 
 
 @login_not_required
 @requires_scope("listens:read")
 @require_GET
+@bad_params
 def stats(request):
-    """Headline numbers and averages for a period."""
-    qs, bad = _period_qs(request)
-    if bad:
-        return bad
-    counts = _counts(qs)
-    days = _days(qs)
+    """Headline numbers for a timeframe; active days and streak are all-time."""
+    mine = user_listens(request.api_caller.user)
+    qs = in_range(mine, *time_range(request))
+    days = list(day_counts(mine, timezone_for(request)))
+    listens = qs.count()
+    counts = {kind: _distinct(qs, kind) for kind in LINKS}
     return JsonResponse(
         {
-            **counts,
+            "listen_count": listens,
+            "track_count": counts["tracks"],
+            "album_count": counts["albums"],
+            "artist_count": counts["artists"],
+            "minutes_listened": _seconds(qs) // 60,
             "days_active": len(days),
             "longest_streak": longest_streak(days),
-            "avg_daily_plays": _ratio(counts["listen_count"], len(days)),
-            "tracks_per_artist": _ratio(counts["track_count"], counts["artist_count"]),
-            "albums_per_artist": _ratio(counts["album_count"], counts["artist_count"]),
+            "avg_daily_plays": _ratio(listens, len(days)),
+            "tracks_per_artist": _ratio(counts["tracks"], counts["artists"]),
+            "albums_per_artist": _ratio(counts["albums"], counts["artists"]),
         }
     )
 
@@ -95,58 +63,39 @@ def stats(request):
 @login_not_required
 @requires_scope("listens:read")
 @require_GET
+@bad_params
 def summary(request):
-    """Headline counts plus the top five artists, tracks and albums for a period."""
-    qs, bad = _period_qs(request)
-    if bad:
-        return bad
+    """Top five of each kind plus totals, averages and firsts for a timeframe."""
+    user = request.api_caller.user
+    mine = user_listens(user)
+    start, end = time_range(request)
+    qs = in_range(mine, start, end)
+    oldest = mine.order_by("listened_at").values_list("listened_at", flat=True)
+    since = start or oldest.first()
+    days = max(1, ((end or timezone.now()) - since).days) if since else 1
+    top, unique, new = {}, {}, {}
+    for kind in LINKS:
+        top[kind], unique[kind] = ranked(user, kind, qs, 0, TOP_N)
+        new[kind] = sum(
+            (not start or row["first"] >= start) and (not end or row["first"] <= end)
+            for row in totals(mine, kind).values()
+        )
+    minutes = _seconds(qs) // 60
+    plays = qs.count()
     return JsonResponse(
         {
-            **_counts(qs),
-            "top_artists": [
-                top_item("artists", r) for r in top_queryset("artists", qs)[:TOP_N]
-            ],
-            "top_tracks": [
-                top_item("tracks", r) for r in top_queryset("tracks", qs)[:TOP_N]
-            ],
-            "top_albums": [
-                top_item("albums", r) for r in top_queryset("albums", qs)[:TOP_N]
-            ],
+            "top_artists": top["artists"],
+            "top_albums": top["albums"],
+            "top_tracks": top["tracks"],
+            "minutes_listened": minutes,
+            "avg_minutes_listened_per_day": minutes // days,
+            "plays": plays,
+            "avg_plays_per_day": plays / days,
+            "unique_tracks": unique["tracks"],
+            "unique_albums": unique["albums"],
+            "unique_artists": unique["artists"],
+            "new_tracks": new["tracks"],
+            "new_albums": new["albums"],
+            "new_artists": new["artists"],
         }
     )
-
-
-@login_not_required
-@requires_scope("listens:read")
-@require_GET
-def first_activity(request):
-    """Time of the user's first listen, or null when there are none."""
-    first = (
-        user_listens(request.api_caller.user)
-        .order_by("listened_at")
-        .values_list("listened_at", flat=True)
-        .first()
-    )
-    return JsonResponse({"time": iso(first)})
-
-
-@login_not_required
-@requires_scope("listens:read")
-@require_GET
-def listen_activity(request):
-    """Listen counts per step over the last range days, plus the current streak."""
-    step = request.GET.get("step", "day")
-    if step not in STEPS:
-        return error(400, "step must be day, week, month or year")
-    days = min(MAX_RANGE_DAYS, max(1, int_param(request, "range", DEFAULT_RANGE_DAYS)))
-    since = timezone.now() - timedelta(days=days)
-    qs = windowed(request.api_caller.user, since)
-    rows = (
-        qs.annotate(start=STEPS[step]("listened_at"))
-        .values("start")
-        .annotate(n=Count("id"))
-        .order_by("start")
-    )
-    activity = [{"start": iso(r["start"]), "listen_count": r["n"]} for r in rows]
-    streak = current_streak(_days(qs), timezone.localdate())
-    return JsonResponse({"activity": activity, "streak": streak})

@@ -1,5 +1,6 @@
-"""Search: q required, ten results per kind, isolation between users."""
+"""Search: q required, eight results per kind, isolation between users."""
 
+from listens.models import Track
 from webapi.tests.support import BASE, WebApiCase, add_listen, bearer
 
 
@@ -29,9 +30,21 @@ class SearchTests(WebApiCase):
         self.assertEqual(body["artists"], [])
         self.assertEqual(body["tracks"], [])
 
-    def test_ten_results_per_kind_cap(self):
-        """Each kind returns at most ten rows."""
+    def test_eight_results_per_kind_cap(self):
+        """Each kind returns at most eight rows."""
         for n in range(12):
             add_listen(self.ana, artist=f"Ana Band {n}", track=f"Ana Tune {n}")
         body = self.client.get(BASE + "search?q=Ana%20Band", **self.read).json()
-        self.assertEqual(len(body["artists"]), 10)
+        self.assertEqual(len(body["artists"]), 8)
+
+    def test_search_by_id_stays_inside_the_library(self):
+        """q=id:N returns full models for own rows only."""
+        mine = Track.objects.get(user=self.ana)
+        url = BASE + f"search?q=id:{mine.id}"
+        body = self.client.get(url, **self.read).json()
+        self.assertEqual(body["tracks"][0]["album_id"], mine.release_id)
+        self.assertEqual(body["tracks"][0]["all_time_rank"], 1)
+        theirs = Track.objects.get(user=self.ben)
+        url = BASE + f"search?q=id:{theirs.id}"
+        body = self.client.get(url, **self.read).json()
+        self.assertEqual(body["tracks"], [])

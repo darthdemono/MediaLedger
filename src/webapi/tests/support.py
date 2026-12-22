@@ -39,6 +39,7 @@ def add_listen(
         name_key=name_key(artist, track),
     )
     entities.attach(row)
+    row.save(update_fields=["song"])
     return row
 
 

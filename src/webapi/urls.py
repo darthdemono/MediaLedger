@@ -3,6 +3,7 @@
 from django.urls import path
 
 from webapi import (
+    activity_views,
     auth_views,
     export_views,
     listens_views,
@@ -24,7 +25,9 @@ urlpatterns = [
     path("top/artists", top_views.top_artists, name="webapi_top_artists"),
     path("stats", stats_views.stats, name="webapi_stats"),
     path("summary", stats_views.summary, name="webapi_summary"),
-    path("first-activity", stats_views.first_activity, name="webapi_first_activity"),
-    path("listen-activity", stats_views.listen_activity, name="webapi_listen_activity"),
+    path("first-activity", activity_views.first_activity, name="webapi_first_activity"),
+    path(
+        "listen-activity", activity_views.listen_activity, name="webapi_listen_activity"
+    ),
     path("search", search_views.search, name="webapi_search"),
 ]
