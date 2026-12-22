@@ -200,13 +200,13 @@ MediaLedger keeps its own listening history. Open **Music** in the sidebar for r
 
 ### Scrobbling from Navidrome and other players
 
-MediaLedger speaks the ListenBrainz submit protocol at `/1/`. Create an API token in Settings, Account, then point the player at it. For Navidrome:
+MediaLedger speaks the ListenBrainz submit protocol at `/1/`. Create a key in **Settings, API keys** with the `listens:submit` scope, then point the player at it. For Navidrome:
 
 ```yaml
 ND_LISTENBRAINZ_BASEURL: http://medialedger:8000/1/
 ```
 
-and paste the token in Navidrome's ListenBrainz settings. Navidrome sends the track length but not how long you actually listened, so a listen from it counts as the full track.
+and paste the key in Navidrome's ListenBrainz settings. Navidrome sends the track length but not how long you actually listened, so a listen from it counts as the full track.
 
 ### Importing history
 
@@ -227,7 +227,7 @@ Statistics and the Journal both carry a Music section for the chosen date range.
 ### Replacing Koito
 
 1. Import the Koito database (above) and the Navidrome database to cover any gap.
-2. Point Navidrome's `ND_LISTENBRAINZ_BASEURL` at `http://medialedger:8000/1/` and paste your MediaLedger token in Navidrome.
+2. Point Navidrome's `ND_LISTENBRAINZ_BASEURL` at `http://medialedger:8000/1/` and paste your MediaLedger key in Navidrome.
 3. Set `LISTENBRAINZ_TOKEN` to keep your real ListenBrainz profile filled.
 4. Keep Koito running until you trust the new path; to roll back, point Navidrome at Koito again.
 

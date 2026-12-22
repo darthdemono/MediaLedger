@@ -2,7 +2,27 @@
 
 ## Unreleased
 
+## 0.11.0 - 2026-12-22
+
+TV, anime and films line up as one Watch family.
+
+### Fixed
+
+- Searching no longer fails when a game result is one you already track.
+- Home, Recent activity lists only what you watched, played, read or heard. Ratings, comments and edits stay in the Journal.
+- A provider asking to wait for hours now fails the request instead of holding the page.
+- The GOG library cache from Heroic imports, and top albums show their covers.
+- Finished manga, books and comics no longer print their page or chapter count, and ratings follow your scale on every screen.
+- What a title is held on sits on its own line on cards and rows.
+
 ### Added
+
+- A live game session adds its minutes to the game you track, and the PC watcher sees games started from Heroic.
+- Music in the main search, a "+" on the Library page, one rating for a range of seasons, and new episodes on Catch up.
+- The add and edit screens set game platforms (Android and iOS apart), cover, name, release year, anime format, copies held, pace, moods, warnings, hiding and who sees it. A chosen cover and platforms survive every sync.
+- Imports can be previewed without saving, and every import now has a report (added, changed, unsure, failed), an undo button and a "rate and date" queue with swipe to skip.
+- Optional write-back, off by default: mark watches in Jellyfin, add them to Trakt or Simkl, update anime on AniList, love songs on Last.fm, and sync loved songs with Navidrome.
+- Navidrome playlists from a date range, Jellyfin collections from franchises, a Kodi webhook, and saved views listed as smart lists.
 
 - The sidebar has up to three levels: Watch, Play, Visual books (comics, manga, manhwa, manhua), Reading (books, academic, fanfic, other), Listen (music, podcasts), Sports and Events. Settings, Sidebar hides, renames and reorders any group or entry.
 - A podcasts page to add, list and log. Sports events and follows take a sport, and each followed sport gets its own entry.
@@ -51,11 +71,9 @@
 - A backup job whose mount check or write fails after the first folder is now reported as failed.
 - `ML_TOKEN` limits the `ml` command and the MCP server to an API key's scopes, and both keep an audit log (`ml audit`).
 
-## 0.11.0
+### Also in this release: the Watch family
 
-TV, anime and films line up as one Watch family.
-
-### Added
+#### Added
 
 - Anime has a format (show, film, OVA, special) from MyAnimeList. The Anime list filters Shows, Movies and OVA and specials, and the sidebar lists Anime Shows, Anime Movies and Anime Specials. An hourly job fills the format of new entries.
 - The Movies page links to the anime films you track.
@@ -66,7 +84,7 @@ TV, anime and films line up as one Watch family.
 - Statistics shows an Episode ratings panel: how many episodes you rated, the average and the best.
 - Watch commentary: one page with every comment on films, shows, seasons, episodes and anime, with a share card for each.
 
-### Changed
+#### Changed
 
 - Share cards: the 9:16 shape keeps Instagram safe zones and sets long comments larger, 1:1 fits far more text, spoilers keep the exact layout when shown or hidden, commas stay visible, and games and music show play time and a game's ID or username.
 

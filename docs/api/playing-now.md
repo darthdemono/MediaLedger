@@ -6,7 +6,7 @@ MediaLedger shows the game you are playing on the Now playing page. It has an op
 
 `POST /ml/games/playing`
 
-Send the same token header the ListenBrainz endpoint uses (your token is on your profile settings page):
+Send the same token header the ListenBrainz endpoint uses (create an API key under **Settings, API keys**):
 
 ```
 Authorization: Token <your token>
@@ -44,3 +44,25 @@ ML_URL=http://localhost:8000 ML_TOKEN=... python3 tools/ml-game-watcher.py --no-
 ## Recognising games automatically
 
 `GET /ml/games/titles` (same token) returns `{"titles": [...]}`, the games you track. `tools/ml-game-watcher.py --auto` fetches that list every five minutes and reports any tracked game whose program is running, using the real process start time, and clears it when the program ends. No per-game rule is needed: add a game to your library and it is recognised. `--detail 'regex=Text'` still adds a detail line while a matching process runs.
+
+With Heroic Games Launcher (Flatpak or native), `--auto` also reads the launcher's log, so any game started from Heroic shows while it runs, whatever its program is called. One game is reported at a time, the one started last.
+
+## Playtime
+
+When a session ends, its minutes are added to the game of the same name that you track, and Home lists it under Recent activity. Sessions under a minute and games you do not track are not counted. If the watcher stops without saying so, the session counts up to its last report.
+
+## Keep it running (Linux, systemd)
+
+`tools/ml-game-watcher.service` is a user unit that runs the watcher with `--auto --no-ipc`, starts it at login and restarts it if it stops. From the repository folder:
+
+```
+mkdir -p ~/.local/share/medialedger ~/.config/medialedger ~/.config/systemd/user
+cp tools/ml-game-watcher.py ~/.local/share/medialedger/
+cp tools/ml-game-watcher.service ~/.config/systemd/user/
+(umask 077; printf 'ML_URL=%s\nML_TOKEN=%s\n' http://localhost:8000 YOUR_TOKEN > ~/.config/medialedger/watcher.env)
+systemctl --user daemon-reload
+systemctl --user enable --now ml-game-watcher.service
+journalctl --user -u ml-game-watcher.service -f
+```
+
+Replace the address and `YOUR_TOKEN` with your own. To stop and remove it: `systemctl --user disable --now ml-game-watcher.service`.
