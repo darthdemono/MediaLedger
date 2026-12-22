@@ -25,7 +25,7 @@
 
   <h2 class="font-medium mt-6 mb-2">Following</h2>
   <p class="text-sm text-gray-400 mb-2">With the daily digest on, the next day's followed fixtures go to your notification addresses (<a class="hover:underline" href="{% url 'notifications' %}">Notifications</a>), without scores.</p>
-  <p class="text-sm text-gray-400 mb-2">Calendar feed: <a class="hover:underline break-all" href="{% url 'ml_events_ics' user.token %}">{{ request.scheme }}://{{ request.get_host }}{% url 'ml_events_ics' user.token %}</a></p>
+  <p class="text-sm text-gray-400 mb-2">Calendar feed: <a class="hover:underline" href="{% url 'apikeys_settings' %}#calendar">get the link under API keys</a></p>
   <ul class="text-sm mb-2">
     {% for f in follows %}
       <li><form method="post" action="{% url 'ml_follow_remove' f.id %}">{% csrf_token %}{{ f.name }} ({{ f.get_kind_display }}) <button class="text-gray-400 hover:underline">Unfollow</button></form></li>

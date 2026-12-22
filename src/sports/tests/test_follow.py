@@ -7,6 +7,8 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
+from apikeys.models import ApiKey
+from apikeys.scopes import CALENDAR_SCOPE
 from sports import fixtures, services
 from sports.models import Event, Follow
 
@@ -63,7 +65,10 @@ class FollowTests(TestCase):
         )
         self.assertContains(self.client.get(reverse("ml_events")), "Unfollow")
         self.client.logout()
-        feed = self.client.get(reverse("ml_events_ics", args=[self.user.token]))
+        old = self.client.get(reverse("ml_events_ics", args=[self.user.token]))
+        self.assertEqual(old.status_code, 401)
+        _, key = ApiKey.issue(self.user, "cal", [CALENDAR_SCOPE])
+        feed = self.client.get(reverse("ml_events_ics", args=[key]))
         self.assertContains(feed, "SUMMARY:Final")
         self.assertNotContains(feed, "Other")
         bad = self.client.get(reverse("ml_events_ics", args=["nope"]))

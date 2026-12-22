@@ -4,6 +4,8 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
+from apikeys.models import ApiKey
+from apikeys.scopes import CALENDAR_SCOPE
 from catalog.models import Kind, Work
 from social.models import PlanMember, PlanRsvp, PlanVote, SharedPlan
 
@@ -69,6 +71,9 @@ class PlanAnswerTests(TestCase):
         def feed(token):
             return self.client.get(reverse("ml_plans_ics", args=[token]))
 
-        self.assertContains(feed(self.b.token), "Heat (Friday)")
-        self.assertNotContains(feed(self.c.token), "Heat")
+        def key(user):
+            return ApiKey.issue(user, "cal", [CALENDAR_SCOPE])[1]
+
+        self.assertContains(feed(key(self.b)), "Heat (Friday)")
+        self.assertNotContains(feed(key(self.c)), "Heat")
         self.assertEqual(feed("wrong").status_code, 401)

@@ -245,10 +245,12 @@ def _attach_facts(user, media_type, page):
 def _hide_linked(user, media_type, queryset):
     """Leave out what shows under a parent: seasons, add-ons and editions.
 
-    A guessed game add-on hides at once; other editions only once accepted.
+    A guessed game add-on hides at once unless the user chose to wait for their
+    acceptance; other editions only once accepted.
     """
     if media_type == MediaTypes.GAME.value:
-        return queryset.exclude(item__work__in=addons.addon_works())
+        hidden = addons.addon_works(accepted_only=not user.hide_guessed_addons)
+        return queryset.exclude(item__work__in=hidden)
     if media_type != MediaTypes.ANIME.value:
         return queryset.exclude(item__work__in=addons.addon_works(accepted_only=True))
     linked = AnimeLink.objects.filter(user=user).values("child_id")
@@ -286,7 +288,7 @@ def _list_loader(request, target_user, media_type, sort_filter, search):
         )
         queryset, found["os"] = _by_system(request, target_user, media_type, queryset)
         queryset, found["facets"] = facets.apply(media_type, request.GET, queryset)
-        return queryset
+        return queryset.exclude(status__in=target_user.hidden_statuses_for(media_type))
 
     return load, found
 
@@ -330,6 +332,7 @@ def _status_tabs(user, media_type, current):
     model = apps.get_model("app", media_type)
     counts = dict(
         _hide_linked(user, media_type, model.objects.filter(user=user))
+        .exclude(status__in=user.hidden_statuses_for(media_type))
         .values_list("status")
         .annotate(n=Count("id"))
         .order_by()
@@ -410,7 +413,8 @@ def media_list(request, username, media_type):
     page = request.GET.get("page", 1)
 
     # Prepare status filter for database query
-    if not status_filter:
+    hidden_statuses = target_user.hidden_statuses_for(media_type)
+    if not status_filter or status_filter in hidden_statuses:
         status_filter = MediaStatusChoices.ALL
 
     # Get media list with filters applied
@@ -449,7 +453,11 @@ def media_list(request, username, media_type):
         "sort_choices": MediaSortChoices.choices,
         "status_choices": [
             (MediaStatusChoices.ALL.value, MediaStatusChoices.ALL.label),
-            *config.statuses_for(media_type),
+            *[
+                choice
+                for choice in config.statuses_for(media_type)
+                if choice[0] not in hidden_statuses
+            ],
         ],
         "target_user": target_user,
         "fell_back_from": fell_back_from,

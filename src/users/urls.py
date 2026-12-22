@@ -29,6 +29,8 @@ urlpatterns = [
     ),
     path("test_notification", views.test_notification, name="test_notification"),
     path("settings/preferences", views.preferences, name="preferences"),
+    path("settings/lists", views.list_settings, name="list_settings"),
+    path("settings/catch-up", views.catch_up_settings, name="catch_up_settings"),
     path("settings/integrations", views.integrations, name="integrations"),
     path("settings/import", views.import_data, name="import_data"),
     path("settings/export", views.export_data, name="export_data"),

@@ -22,6 +22,9 @@
 - "Watched together" on a plan logs an entry for everyone who answered in.
 - Bulk edit page with preview and undo, editions on work pages, work history on work pages, book categories, a component gallery.
 - Logs, comments, plans and bulk edits show in the Journal and on Home.
+- Settings, Lists: choose which statuses list pages hide, show Wants in the sidebar, and decide whether guessed add-ons hide before you accept them.
+- Weekly catch-up: on or off, weekday, days back and ahead, and media kinds.
+- Calendar links with their own read-only key, created and revoked under API keys. Breaking: old feed links that use the account token stop working.
 
 ### Fixed
 

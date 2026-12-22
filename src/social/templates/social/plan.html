@@ -20,7 +20,7 @@
   <form method="post" action="{% url 'ml_plan_item' plan.id %}" class="flex gap-2 text-sm mb-4">{% csrf_token %}
     <input name="work" placeholder="Work id" class="bg-[#2c3136] rounded px-2 py-1"><input name="note" placeholder="Note" class="bg-[#2c3136] rounded px-2 py-1"><input name="planned_for" type="date" aria-label="Planned date" class="bg-[#2c3136] rounded px-2 py-1"><button class="bg-indigo-600 rounded px-3 py-1">Add</button>
   </form>
-  <p class="text-sm mb-3"><a class="text-indigo-400" href="{% url 'ml_plans_ics' user.token %}">Calendar feed</a> (private link, do not share it)</p>
+  <p class="text-sm mb-3"><a class="text-indigo-400" href="{% url 'apikeys_settings' %}#calendar">Calendar feed links</a></p>
   {% if is_owner %}
     <form method="post" action="{% url 'ml_plan_member' plan.id %}" class="flex gap-2 text-sm">{% csrf_token %}
       <input name="username" placeholder="Friend's username" class="bg-[#2c3136] rounded px-2 py-1"><button class="bg-indigo-600 rounded px-3 py-1">Add person</button>

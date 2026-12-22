@@ -7,6 +7,29 @@
 
 {% block settings_content %}
   <div class="space-y-6">
+    <div class="bg-[#2a2f35] rounded-lg p-6" id="calendar">
+      <h2 class="text-xl font-semibold mb-2">{% trans "Calendar feeds" %}</h2>
+      <p class="text-gray-400 mb-4 text-sm">
+        {% trans "Links for calendar apps. Their key only reads your release and plan calendars. A new link stops the old one." %}
+      </p>
+      {% if calendar_feeds %}
+        <div class="bg-[#39404b] p-4 rounded-lg mb-4 text-sm space-y-2">
+          <p>{% trans "Copy these links now. They will not be shown again." %}</p>
+          {% for label, url in calendar_feeds %}
+            <p>{{ label }}: <code class="break-all">{{ url }}</code></p>
+          {% endfor %}
+        </div>
+      {% endif %}
+      <form method="post" action="{% url 'apikeys_calendar' %}" class="flex gap-3 text-sm">
+        {% csrf_token %}
+        <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 cursor-pointer">
+          {% if has_calendar_key %}{% trans "Regenerate links" %}{% else %}{% trans "Create links" %}{% endif %}
+        </button>
+        {% if has_calendar_key %}
+          <button type="submit" name="action" value="revoke" class="text-red-400 hover:text-red-300 cursor-pointer">{% trans "Revoke links" %}</button>
+        {% endif %}
+      </form>
+    </div>
     <div class="bg-[#2a2f35] rounded-lg p-6">
       <h2 class="text-xl font-semibold mb-2">{% trans "API keys" %}</h2>
       <p class="text-gray-400 mb-5 text-sm">

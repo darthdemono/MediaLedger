@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('users', '0068_user_public_css'),
+        ('users', '0069_list_and_catch_up_prefs'),
     ]
 
     operations = [

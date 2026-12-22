@@ -491,6 +491,18 @@ class User(AbstractUser):
         help_text=_("Receive a daily digest of upcoming releases"),
     )
 
+    # What list pages hide: {"*": [status, ...], media_type: [status, ...]}
+    hidden_statuses = models.JSONField(default=dict, blank=True)
+    show_wants_in_menu = models.BooleanField(default=False)
+    hide_guessed_addons = models.BooleanField(default=True)
+
+    # Weekly catch-up digest
+    catch_up_enabled = models.BooleanField(default=True)
+    catch_up_weekday = models.PositiveSmallIntegerField(default=0)  # 0 is Monday
+    catch_up_days_back = models.PositiveSmallIntegerField(default=14)
+    catch_up_days_ahead = models.PositiveSmallIntegerField(default=30)
+    catch_up_kinds = models.JSONField(default=list, blank=True)  # empty means all
+
     # Integration settings
     token = models.CharField(
         max_length=32,
@@ -684,6 +696,11 @@ class User(AbstractUser):
                 return getattr(self, field_name)
 
         return new_value
+
+    def hidden_statuses_for(self, media_type):
+        """Return the statuses this user's list pages of media_type leave out."""
+        hidden = self.hidden_statuses or {}
+        return hidden.get(media_type, hidden.get("*", []))
 
     def resolve_watch_date(self, now, release_date):
         """

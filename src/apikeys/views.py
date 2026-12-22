@@ -5,12 +5,15 @@ import json
 from django.contrib.auth.decorators import login_not_required, login_required
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from apikeys.models import ApiKey
-from apikeys.scopes import DEFAULT_SCOPES, SCOPES, requires_scope
+from apikeys.scopes import CALENDAR_SCOPE, DEFAULT_SCOPES, SCOPES, requires_scope
+
+CALENDAR_NAME = "Calendar feeds"
 
 
 def _json_object(request):
@@ -137,16 +140,44 @@ def settings_page(request):
             _, plaintext = ApiKey.issue(request.user, name, scopes or DEFAULT_SCOPES)
             request.session["apikey_once"] = plaintext
         return redirect("apikeys_settings")
+    calendar_key = request.session.pop("calendar_once", None)
+    feeds = [
+        (label, request.build_absolute_uri(reverse(route, args=[calendar_key])))
+        for label, route in (
+            ("Releases", "download_calendar"),
+            ("Plans", "ml_plans_ics"),
+            ("Events", "ml_events_ics"),
+        )
+        if calendar_key
+    ]
     return render(
         request,
         "apikeys/settings.html",
         {
+            "calendar_feeds": feeds,
+            "has_calendar_key": any(
+                k.is_active and CALENDAR_SCOPE in k.scopes
+                for k in request.user.api_keys.all()
+            ),
             "keys": request.user.api_keys.order_by("-id"),
             "once": request.session.pop("apikey_once", None),
             "scope_choices": SCOPES,
             "default_scopes": DEFAULT_SCOPES,
         },
     )
+
+
+@login_required
+@require_POST
+def settings_calendar(request):
+    """Revoke the calendar link and, unless asked only to revoke, make a new one."""
+    request.user.api_keys.filter(name=CALENDAR_NAME, revoked_at__isnull=True).update(
+        revoked_at=timezone.now()
+    )
+    if request.POST.get("action") != "revoke":
+        _, plaintext = ApiKey.issue(request.user, CALENDAR_NAME, [CALENDAR_SCOPE])
+        request.session["calendar_once"] = plaintext
+    return redirect(reverse("apikeys_settings") + "#calendar")
 
 
 @login_required

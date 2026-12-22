@@ -17,6 +17,9 @@ SCOPES = (
 DEFAULT_SCOPES = ("listens:submit", "listens:read")
 # Legacy User.token grants everything except managing keys.
 LEGACY_SCOPES = tuple(scope for scope in SCOPES if scope != "keys:manage")
+# Opens the two calendar feeds and nothing else. Kept out of SCOPES so it cannot be
+# mixed with other scopes or granted through the API or command.
+CALENDAR_SCOPE = "calendar:read"
 SAFE_METHODS = ("GET", "HEAD", "OPTIONS", "TRACE")
 
 

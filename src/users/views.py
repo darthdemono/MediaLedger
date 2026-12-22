@@ -15,9 +15,14 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from django_celery_beat.models import PeriodicTask
 
 from app import config
-from app.models import Item, MediaTypes
+from app.models import Item, MediaTypes, Status
 from app.providers import tmdb
-from users.forms import NotificationSettingsForm, PasswordChangeForm, UserUpdateForm
+from users.forms import (
+    CatchUpForm,
+    NotificationSettingsForm,
+    PasswordChangeForm,
+    UserUpdateForm,
+)
 from users.models import (
     WATCH_PROVIDER_REGION_UNSET,
     DateFormatChoices,
@@ -115,6 +120,7 @@ def notifications(request):
         "users/notifications.html",
         {
             "form": form,
+            "catch_up_form": CatchUpForm(instance=request.user),
         },
     )
 
@@ -342,6 +348,73 @@ def import_data(request):
 def export_data(request):
     """Render the export data settings page."""
     return render(request, "users/export_data.html")
+
+
+@require_http_methods(["GET", "POST"])
+def list_settings(request):
+    """Choose what list pages hide, globally or per media type."""
+    user = request.user
+    media_types = user.get_enabled_media_types()
+
+    if request.method == "POST":
+        if user.is_demo:
+            messages.error(request, _("This section is view-only for demo accounts."))
+            return redirect("list_settings")
+        hidden = dict(user.hidden_statuses)
+        valid = set(Status.values)
+        hidden["*"] = [s for s in request.POST.getlist("hide_all") if s in valid]
+        for media_type in media_types:
+            if f"own_{media_type}" in request.POST:
+                hidden[media_type] = [
+                    s for s in request.POST.getlist(f"hide_{media_type}") if s in valid
+                ]
+            else:
+                hidden.pop(media_type, None)
+        user.hidden_statuses = hidden
+        user.show_wants_in_menu = "show_wants_in_menu" in request.POST
+        user.hide_guessed_addons = "hide_guessed_addons" in request.POST
+        user.save(
+            update_fields=[
+                "hidden_statuses",
+                "show_wants_in_menu",
+                "hide_guessed_addons",
+            ]
+        )
+        messages.success(request, _("Settings updated."))
+        return redirect("list_settings")
+
+    return render(
+        request,
+        "users/list_settings.html",
+        {
+            "all_statuses": Status.choices,
+            "hidden_all": user.hidden_statuses.get("*", []),
+            "types": [
+                {
+                    "value": media_type,
+                    "label": MediaTypes(media_type).label,
+                    "own": media_type in user.hidden_statuses,
+                    "hidden": user.hidden_statuses.get(media_type, []),
+                    "statuses": config.statuses_for(media_type),
+                }
+                for media_type in media_types
+            ],
+        },
+    )
+
+
+@require_POST
+def catch_up_settings(request):
+    """Save the weekly catch-up digest choices."""
+    form = CatchUpForm(request.POST, instance=request.user)
+    if form.is_valid():
+        form.save()
+        messages.success(request, _("Catch-up digest updated."))
+    else:
+        for errors in form.errors.values():
+            for error in errors:
+                messages.error(request, f"{error}")
+    return redirect("notifications")
 
 
 @require_GET
