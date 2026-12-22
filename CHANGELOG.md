@@ -14,6 +14,10 @@
 - Activity stream, side rail, phone bottom bar, list column picker and density.
 - Plan answers, votes, planned dates and calendar feeds; followed fixtures, spoiler folding, key moments.
 - Achievements, yearly rewind, taste profile, weekly catch-up digest, YouTube history import, Letterboxd, MAL and AniList exports.
+- Sharing per entry, rating and words (only me, friends, a friend group, public), friend groups, shared and public lists, and Atom feeds of public entries and lists. Nothing is shared until you choose it.
+- "Watched together" on a plan logs an entry for everyone who answered in.
+- Bulk edit page with preview and undo, editions on work pages, work history on work pages, book categories, a component gallery.
+- Logs, comments, plans and bulk edits show in the Journal and on Home.
 
 ### Fixed
 
