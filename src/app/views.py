@@ -704,7 +704,7 @@ def track_modal(
             "title": title,
             "form": form,
             "media": media,
-            "return_url": request.GET["return_url"],
+            "return_url": request.GET.get("return_url", ""),
         },
     )
 
@@ -939,7 +939,7 @@ def history_modal(
             "media_type": media_type,
             "timeline": timeline_entries,
             "total_medias": total_medias,
-            "return_url": request.GET["return_url"],
+            "return_url": request.GET.get("return_url", ""),
         },
     )
 
