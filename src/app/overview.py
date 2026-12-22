@@ -18,6 +18,7 @@ PERIODS = [
 KEYS = {key for key, _label, _d in PERIODS}
 SKIP = {MediaTypes.SEASON.value, MediaTypes.EPISODE.value}
 TOP_GAMES = 8
+WEEK, MONTH = 7, 30
 TOP_RATED = 5
 IMPORT_MINUTES = 24 * 60
 RATED = (MediaTypes.MOVIE.value, MediaTypes.TV.value, MediaTypes.ANIME.value)
@@ -82,37 +83,68 @@ def _by_medium(user, start, off):
     return sorted(rows, key=lambda r: (-r["completed"], -r["added"]))
 
 
-def _played(user, start):
-    """Return games with play time in the period, most first.
+def play_log(user, start=None, ids=None):
+    """Return [(day, game id, minutes)] for play time that history can date.
 
-    Each row carries period_minutes: what the total grew by during the period,
-    read from history. A total imported in one go counts as nothing, because
-    when it was played is unknown.
+    A day is the one on which the total was updated. A total imported in one go
+    counts as nothing, because when it was played is unknown.
     """
     model = apps.get_model("app", MediaTypes.GAME.value)
-    rows = model.objects.filter(user=user, progress__gt=0).select_related("item")
-    if not start:
-        rows = list(rows)
-        for game in rows:
-            game.period_minutes = game.progress
-    else:
-        rows = list(rows.filter(progressed_at__gte=start))
-        grown, last = {}, {}
-        history = model.history.filter(id__in=[g.id for g in rows]).order_by(
-            "history_date", "history_id"
-        )
-        for pk, when, total in history.values_list("id", "history_date", "progress"):
-            previous = last.get(pk)
-            last[pk] = total
-            if previous is None or when < start or total <= previous:
-                continue
-            # ponytail: more than a day of play appearing from nothing is an import
-            if previous or total - previous <= IMPORT_MINUTES:
-                grown[pk] = grown.get(pk, 0) + total - previous
-        for game in rows:
-            game.period_minutes = grown.get(game.id, 0)
-        rows = [g for g in rows if g.period_minutes]
-    return sorted(rows, key=lambda g: (-g.period_minutes, g.item.title))
+    history = model.history.filter(user=user)
+    if ids is not None:
+        history = history.filter(id__in=ids)
+    out, last = [], {}
+    rows = history.order_by("history_date", "history_id")
+    for pk, when, total in rows.values_list("id", "history_date", "progress"):
+        previous, since = last.get(pk, (None, None))
+        last[pk] = (total, when)
+        if previous is None or total <= previous or (start and when < start):
+            continue
+        grown = total - previous
+        # ponytail: over a day of play is real only if that much time has passed
+        elapsed = (when - since).total_seconds() / 60
+        if grown <= IMPORT_MINUTES or (previous and grown <= elapsed):
+            out.append((timezone.localdate(when), pk, grown))
+    return out
+
+
+def by_bucket(log, weekly):
+    """Return [{label, minutes, percent}] per day, or per week from Monday."""
+    totals = {}
+    for day, _pk, minutes in log:
+        key = day - timedelta(days=day.weekday()) if weekly else day
+        totals[key] = totals.get(key, 0) + minutes
+    top = max(totals.values(), default=1)
+    return [
+        {"day": key, "minutes": minutes, "percent": round(100 * minutes / top)}
+        for key, minutes in sorted(totals.items(), reverse=True)
+    ]
+
+
+def game_play(game):
+    """Return one game's dated play time: last 7 days, last 30 and each day."""
+    log = play_log(game.user, ids=[game.id])
+    today = timezone.localdate()
+    return {
+        "week": sum(m for day, _pk, m in log if (today - day).days < WEEK),
+        "month": sum(m for day, _pk, m in log if (today - day).days < MONTH),
+        "days": by_bucket(log, weekly=False)[:14],
+    }
+
+
+def _played(user, start):
+    """Return (games, log): games with play time in the period, most first."""
+    model = apps.get_model("app", MediaTypes.GAME.value)
+    rows = list(model.objects.filter(user=user, progress__gt=0).select_related("item"))
+    log = play_log(user, start)
+    if start:
+        grown = {}
+        for _day, pk, minutes in log:
+            grown[pk] = grown.get(pk, 0) + minutes
+        rows = [g for g in rows if g.id in grown]
+    for game in rows:
+        game.period_minutes = grown[game.id] if start else game.progress
+    return sorted(rows, key=lambda g: (-g.period_minutes, g.item.title)), log
 
 
 def build(user, period, off=frozenset()):
@@ -124,7 +156,7 @@ def build(user, period, off=frozenset()):
     qs = listen_stats.listens(user, start)
     if "music" in off:
         qs = qs.none()
-    games = [] if "game" in off else _played(user, start)
+    games, log = ([], []) if "game" in off else _played(user, start)
     minutes = sum(g.period_minutes for g in games)
     by_medium = _by_medium(user, start, off)
     return {
@@ -152,6 +184,8 @@ def build(user, period, off=frozenset()):
         ],
         "by_medium": by_medium,
         "top_games": games[:TOP_GAMES],
+        "play_buckets": by_bucket(log, weekly=period in ("year", "all")),
+        "play_weekly": period in ("year", "all"),
         "all_time": not start,
         "top_rated": _top_rated(user, start, off),
         "artists": listen_stats.top_artists(qs, 8),

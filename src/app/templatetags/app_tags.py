@@ -11,7 +11,7 @@ from django.utils.safestring import mark_safe
 from django.utils.translation import pgettext
 from unidecode import unidecode
 
-from app import breakdown, config, formatters, helpers
+from app import breakdown, config, formatters, helpers, overview
 from app.models import MediaTypes, Sources, Status
 from ledger.richtext import _spoilers as richtext_spoilers
 from users.models import WATCH_PROVIDER_REGION_UNSET
@@ -764,6 +764,12 @@ def played_time(minutes, user):
     if unit:
         return formatters.duration(minutes, unit)
     return helpers.minutes_to_hhmm(minutes)
+
+
+@register.filter
+def game_play(game):
+    """Return a game entry's dated play time, for its own page."""
+    return overview.game_play(game)
 
 
 @register.filter

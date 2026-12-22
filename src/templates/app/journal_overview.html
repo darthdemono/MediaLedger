@@ -35,10 +35,23 @@
             <a class="flex-1 min-w-0 truncate hover:text-indigo-400" href="{{ g.item|media_url }}">{{ g.item.title }}</a>
             <span class="text-sm text-gray-400 text-right">{% if all_time %}{{ g|shown_progress:user }}{% else %}+{{ g.period_minutes|played_time:user }} <span class="block text-xs text-gray-500">{{ g|shown_progress:user }} {% trans "total" %}</span>{% endif %}</span>
           </li>
-        {% empty %}<li class="text-sm text-gray-400">{% trans "No play time in this period." %}</li>{% endfor %}
+        {% empty %}<li class="text-sm text-gray-400">{% trans "No play time recorded in this period." %}</li>{% endfor %}
       </ol>
     </section>
   </div>
+  {% if play_buckets and not public %}
+    <section class="bg-[#2a2f35] rounded-xl p-4 ring-1 ring-white/5 mb-6">
+      <h2 class="font-bold">{% if play_weekly %}{% trans "Play time by week" %}{% else %}{% trans "Play time by day" %}{% endif %}</h2>
+      <p class="text-xs text-gray-500 mb-3">{% trans "Counted on the day a game's total was updated; imported totals are left out." %}</p>
+      {% for b in play_buckets %}
+        <div class="flex items-center gap-3 text-sm mb-1">
+          <span class="w-24 text-gray-400">{{ b.day|date:"Y-m-d" }}</span>
+          <span class="flex-1 h-1.5 rounded bg-white/10 overflow-hidden"><span class="block h-full bg-indigo-500" style="width: {{ b.percent }}%"></span></span>
+          <span class="w-24 text-right">{{ b.minutes|played_time:user }}</span>
+        </div>
+      {% endfor %}
+    </section>
+  {% endif %}
   {% if top_rated and not public %}
     <div class="grid md:grid-cols-3 gap-4 mb-6">
       {% for type, rows in top_rated %}

@@ -527,6 +527,15 @@
         {% if media_type == MediaTypes.GAME.value and current_instance %}
           <p class="mb-3">{% include "app/components/game_hide.html" with item=current_instance.item hidden=current_instance.hidden %}
             <a class="ml-add ml-2" href="{% url 'public_game' user.username current_instance.item.id %}">{% trans "View public page" %}</a></p>
+          {% with play=current_instance|game_play %}
+            <section class="mb-6 bg-[#2a2f35] rounded-lg p-4 text-sm">
+              <h2 class="font-bold mb-2">{% trans "Play time" %}</h2>
+              <p class="text-gray-300">{% trans "Last 7 days" %}: {{ play.week|played_time:user }} &middot; {% trans "Last 30 days" %}: {{ play.month|played_time:user }} &middot; {% trans "Total" %}: {{ current_instance|shown_progress:user }}</p>
+              {% for b in play.days %}
+                <div class="flex justify-between mt-1 text-gray-400"><span>{{ b.day|date:"Y-m-d" }}</span><span>{{ b.minutes|played_time:user }}</span></div>
+              {% empty %}<p class="mt-1 text-xs text-gray-500">{% trans "No dated play yet. Days appear when the total is updated." %}</p>{% endfor %}
+            </section>
+          {% endwith %}
           <div class="mb-6" hx-get="{% url 'game_panel' current_instance.item.id %}" hx-trigger="load" hx-swap="outerHTML"></div>
         {% endif %}
 

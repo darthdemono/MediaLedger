@@ -389,3 +389,12 @@ html[data-theme="amoled"] .ml-take-card:hover { background: #151516 !important; 
 .ml-views a, .ml-views input { padding: 0.2rem 0.75rem; border-radius: 999px; background: var(--ml-surface); }
 .ml-add-title { display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; margin-left: 0.5rem; border-radius: 0.5rem; background: #4f46e5; color: #fff; font-size: 1.5rem; line-height: 1; cursor: pointer; }
 .ml-add-title:hover { background: #6366f1; }
+/* Where a title stands: one labelled chip each, so the words do not run together */
+.ml-where { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 0.75rem; }
+.ml-chip { display: inline-block; padding: 0.3rem 0.65rem; border-radius: 9999px; border: 1px solid #343a40; background: #2a2f35; color: #d1d5db; line-height: 1.2; }
+.ml-chip::first-letter { text-transform: uppercase; }
+.ml-chip-own { color: #34d399; border-color: #065f46; }
+.ml-chip-none { color: #9ca3af; }
+.ml-chip-on { color: #38bdf8; border-color: #075985; }
+.ml-chip-act { background: #4f46e5; border-color: #4f46e5; color: #fff; cursor: pointer; }
+.ml-chip-act:hover { background: #6366f1; }
