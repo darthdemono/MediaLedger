@@ -9,7 +9,8 @@
       </label>
     {% endfor %}
     <button class="bg-indigo-600 rounded px-3 py-1">Save</button>
-    <a class="text-indigo-400 hover:underline" href="{% url 'ml_shared_work' user.username work.id %}">Shared page</a>
+    {# rows start with the entry; without that share the page does not exist #}
+    {% if share_rows.0.value %}<a class="text-indigo-400 hover:underline" href="{% url 'ml_shared_work' user.username work.id %}">Shared page</a>{% endif %}
   </form>
   <p class="text-gray-400 mt-2">Public needs a public profile to reach people who are not your friends.</p>
 </section>
