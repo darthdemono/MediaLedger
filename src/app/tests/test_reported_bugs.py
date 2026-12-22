@@ -104,6 +104,7 @@ class ReportedBugs(TestCase):
         """Seasons live under their show, so no menu offers them on their own."""
         self.user.season_enabled = True
         self.user.nav_prefs = {"_empty": "show"}
+        self.user.profile_private = False
         self.user.save()
         visitor = get_user_model().objects.create_user(username="visitor")
         self.client.force_login(visitor)  # their own menu links to /visitor/
