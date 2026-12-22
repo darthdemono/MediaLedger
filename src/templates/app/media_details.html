@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load app_tags %}
+{% load app_tags ledger_tags %}
 {% load humanize %}
 {% load i18n %}
 
@@ -143,6 +143,13 @@
           <h1 class="text-3xl font-bold mb-4 text-center md:text-start">{{ media.title }}</h1>
         {% endif %}
 
+        {# Action bar and standing line #}
+        {% if work %}
+          {% url 'ml_work' work.id as work_url %}
+          {% include "ledger/_actions.html" with base=work_url plan="#where" %}
+          <div class="mb-4">{% include "ledger/_where.html" %}</div>
+        {% endif %}
+
         {# Genres #}
         <div class="flex flex-wrap gap-2 mb-4">
           {% for genre in media.genres %}
@@ -249,7 +256,7 @@
       {# Sidebar #}
       <div class="w-full md:w-1/4 md:max-w-62.5 mx-auto lg:mx-0">
         {# Your History #}
-        {% if current_instance.start_date or current_instance.end_date or current_instance.notes or current_instance.progress and media.media_type != MediaTypes.MOVIE.value %}
+        {% if current_instance.start_date or current_instance.end_date or current_instance.progress and media.media_type != MediaTypes.MOVIE.value %}
           <h2 class="text-xl font-bold mb-4">{% trans "Your History" %}</h2>
 
           <div class="bg-[#2a2f35] p-4 rounded-lg mb-6 text-center md:text-start">
@@ -279,25 +286,6 @@
               {% endif %}
             </div>
 
-            {# Your notes #}
-            {% if current_instance.notes %}
-              <div class="{% if current_instance.start_date or current_instance.end_date or media_type != MediaTypes.MOVIE.value %}mt-3 pt-3 border-t border-white/5{% endif %} text-start"
-                   x-data="{ isExpanded: false, isClamped: false, checkClamp() { const element = this.$refs.notesText; this.isClamped = element.scrollHeight > element.clientHeight; } }"
-                   x-init="$nextTick(() => checkClamp())">
-                <div class="flex items-center mb-1">
-                  {% include "app/icons/page-empty.svg" with classes="w-3.5 h-3.5 mr-1.5 text-yellow-400 shrink-0" %}
-                  <span class="text-xs font-semibold text-gray-400 uppercase">{% trans "Your notes" %}</span>
-                </div>
-                <p x-ref="notesText"
-                   :class="isExpanded ? '' : 'line-clamp-3'"
-                   class="text-sm text-gray-300 ml-md">{{ current_instance.notes|md }}</p>
-                <button x-show="isClamped"
-                        @click="isExpanded = !isExpanded"
-                        class="text-indigo-400 hover:text-indigo-300 text-xs mt-1 focus:outline-none transition-colors cursor-pointer">
-                  <span x-text="isExpanded ? '{{ show_less_label|escapejs }}' : '{{ read_more_label|escapejs }}'"></span>
-                </button>
-              </div>
-            {% endif %}
           </div>
         {% endif %}
 
@@ -419,6 +407,64 @@
       <div class="w-full md:w-3/4">
         {# Section filter links (mobile: directly above the tab content) #}
         {% include "app/components/media_section_tabs.html" with extra_classes="md:hidden mb-6" %}
+
+        {# Availability #}
+        {% if ownership.chips %}<div class="mb-6">{% include "ledger/_holdings.html" %}</div>{% endif %}
+        {# Streaming providers #}
+        {% if media_type == MediaTypes.MOVIE.value or media_type == MediaTypes.TV.value %}
+          {% if watch_provider_region == "UNSET" or watch_providers %}
+            <section class="mb-8" x-show="tab === 'overview' || tab === 'streaming'">
+              <h2 class="text-xl font-bold mb-4">{% trans "Streaming" %}</h2>
+              {% if watch_provider_region == "UNSET" %}
+                {% url 'preferences' as preferences_url %}
+                {# Translators: In "Watch provider region is not configured. Set a region or disable this feature in preferences.", this is the linked text. #}
+                {% trans "preferences" as link_label %}
+                {% with html_class="text-indigo-400 hover:text-indigo-300 hover:underline" %}
+                  {% inline_link preferences_url html_class link_label as preferences_link %}
+                  {% blocktrans trimmed %}
+                    Watch provider region is not configured. Set a region or disable this feature in {{ preferences_link }}.
+                  {% endblocktrans %}
+                {% endwith %}
+              {% else %}
+                <div class="flex flex-wrap gap-3">
+                  {% for provider in watch_providers %}
+                    <div class="flex items-center gap-x-3 bg-[#2a2f35] rounded-lg p-2 pr-4">
+                      <img class="w-10 rounded-md"
+                           src="{{ provider.image }}"
+                           alt="{{ provider.provider_name }}" />
+                      <span class="text-sm font-medium text-gray-200">{{ provider.provider_name }}</span>
+                    </div>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            </section>
+          {% endif %}
+        {% endif %}
+
+            {# Your words first #}
+            {% if current_instance.notes %}
+              <div class="bg-[#2a2f35] p-4 rounded-lg mb-3 text-start"
+                   x-data="{ isExpanded: false, isClamped: false, checkClamp() { const element = this.$refs.notesText; this.isClamped = element.scrollHeight > element.clientHeight; } }"
+                   x-init="$nextTick(() => checkClamp())">
+                <div class="flex items-center mb-1">
+                  {% include "app/icons/page-empty.svg" with classes="w-3.5 h-3.5 mr-1.5 text-yellow-400 shrink-0" %}
+                  <span class="text-xs font-semibold text-gray-400 uppercase">{% trans "Your notes" %}</span>
+                </div>
+                <p x-ref="notesText"
+                   :class="isExpanded ? '' : 'line-clamp-3'"
+                   class="text-sm text-gray-300 ml-md">{{ current_instance.notes|md }}</p>
+                <button x-show="isClamped"
+                        @click="isExpanded = !isExpanded"
+                        class="text-indigo-400 hover:text-indigo-300 text-xs mt-1 focus:outline-none transition-colors cursor-pointer">
+                  <span x-text="isExpanded ? '{{ show_less_label|escapejs }}' : '{{ read_more_label|escapejs }}'"></span>
+                </button>
+              </div>
+            {% endif %}
+        {% if work %}
+          <section class="mb-8" x-show="tab === 'overview'">{% thread work %}</section>
+          {# Connections #}
+          {% include "ledger/_connections.html" %}
+        {% endif %}
 
         {% if media.cast %}
           <section class="mb-8" x-show="tab === 'overview' || tab === 'cast'">
@@ -679,37 +725,6 @@
               {% endfor %}
             </div>
           </div>
-        {% endif %}
-
-        {# Streaming providers #}
-        {% if media_type == MediaTypes.MOVIE.value or media_type == MediaTypes.TV.value %}
-          {% if watch_provider_region == "UNSET" or watch_providers %}
-            <section class="mb-8" x-show="tab === 'overview' || tab === 'streaming'">
-              <h2 class="text-xl font-bold mb-4">{% trans "Streaming" %}</h2>
-              {% if watch_provider_region == "UNSET" %}
-                {% url 'preferences' as preferences_url %}
-                {# Translators: In "Watch provider region is not configured. Set a region or disable this feature in preferences.", this is the linked text. #}
-                {% trans "preferences" as link_label %}
-                {% with html_class="text-indigo-400 hover:text-indigo-300 hover:underline" %}
-                  {% inline_link preferences_url html_class link_label as preferences_link %}
-                  {% blocktrans trimmed %}
-                    Watch provider region is not configured. Set a region or disable this feature in {{ preferences_link }}.
-                  {% endblocktrans %}
-                {% endwith %}
-              {% else %}
-                <div class="flex flex-wrap gap-3">
-                  {% for provider in watch_providers %}
-                    <div class="flex items-center gap-x-3 bg-[#2a2f35] rounded-lg p-2 pr-4">
-                      <img class="w-10 rounded-md"
-                           src="{{ provider.image }}"
-                           alt="{{ provider.provider_name }}" />
-                      <span class="text-sm font-medium text-gray-200">{{ provider.provider_name }}</span>
-                    </div>
-                  {% endfor %}
-                </div>
-              {% endif %}
-            </section>
-          {% endif %}
         {% endif %}
 
         {# Time to Beat #}

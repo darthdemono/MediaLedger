@@ -24,14 +24,14 @@ from ledger import (
     upgrade,
     vault,
     video,
+    work_page,
 )
 from ledger.jsonl_export import export_jsonl
 from ledger.jsonl_import import import_jsonl
 from ledger.models import BackupRun, Experience, Opinion, Progress
-from ownership import addons, reshelf, state
-from ownership import standing as standing_mod
+from ownership import addons, reshelf
 from ownership.models import Entitlement, Possession
-from relations.models import FranchiseMembership, Relation
+from relations.models import Relation
 from relations.views import soundtrack_plays
 
 
@@ -43,32 +43,14 @@ def work_detail(request, work_id):
     experiences = Experience.objects.filter(
         user=user, work=work, revoked_at__isnull=True
     ).order_by("-ended_at")
-    franchise_ids = FranchiseMembership.objects.filter(work=work).values("franchise")
     context = {
-        "work": work,
+        **work_page.context(user, work),
         "progress": Progress.objects.filter(user=user, work=work),
         "experiences": experiences,
-        "standing": Opinion.objects.filter(
-            user=user, work=work, experience=None
-        ).first(),
         "entries": Opinion.objects.filter(
             user=user, work=work, experience__isnull=False
         ),
-        "where": standing_mod.standing(user, work),
-        "ownership": state.state(user, work),
         "possessions": Possession.objects.filter(user=user, work=work),
-        "relations": Relation.objects.filter(from_work=work)
-        .exclude(status="rejected")
-        .select_related("to_work"),
-        "addons": Relation.objects.filter(to_work=work, type=Relation.Type.ADDON)
-        .exclude(status="rejected")
-        .select_related("from_work")
-        .order_by("from_work__title"),
-        "franchise_works": FranchiseMembership.objects.filter(
-            franchise__in=franchise_ids
-        )
-        .exclude(work=work)
-        .select_related("work", "franchise"),
         "claims": work.claims.all(),
         "play": panel.panel(user, work),
         "soundtracks": soundtrack_plays(user, work),

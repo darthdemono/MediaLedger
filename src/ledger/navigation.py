@@ -4,6 +4,7 @@
 from django.urls import reverse
 
 from app.templatetags.app_tags import media_type_readable_plural
+from catalog import facets
 
 # Which category each Yamtrack media type lives in.
 CATEGORY = {
@@ -71,19 +72,22 @@ def _item(label, url, path):
     }
 
 
-def _anime_items(name, path, kind):
-    """Anime is a facet of Watch: shows, films and specials each get an entry."""
-    base = reverse("medialist", kwargs={"username": name, "media_type": "anime"})
-    on_page = path == base
+def _facet_items(media_type, url, path, params):
+    """Return the sidebar sub-entries the facet declaration asks for."""
     items = []
-    for key, label in (("show", "Anime Shows"), ("movie", "Anime Movies")):
-        item = _item(label, f"{base}?kind={key}", path)
-        item["active"] = on_page and kind == key
-        items.append(item)
+    for facet in facets.declared(media_type):
+        if not facet.sidebar:
+            continue
+        for value, label in facet.choices:
+            item = _item(
+                facet.sidebar.format(label), f"{url}?{facet.key}={value}", path
+            )
+            item["active"] = path == url and params.get(facet.key) == value
+            items.append(item)
     return items
 
 
-def build(user, path, enabled_types, kind=""):
+def build(user, path, enabled_types, params=None):
     """Return the ordered groups the sidebar renders."""
     name = user.username
     groups = {key: [] for key in ORDER}
@@ -91,11 +95,14 @@ def build(user, path, enabled_types, kind=""):
         if media_type in {"season", "episode"}:
             continue  # they live inside their show, not in the menu
         key = CATEGORY.get(media_type, "collection")  # never drop a type
-        if media_type == "anime":
-            groups[key] += _anime_items(name, path, kind)
-            continue
         url = reverse("medialist", kwargs={"username": name, "media_type": media_type})
-        groups[key].append(_item(media_type_readable_plural(media_type), url, path))
+        subs = _facet_items(media_type, url, path, params or {})
+        # Anime is only its facets: shows and films each get an entry.
+        if media_type != "anime":
+            item = _item(media_type_readable_plural(media_type), url, path)
+            item["active"] = item["active"] and not any(s["active"] for s in subs)
+            groups[key].append(item)
+        groups[key] += subs
     # Wants and Diary are switched off for now. Add a name to SHOWN to bring one back.
     pages = {
         "wants": ("Wants", "ml_wants"),

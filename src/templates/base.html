@@ -93,7 +93,7 @@
                 </li>
               </ul>
               {% if target_user is None or target_user == request.user %}
-                {% sidebar_groups user request.path request.GET.kind as nav_groups %}
+                {% sidebar_groups user request.path request.GET as nav_groups %}
                 {% for g in nav_groups %}
                   <details class="mb-1 group/nav" {% if g.open %}open{% endif %}>
                     <summary class="flex items-center space-x-3 px-4 py-2 rounded-md text-sm cursor-pointer select-none list-none text-gray-300 hover:text-white hover:bg-[#23272b]">

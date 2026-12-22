@@ -47,7 +47,9 @@ from app.models import (
 )
 from app.providers import manual, services, tmdb
 from app.templatetags import app_tags
+from catalog import facets
 from events.models import Event
+from ledger import work_page
 from listens import stats as listen_stats
 from ownership import addons, standing
 from users.models import (
@@ -186,22 +188,14 @@ def progress_edit(request, media_type, instance_id):
     )
 
 
-def _fall_back_to_all(
-    request, target_user, media_type, queryset, status_filter, *, sort_filter, search
-):
+def _fall_back_to_all(request, target_user, media_type, load, status_filter, search):
     """Swap a saved filter that matches nothing for All, so the list is not blank."""
+    queryset = load(status_filter)
     if status_filter == MediaStatusChoices.ALL or search or queryset.exists():
         return queryset, status_filter, None
     if request.user == target_user:
         target_user.update_preference(f"{media_type}_status", MediaStatusChoices.ALL)
-    queryset = BasicMedia.objects.get_media_list(
-        user=target_user,
-        media_type=media_type,
-        status_filter=MediaStatusChoices.ALL,
-        sort_filter=sort_filter,
-        search=search,
-    )
-    return queryset, MediaStatusChoices.ALL, status_filter
+    return load(MediaStatusChoices.ALL), MediaStatusChoices.ALL, status_filter
 
 
 def _for_visitors(request, target_user, media_type, queryset):
@@ -257,14 +251,44 @@ def _by_system(request, target_user, media_type, queryset):
     return queryset.filter(platforms.group_q(groups)), groups
 
 
-def _by_kind(request, media_type, queryset):
-    """Anime only: ?kind=show|movie|other keeps one kind. Returns (queryset, kind)."""
-    if media_type != MediaTypes.ANIME.value:
-        return queryset, ""
-    wanted = request.GET.get("kind", "")
-    if wanted not in dict(anime_format.KINDS):
-        return queryset, ""
-    return queryset.filter(anime_format.kind_q(wanted)), wanted
+def _list_loader(request, target_user, media_type, sort_filter, search):
+    """Return (load(status), found): the list query with all its filters on."""
+    found = {}
+
+    def load(status):
+        queryset = BasicMedia.objects.get_media_list(
+            user=target_user,
+            media_type=media_type,
+            status_filter=status,
+            sort_filter=sort_filter,
+            search=search,
+        )
+        found["visitor"], queryset = _for_visitors(
+            request, target_user, media_type, queryset
+        )
+        queryset, found["os"] = _by_system(request, target_user, media_type, queryset)
+        queryset, found["facets"] = facets.apply(media_type, request.GET, queryset)
+        return queryset
+
+    return load, found
+
+
+def _facet_rows(media_type, active, keep):
+    """Return the facet pill rows of a list: [{label, pills}] with their links."""
+
+    def href(values):
+        return "?" + urlencode({**keep, **values})
+
+    rows = []
+    for facet in facets.declared(media_type):
+        rest = {k: v for k, v in active.items() if k != facet.key}
+        pills = [(_("All"), href(rest), facet.key not in active)]
+        pills += [
+            (label, href({**rest, facet.key: value}), active.get(facet.key) == value)
+            for value, label in facet.choices
+        ]
+        rows.append({"label": facet.label, "pills": pills})
+    return rows
 
 
 def _anime_movie_count(user, media_type):
@@ -372,31 +396,14 @@ def media_list(request, username, media_type):
         status_filter = MediaStatusChoices.ALL
 
     # Get media list with filters applied
-    media_queryset = BasicMedia.objects.get_media_list(
-        user=target_user,
-        media_type=media_type,
-        status_filter=status_filter,
-        sort_filter=sort_filter,
-        search=search_query,
+    load, found = _list_loader(
+        request, target_user, media_type, sort_filter, search_query
     )
-
-    visitor, media_queryset = _for_visitors(
-        request, target_user, media_type, media_queryset
-    )
-    media_queryset, os_filter = _by_system(
-        request, target_user, media_type, media_queryset
-    )
-    media_queryset, kind_filter = _by_kind(request, media_type, media_queryset)
 
     media_queryset, status_filter, fell_back_from = _fall_back_to_all(
-        request,
-        target_user,
-        media_type,
-        media_queryset,
-        status_filter,
-        sort_filter=sort_filter,
-        search=search_query,
+        request, target_user, media_type, load, status_filter, search_query
     )
+    visitor, os_filter, active = found["visitor"], found["os"], found["facets"]
 
     # Paginate results
     items_per_page = 32
@@ -432,11 +439,18 @@ def media_list(request, username, media_type):
         "os_filter": ",".join(os_filter),
         "os_pills": _os_pills(os_filter),
         "os_choices": platforms.GROUPS if media_type == MediaTypes.GAME.value else [],
-        "kind_filter": kind_filter,
+        "facet_query": "".join(f"&{k}={v}" for k, v in active.items()),
+        "facet_active": active,
+        "facet_rows": _facet_rows(
+            media_type,
+            active,
+            {
+                "status": status_filter,
+                "layout": layout,
+                **({"os": ",".join(os_filter)} if os_filter else {}),
+            },
+        ),
         "anime_movies": _anime_movie_count(target_user, media_type),
-        "kind_choices": anime_format.KINDS
-        if media_type == MediaTypes.ANIME.value
-        else [],
     }
 
     # Handle HTMX requests for partial updates. Soft-navigation requests (e.g.
@@ -507,6 +521,12 @@ def media_search(request):
     return render(request, "app/search.html", context)
 
 
+def _work_context(user, source, media_type, media_id, season_number=None):
+    """Return what the catalog knows about this media, empty when it is unknown."""
+    work = work_page.for_item(source, media_type, media_id, season_number)
+    return work_page.context(user, work) if work else {}
+
+
 @require_GET
 def media_details(request, source, media_type, media_id, title):  # noqa: ARG001 title for URL
     """Return the details page for a media item."""
@@ -544,6 +564,7 @@ def media_details(request, source, media_type, media_id, title):  # noqa: ARG001
         "current_instance": current_instance,
         "watch_providers": watch_providers,
         "watch_provider_region": request.user.watch_provider_region,
+        **_work_context(request.user, source, media_type, media_id),
     }
     return render(request, "app/media_details.html", context)
 
@@ -608,6 +629,9 @@ def season_details(request, source, media_id, title, season_number):  # noqa: AR
             season_metadata.get("providers"), request.user.watch_provider_region
         ),
         "watch_provider_region": request.user.watch_provider_region,
+        **_work_context(
+            request.user, source, MediaTypes.SEASON.value, media_id, season_number
+        ),
     }
     return render(request, "app/media_details.html", context)
 

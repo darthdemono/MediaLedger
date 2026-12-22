@@ -11,27 +11,13 @@
           {{ work.get_kind_display }}{% for f in work.facets %} &middot; {{ f }}{% endfor %}
           {% if work.first_release_date %} &middot; {{ work.first_release_date|date:"Y" }}{% endif %}
         </p>
+        {% include "ledger/_actions.html" with base="" plan="#where" %}
         {% if standing and standing.rating %}<p class="text-amber-400 text-xl">{{ standing.rating|rating_stars:user }}</p>{% endif %}
         {% include "ledger/_where.html" %}
       </div>
 
-      {% if experiences or progress %}
-        <section class="rounded-lg bg-[#2c3136] p-4" id="status">
-          <h2 class="font-medium mb-1">Status</h2>
-          {% for p in progress %}<p>{{ p.status }} ({{ p.mode }}{% if p.amount %}, {{ p.amount }}{% endif %})</p>{% endfor %}
-          {% if experiences %}<p class="text-sm text-gray-400">Logged {{ experiences|length }} time{{ experiences|length|pluralize }}, last {{ experiences.0.ended_at|date:"d-m-Y" }}.</p>{% endif %}
-        </section>
-      {% endif %}
-
-      {% if ownership.chips %}
-        <section class="rounded-lg bg-[#2c3136] p-4" id="ownership">
-          <h2 class="font-medium mb-2">Ownership</h2>
-          <div class="flex flex-wrap gap-2">
-            {% for chip in ownership.chips %}<span class="rounded-full bg-[#23272b] px-3 py-1 text-sm">{{ chip.label }} <span class="text-gray-400">{{ chip.detail }}</span></span>{% endfor %}
-          </div>
-        </section>
-      {% endif %}
-
+      {# Availability #}
+      {% include "ledger/_holdings.html" %}
       <section class="rounded-lg bg-[#2c3136] p-4" id="physical">
         <h2 class="font-medium mb-2">Physical copies</h2>
         <ul class="text-sm mb-2">{% for p in possessions %}<li>{{ p.form }}{% if p.location %}, {{ p.location }}{% endif %}{% if p.condition %}, {{ p.condition }}{% endif %}{% if p.price %}, {{ p.price }} {{ p.currency }}{% endif %}</li>{% empty %}<li class="text-gray-400">None recorded.</li>{% endfor %}</ul>
@@ -47,6 +33,7 @@
         </form>
       </section>
 
+      {# Your words first #}
       <section class="rounded-lg bg-[#2c3136] p-4" id="review">
         <h2 class="font-medium mb-2">Your review</h2>
         {% if standing and standing.review_md %}
@@ -65,6 +52,11 @@
         {% thread work %}
       </section>
 
+      {# Connections #}
+      {% include "ledger/_connections.html" %}
+      {% include "relations/_work_links.html" %}
+
+      {# History #}
       <section class="rounded-lg bg-[#2c3136] p-4" id="log">
         <h2 class="font-medium mb-2">Log</h2>
         <form method="post" action="{% url 'ml_log' work.id %}" class="flex flex-wrap gap-2 items-center">
@@ -76,29 +68,16 @@
         </form>
       </section>
 
+      {% if experiences or progress %}
+      <section class="rounded-lg bg-[#2c3136] p-4" id="status">
+          <h2 class="font-medium mb-1">Status</h2>
+          {% for p in progress %}<p>{{ p.status }} ({{ p.mode }}{% if p.amount %}, {{ p.amount }}{% endif %})</p>{% endfor %}
+          {% if experiences %}<p class="text-sm text-gray-400">Logged {{ experiences|length }} time{{ experiences|length|pluralize }}, last {{ experiences.0.ended_at|date:"d-m-Y" }}.</p>{% endif %}
+        </section>
+      {% endif %}
+
       {% if play %}{% include "gameplay/_panel.html" %}{% endif %}
-
-      {% if addons %}
-        <section class="rounded-lg bg-[#2c3136] p-4" id="addons">
-          <h2 class="font-medium mb-2">Add-ons and editions</h2>
-          <ul class="text-sm space-y-1">
-            {% for r in addons %}<li><a class="hover:underline" href="{% url 'ml_work' r.from_work.id %}">{{ r.from_work.title }}</a>{% if r.status == "suggested" %} <span class="text-gray-500">waiting for review</span>{% endif %}</li>{% endfor %}
-          </ul>
-        </section>
-      {% endif %}
-
-      {% include "relations/_work_links.html" %}
       {% include "catalog/_facets.html" %}
-
-      {% if relations or franchise_works %}
-        <section class="rounded-lg bg-[#2c3136] p-4" id="relations">
-          <h2 class="font-medium mb-2">Relations</h2>
-          <ul class="text-sm space-y-1">
-            {% for r in relations %}<li>{{ r.get_type_display }}: <a class="hover:underline" href="{% url 'ml_work' r.to_work.id %}">{{ r.to_work.title }}</a></li>{% endfor %}
-            {% for m in franchise_works %}<li>{{ m.franchise.name }}: <a class="hover:underline" href="{% url 'ml_work' m.work.id %}">{{ m.work.title }}</a></li>{% endfor %}
-          </ul>
-        </section>
-      {% endif %}
 
       <section class="rounded-lg bg-[#2c3136] p-4" id="details">
         <h2 class="font-medium mb-2">Details</h2>
