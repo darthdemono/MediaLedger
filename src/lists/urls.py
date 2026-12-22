@@ -4,6 +4,7 @@ from lists import views
 
 urlpatterns = [
     path("lists", views.lists, name="lists"),
+    path("list_song_toggle", views.list_song_toggle, name="list_song_toggle"),
     path(
         "lists_modal/<source:source>/<media_type:media_type>/<str:media_id>",
         views.lists_modal,

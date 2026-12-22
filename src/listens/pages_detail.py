@@ -12,6 +12,7 @@ from listens import covers, links, stats
 from listens.models import Artist, Listen, Note, Release, Take, Track
 from listens.reactions import REACTIONS
 from listens.views import _own
+from lists.models import CustomList, ListSong
 from relations.models import Relation
 from relations.sources import link
 
@@ -162,6 +163,14 @@ def track_page(request, username, pk):
             "links": links.for_track(track),
             "lyrics": covers.configured(),
             "cover_id": track.release_id,
+            "playlists": CustomList.objects.get_user_lists(request.user).filter(
+                kind=CustomList.Kind.MUSIC
+            ),
+            "on_lists": set(
+                ListSong.objects.filter(track=track).values_list(
+                    "custom_list_id", flat=True
+                )
+            ),
         },
     )
     return render(request, "listens/track_page.html", ctx)

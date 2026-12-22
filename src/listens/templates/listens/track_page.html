@@ -13,6 +13,19 @@
       {% if lyrics %}<p><a class="mm-btn" href="{% url 'ml_lyrics' user.username subject.pk %}">Lyric share card</a></p>{% endif %}
     </div>
   </div>
+  <section class="mm-panel"><h2>Playlists</h2>
+    <div class="flex flex-wrap gap-2">
+      {% for p in playlists %}
+        <form method="post" action="{% url 'list_song_toggle' %}?next={{ request.path }}">{% csrf_token %}
+          <input type="hidden" name="track_id" value="{{ subject.pk }}">
+          <input type="hidden" name="custom_list_id" value="{{ p.pk }}">
+          <button class="mm-btn">{% if p.pk in on_lists %}&check;{% else %}+{% endif %} {{ p.name }}</button>
+        </form>
+      {% empty %}
+        <p class="text-sm text-gray-400">Make a list of type Music playlist under <a class="underline" href="{% url 'lists' %}">Lists</a>.</p>
+      {% endfor %}
+    </div>
+  </section>
   {% include "listens/_take.html" %}
   <section class="mm-panel"><h2>Add a note</h2>
     {% include "listens/_react.html" with track_id=subject.pk listen_id="" %}

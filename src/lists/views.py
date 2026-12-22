@@ -3,7 +3,7 @@ import logging
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db.models import F, Q
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_POST
@@ -11,8 +11,9 @@ from django.views.decorators.http import require_GET, require_POST
 from app import helpers
 from app.models import Item, MediaManager, MediaTypes
 from app.providers import services
+from listens.models import Track
 from lists.forms import CustomListForm
-from lists.models import CustomList
+from lists.models import CustomList, ListSong
 from social import privacy
 from users.models import ListDetailSortChoices, ListSortChoices, MediaStatusChoices
 
@@ -32,6 +33,11 @@ def lists(request):
         sort_by,
         search=search_query,
     )
+    kind = request.GET.get("kind")
+    if kind in CustomList.Kind.values:
+        custom_lists = custom_lists.filter(kind=kind)
+    else:
+        kind = None
 
     items_per_page = 20
     paginator = Paginator(custom_lists, items_per_page)
@@ -67,6 +73,8 @@ def lists(request):
             "form": create_list_form,
             "current_sort": sort_by,
             "sort_choices": ListSortChoices.choices,
+            "kind": kind,
+            "kinds": CustomList.Kind.choices,
         },
     )
 
@@ -82,6 +90,23 @@ def list_detail(request, list_id):
     if not custom_list.user_can_view(request.user):
         msg = _("List not found")
         raise Http404(msg)
+
+    if custom_list.kind == CustomList.Kind.MUSIC:
+        songs = custom_list.songs.select_related("track")
+        return render(
+            request,
+            "lists/playlist.html",
+            {
+                "custom_list": custom_list,
+                "songs": songs,
+                "form": CustomListForm(
+                    instance=custom_list,
+                    can_manage_collaborators=(
+                        custom_list.user_can_manage_collaborators(request.user)
+                    ),
+                ),
+            },
+        )
 
     # Get and process request parameters
     params = {
@@ -283,7 +308,11 @@ def lists_modal(
             image=metadata["image"],
         )
 
-    custom_lists = CustomList.objects.get_user_lists_with_item(request.user, item)
+    custom_lists = [
+        x
+        for x in CustomList.objects.get_user_lists_with_item(request.user, item)
+        if x.has_item or x.accepts(item)
+    ]
 
     return render(
         request,
@@ -309,6 +338,8 @@ def list_item_toggle(request):
     if custom_list.remove_item(item):
         logger.info("%s removed from %s.", item, custom_list)
         has_item = False
+    elif not custom_list.accepts(item):
+        return HttpResponse(status=400)
     else:
         custom_list.add_item(item)
         logger.info("%s added to %s.", item, custom_list)
@@ -319,3 +350,22 @@ def list_item_toggle(request):
         "lists/components/list_item_button.html",
         {"custom_list": custom_list, "item": item, "has_item": has_item},
     )
+
+
+@require_POST
+def list_song_toggle(request):
+    """Add a song to a music playlist, or take it off."""
+    track = get_object_or_404(Track, id=request.POST.get("track_id"), user=request.user)
+    custom_list = get_object_or_404(
+        CustomList.objects.filter(
+            Q(owner=request.user) | Q(collaborators=request.user),
+            id=request.POST.get("custom_list_id"),
+            kind=CustomList.Kind.MUSIC,
+        ).distinct()
+    )
+    removed, _details = ListSong.objects.filter(
+        custom_list=custom_list, track=track
+    ).delete()
+    if not removed:
+        ListSong.objects.create(custom_list=custom_list, track=track)
+    return helpers.redirect_back(request)
