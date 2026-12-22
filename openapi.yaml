@@ -1607,6 +1607,9 @@ paths:
           - added
           - added_asc
           - added_desc
+          - date_added
+          - date_added_asc
+          - date_added_desc
           - end_date
           - end_date_asc
           - end_date_desc
@@ -1628,6 +1631,9 @@ paths:
           - progress
           - progress_asc
           - progress_desc
+          - release_date
+          - release_date_asc
+          - release_date_desc
           - score
           - score_asc
           - score_desc
@@ -1966,6 +1972,9 @@ paths:
           - added
           - added_asc
           - added_desc
+          - date_added
+          - date_added_asc
+          - date_added_desc
           - end_date
           - end_date_asc
           - end_date_desc
@@ -1987,6 +1996,9 @@ paths:
           - progress
           - progress_asc
           - progress_desc
+          - release_date
+          - release_date_asc
+          - release_date_desc
           - score
           - score_asc
           - score_desc
@@ -2453,6 +2465,9 @@ paths:
           - added
           - added_asc
           - added_desc
+          - date_added
+          - date_added_asc
+          - date_added_desc
           - end_date
           - end_date_asc
           - end_date_desc
@@ -2474,6 +2489,9 @@ paths:
           - progress
           - progress_asc
           - progress_desc
+          - release_date
+          - release_date_asc
+          - release_date_desc
           - score
           - score_asc
           - score_desc
@@ -2656,6 +2674,9 @@ paths:
           - added
           - added_asc
           - added_desc
+          - date_added
+          - date_added_asc
+          - date_added_desc
           - end_date
           - end_date_asc
           - end_date_desc
@@ -2677,6 +2698,9 @@ paths:
           - progress
           - progress_asc
           - progress_desc
+          - release_date
+          - release_date_asc
+          - release_date_desc
           - score
           - score_asc
           - score_desc

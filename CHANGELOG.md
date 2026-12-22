@@ -4,6 +4,10 @@
 
 ### Added
 
+- The sidebar has up to three levels: Watch, Play, Visual books (comics, manga, manhwa, manhua), Reading (books, academic, fanfic, other), Listen (music, podcasts), Sports and Events. Settings, Sidebar hides, renames and reorders any group or entry.
+- A podcasts page to add, list and log. Sports events and follows take a sport, and each followed sport gets its own entry.
+- Settings, Lists: choose the statuses offered per media type. A status already in use stays available.
+- Lists sort by date added and release date, also over the API. A MyAnimeList import fills the comic origin unless you set one. New book category: Fanfic.
 - Public profiles have an `llms.txt`, and their JSON-LD names each entry by medium (movie, series, game, book, music recording). Both are served only when the profile is public.
 - An optional stylesheet for your own public pages, limited to colours, fonts and spacing.
 - Koito-compatible web API: export, the read routes, catalogue editing, listens, account and purge.
