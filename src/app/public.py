@@ -10,8 +10,9 @@ from itertools import chain
 from django.apps import apps
 from django.contrib.auth.decorators import login_not_required
 from django.db.models import Count
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, render
+from django.urls import reverse
 from django.views.decorators.http import require_GET
 
 from app import overview, platforms
@@ -56,6 +57,17 @@ def _music(user):
     }
 
 
+SCHEMA_TYPES = {
+    "movie": "Movie",
+    "tv": "TVSeries",
+    "anime": "TVSeries",
+    "game": "VideoGame",
+    "book": "Book",
+    "manga": "Book",
+    "comic": "Book",
+}
+
+
 def _ld(user, music, recent, url):
     """Return schema.org ProfilePage JSON-LD for search engines and LLM crawlers."""
     return json.dumps(
@@ -74,11 +86,18 @@ def _ld(user, music, recent, url):
             },
             "hasPart": [
                 {
-                    "@type": "CreativeWork",
+                    "@type": SCHEMA_TYPES.get(m.item.media_type, "CreativeWork"),
                     "name": m.item.title,
-                    "genre": m.item.media_type,
                 }
                 for m in recent
+            ]
+            + [
+                {
+                    "@type": "MusicRecording",
+                    "name": t["track"],
+                    "byArtist": {"@type": "MusicGroup", "name": t["artist"]},
+                }
+                for t in music["tracks"]
             ],
         }
     ).replace("</", "<\\/")
@@ -106,6 +125,48 @@ def home(request, username):
             "media_types": types,
             "ld": _ld(user, music, recent, request.build_absolute_uri()),
         },
+    )
+
+
+def _line(text):
+    """Keep a title on one line, so it cannot forge a heading in llms.txt."""
+    return " ".join(str(text).split())
+
+
+@login_not_required
+@require_GET
+def llms_txt(request, username):
+    """llms.txt for a public profile: the same data the public home prints."""
+    user = _profile(request, username)
+    music = _music(user)
+
+    def page(label, name):
+        url = request.build_absolute_uri(reverse(name, args=[user.username]))
+        return f"- [{label}]({url})"
+
+    lines = [
+        f"# {user.username} on MediaLedger",
+        "",
+        "> What they watch, play, read and listen to.",
+        "",
+        "## Pages",
+        page("Home", "public_home"),
+        page("Journal", "public_journal"),
+        page("Library", "public_library"),
+        page("Music", "public_music"),
+        "",
+        "## Recently tracked",
+        *(
+            f"- {_line(m.item.title)} ({m.item.media_type}, {m.status})"
+            for m in _recent(user)
+        ),
+        "",
+        "## Music, last 30 days",
+        f"{music['listens']} listens, {music['hours']} hours.",
+        *(f"- {_line(t['track'])} by {_line(t['artist'])}" for t in music["tracks"]),
+    ]
+    return HttpResponse(
+        "\n".join(lines) + "\n", content_type="text/plain; charset=utf-8"
     )
 
 

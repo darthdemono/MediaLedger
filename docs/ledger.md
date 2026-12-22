@@ -87,6 +87,12 @@ docker exec medialedger python manage.py ml undo --user me 12
 
 `edit` only stores a plan and shows every change. `apply` runs it in one transaction and refuses (exit 6) if any row changed since the plan was made; more than 100 changes need `--yes` (exit 8). `undo` puts the old values back under the same check. Selectors: `kind=`, `status=`, `title~`, `rating>=`, `rating<=`, `rating=`. You can set `status` and `rating`. Exit codes: 3 not found, 6 conflict, 8 needs `--yes`, 10 invalid. Batches are limited to 1000 rows.
 
+Set the `ML_TOKEN` environment variable to an API key to limit `ml` and `mcp_server` to its scopes: `library:read` to read, `library:write` to plan, apply and undo. Without it they act as the named user. Every call is logged, and `ml audit --user me` shows the last 50.
+
+## Public pages
+
+A profile is private until you turn that off. A public one also serves `/u/<name>/llms.txt`, and you can add a stylesheet under Settings, Account: colours, fonts, borders and spacing only, with no `@` rules, quotes or external files. It applies to your pages alone.
+
 ## Friends, plans and comments
 
 **Social** (`/ml/social/`) is for a household or a few friends on one server, not a network. Send a friend request by username; it becomes a friendship when the other person accepts (or when both of you ask). A **shared plan** has an owner, members the owner adds from their friends, and works any member can add and tick off. A **comment** on a work (the "Comments" page, `/ml/social/work/<id>/comments`) is private by default, or visible to friends, can be a spoiler and can be replied to. Access is decided in one place (`social/access.py`): a non-member gets no plan, and you cannot reply to a comment you cannot see. Cross-instance following stays out of the plan.

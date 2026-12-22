@@ -1,0 +1,94 @@
+"""The custom stylesheet for public pages: an allowlist, not a blocklist.
+
+Rules are ``selector { property: value; }`` only. No at-rules, quotes, comments,
+escapes, attribute selectors, sibling combinators or external loads, and every
+selector is scoped under the profile's content box, so a stylesheet can neither
+run script nor restyle the rest of the page.
+"""
+
+import re
+
+MAX_LENGTH = 10_000
+SCOPE = "#ml-profile"
+
+_FORBIDDEN = re.compile(r"[@\\<\[\]\"'/]")
+_RULE = re.compile(r"\s*([^{}]*)\{([^{}]*)\}")
+_SELECTOR = re.compile(r"[A-Za-z0-9 .#_\-:>*]+")
+_VALUE = re.compile(r"[A-Za-z0-9 #%.,()+*!\-\n\t]+")
+_PROPERTY = re.compile(
+    r"--[a-z0-9-]+|color|background(-color|-image)?|opacity|display|gap"
+    r"|border(-(top|right|bottom|left))?(-(color|width|style|radius))?"
+    r"|border(-(top|bottom)-(left|right))?-radius|box-shadow|text-shadow"
+    r"|font(-(family|size|weight|style))?|text-(align|transform|decoration)"
+    r"|letter-spacing|line-height|(margin|padding)(-(top|right|bottom|left))?"
+    r"|(max-|min-)?(width|height)"
+)
+_FUNCTIONS = {
+    "",
+    "rgb",
+    "rgba",
+    "hsl",
+    "hsla",
+    "var",
+    "calc",
+    "min",
+    "max",
+    "clamp",
+    "linear-gradient",
+    "radial-gradient",
+}
+
+
+def _value_ok(value):
+    if not _VALUE.fullmatch(value):
+        return False
+    depth = 0
+    for name, paren in re.findall(r"([A-Za-z-]*)([()])", value):
+        if paren == "(":
+            if name.lower() not in _FUNCTIONS:
+                return False
+            depth += 1
+        else:
+            depth -= 1
+        if depth < 0:
+            return False
+    return depth == 0
+
+
+def _selector(raw):
+    parts = [" ".join(p.split()) for p in raw.split(",")]
+    if not all(p and _SELECTOR.fullmatch(p) for p in parts):
+        msg = f"Selector not allowed: {raw.strip()[:60]}"
+        raise ValueError(msg)
+    return ", ".join(f"{SCOPE} {p}" for p in parts)
+
+
+def _declarations(raw):
+    out = []
+    for declaration in filter(str.strip, raw.split(";")):
+        prop, sep, value = declaration.partition(":")
+        prop, value = prop.strip().lower(), " ".join(value.split())
+        if not sep or not _PROPERTY.fullmatch(prop) or not _value_ok(value):
+            msg = f"Declaration not allowed: {declaration.strip()[:60]}"
+            raise ValueError(msg)
+        out.append(f"{prop}: {value};")
+    return " ".join(out)
+
+
+def scope(css):
+    """Return the stylesheet rebuilt and scoped; raise ValueError on anything else."""
+    css = css.strip()
+    if len(css) > MAX_LENGTH:
+        msg = f"Stylesheet is longer than {MAX_LENGTH} characters"
+        raise ValueError(msg)
+    if _FORBIDDEN.search(css):
+        msg = "These are not allowed: @ \\ < [ ] / and quotes"
+        raise ValueError(msg)
+    rules, end = [], 0
+    while match := _RULE.match(css, end):
+        rules.append(f"{_selector(match[1])} {{ {_declarations(match[2])} }}")
+        end = match.end()
+    if css[end:].strip():
+        msg = "Write rules as: selector { property: value; }"
+        raise ValueError(msg)
+    return "\n".join(rules)

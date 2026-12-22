@@ -6,7 +6,16 @@ from django.test import TestCase
 from django.urls import reverse
 
 from app import platforms
-from app.models import Anime, Game, GameRecord, Item, MediaTypes, Sources, Status
+from app.models import (
+    Anime,
+    Game,
+    GameRecord,
+    Item,
+    MediaTypes,
+    Movie,
+    Sources,
+    Status,
+)
 from catalog.models import Work
 from users.models import User
 
@@ -20,7 +29,7 @@ class PublicTests(TestCase):
 
     def test_private_is_hidden(self):
         """A private profile is a 404 for an anonymous visitor."""
-        for name in ("public_home", "public_music"):
+        for name in ("public_home", "public_music", "public_llms"):
             self.assertEqual(
                 self.client.get(reverse(name, args=["joy"])).status_code, 404
             )
@@ -34,6 +43,41 @@ class PublicTests(TestCase):
         self.assertEqual(
             self.client.get(reverse("public_music", args=["joy"])).status_code, 200
         )
+
+
+class AeoTests(TestCase):
+    """llms.txt and per-medium JSON-LD print only what the public home does."""
+
+    def test_llms_and_types(self):
+        """Hidden games stay out; a movie is typed as Movie."""
+        user = User.objects.create_user(
+            username="joy",
+            password="x",  # noqa: S106
+            profile_private=False,
+        )
+        for n, (model, kind, title, extra) in enumerate(
+            [
+                (Movie, MediaTypes.MOVIE, "Seen\n## Forged", {}),
+                (Game, MediaTypes.GAME, "Secret game", {"hidden": True}),
+            ]
+        ):
+            item = Item.objects.create(
+                media_id=str(n),
+                source=Sources.MANUAL.value,
+                media_type=kind.value,
+                title=title,
+                image="x",
+            )
+            model.objects.create(
+                item=item, user=user, status=Status.COMPLETED.value, **extra
+            )
+        text = self.client.get(reverse("public_llms", args=["joy"]))
+        self.assertEqual(text["Content-Type"], "text/plain; charset=utf-8")
+        self.assertContains(text, "- Seen ## Forged (movie,")
+        self.assertNotContains(text, "Secret game")
+        home = self.client.get(reverse("public_home", args=["joy"]))
+        self.assertContains(home, '"@type": "Movie"')
+        self.assertNotContains(home, "Secret game")
 
 
 class JournalLibraryTests(TestCase):

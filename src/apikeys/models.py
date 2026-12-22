@@ -101,3 +101,21 @@ class ApiKey(models.Model):
             "expires_at": iso(self.expires_at),
             "revoked_at": iso(self.revoked_at),
         }
+
+
+# ruff: noqa: DJ008
+class AccessLog(models.Model):
+    """Append-only record of what the ml command and MCP were asked to do."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    key = models.ForeignKey(ApiKey, on_delete=models.SET_NULL, null=True, blank=True)
+    surface = models.CharField(max_length=8)
+    action = models.CharField(max_length=40)
+    ok = models.BooleanField()
+    detail = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        """Newest first."""
+
+        ordering = ["-created_at", "-id"]

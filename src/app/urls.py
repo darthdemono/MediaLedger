@@ -19,6 +19,7 @@ urlpatterns = [
     path("public-os", views.set_public_os, name="set_public_os"),
     path("u/<str:username>/", public.home, name="public_home"),
     path("u/<str:username>/music", public.music, name="public_music"),
+    path("u/<str:username>/llms.txt", public.llms_txt, name="public_llms"),
     path("u/<str:username>/journal", public.journal, name="public_journal"),
     path("u/<str:username>/library", public.library, name="public_library"),
     path("game-data/<int:item_id>/", game_records.panel, name="game_panel"),

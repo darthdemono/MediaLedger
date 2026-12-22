@@ -1,6 +1,18 @@
 {% extends "base.html" %}
-{% load static app_tags i18n %}
+{% load static app_tags i18n profile_css %}
 {# Pages anyone can open: the sidebar and search bar adapt to visitors and signed-out users. #}
+{# The owner's stylesheet: contain:paint keeps whatever it styles inside this box. #}
+{% block content_wrap %}
+  {% with css=target_user|profile_css %}
+    {% if css %}
+      <style>{{ css }}</style>
+      <div id="ml-profile" style="contain: paint">{{ block.super }}</div>
+    {% else %}
+      {{ block.super }}
+    {% endif %}
+  {% endwith %}
+{% endblock content_wrap %}
+
 {% block sidebar_own_media %}
   {% if request.user.is_authenticated %}{{ block.super }}{% endif %}
 {% endblock sidebar_own_media %}

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Public profiles have an `llms.txt`, and their JSON-LD names each entry by medium (movie, series, game, book, music recording). Both are served only when the profile is public.
+- An optional stylesheet for your own public pages, limited to colours, fonts and spacing.
+- `ML_TOKEN` limits the `ml` command and the MCP server to an API key's scopes, and both keep an audit log (`ml audit`).
+
 ## 0.11.0
 
 TV, anime and films line up as one Watch family.

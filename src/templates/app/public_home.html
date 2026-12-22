@@ -3,6 +3,7 @@
 {% block title %}{{ target_user.username }} - MediaLedger{% endblock title %}
 {% block extra_head %}
   <meta name="description" content="{{ target_user.username }} on MediaLedger: what they watch, play, read and listen to.">
+  <link rel="alternate" type="text/plain" href="{% url 'public_llms' target_user.username %}" title="llms.txt">
   <script type="application/ld+json">{{ ld|safe }}</script>
 {% endblock extra_head %}
 {% block content %}
