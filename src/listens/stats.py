@@ -1,11 +1,13 @@
 """Numbers about listening, computed from the ledger."""
 
+from collections import Counter
 from datetime import datetime, timedelta
 
 from django.db.models import Count, Max, Min, Sum
 from django.db.models.functions import Coalesce, TruncDate, TruncMonth
 from django.utils import timezone
 
+from listens.entities import split_artists
 from listens.models import Listen
 
 PERIODS = {"week": 7, "month": 30, "year": 365}
@@ -35,9 +37,26 @@ def hours(qs):
 
 def top_artists(qs, n=10):
     """Return [{artist, n}] by listen count."""
-    return list(
-        qs.values("artist").annotate(n=Count("id")).order_by("-n", "artist")[:n]
-    )
+    counts = artist_counts(qs)
+    ranked = sorted(counts.items(), key=lambda pair: (-pair[1], pair[0]))[:n]
+    return [{"artist": name, "n": plays} for name, plays in ranked]
+
+
+def artist_counts(qs):
+    """Return {artist: listens}; a joined credit counts for each of its artists."""
+    qs = qs.order_by()
+    counts = Counter()
+    for row in (
+        qs.filter(song__isnull=False)
+        .values("song__artists__name")
+        .annotate(n=Count("id"))
+    ):
+        if row["song__artists__name"]:
+            counts[row["song__artists__name"]] += row["n"]
+    for row in qs.filter(song=None).values("artist").annotate(n=Count("id")):
+        for name in split_artists(row["artist"]) or [row["artist"]]:
+            counts[name] += row["n"]
+    return counts
 
 
 def top_tracks(qs, n=10):
@@ -96,7 +115,7 @@ def summary(user, start=None, end=None, days=0):
     out = {
         "listens": qs.count(),
         "hours": hours(qs),
-        "artists": qs.values("artist").distinct().count(),
+        "artists": len(artist_counts(qs)),
         "top_artists": top_artists(qs, 5),
         "top_tracks": top_tracks(qs, 5),
         "days": [],

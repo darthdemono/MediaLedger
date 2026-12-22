@@ -84,6 +84,33 @@ def top(scale=TEN):
     return {FIVE: 5, HUNDRED: 100}.get(scale, 10)
 
 
+def typed_text(score, scale=TEN):
+    """Return the text a rating input is filled with for a stored 0 to 10 score."""
+    if score in (None, ""):
+        return ""
+    return display(score, scale) if converts(scale) else f"{score}"
+
+
+def typed_score(raw, scale=TEN, stored=None):
+    """Return the stored 0 to 10 score for typed text, or None when not valid.
+
+    An unchanged input keeps the stored number, so saving never rounds it.
+    """
+    raw = (raw or "").strip()
+    if stored is not None and raw == typed_text(stored, scale):
+        return stored
+    try:
+        score = to_stored(raw, scale).quantize(Decimal("0.1"))
+    except (ValueError, ArithmeticError):
+        return None
+    return score if 0 <= score <= Decimal(10) else None
+
+
+def typed_hint(scale=TEN):
+    """Return the placeholder of a rating input on a scale."""
+    return "- + ++" if scale == THUMBS else f"0-{top(scale)}"
+
+
 def to_stored(value, scale=TEN):
     """Return the 0 to 10 number for something typed on a scale.
 

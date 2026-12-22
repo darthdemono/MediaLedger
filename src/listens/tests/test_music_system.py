@@ -184,6 +184,8 @@ class PageTests(TestCase):
 
     def test_take_round_trip(self):
         """Save, change and remove a take; the feed and list show it."""
+        self.user.rating_scale = "10"
+        self.user.save()
         url = reverse("ml_take", args=["p", "song", self.track.pk])
         self.client.post(
             url,

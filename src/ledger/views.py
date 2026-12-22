@@ -79,7 +79,9 @@ def log(request, work_id):
         request.user,
         work,
         when=when,
-        rating=services.parse_rating(request.POST.get("rating", "")),
+        rating=services.parse_rating(
+            request.POST.get("rating", ""), request.user.rating_scale
+        ),
         review=request.POST.get("review", ""),
         spoiler=request.POST.get("spoiler") == "on",
     )
@@ -110,7 +112,13 @@ def rate(request, work_id):
     services.set_standing(
         request.user,
         work,
-        services.parse_rating(request.POST.get("rating", "")),
+        services.parse_rating(
+            request.POST.get("rating", ""),
+            request.user.rating_scale,
+            Opinion.objects.filter(user=request.user, work=work, experience=None)
+            .values_list("rating", flat=True)
+            .first(),
+        ),
         request.POST.get("review", ""),
         spoiler=request.POST.get("spoiler") == "on",
     )

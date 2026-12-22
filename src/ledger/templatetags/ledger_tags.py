@@ -63,6 +63,14 @@ def rating_stars(value, user):
 
 
 @register.filter
+def opinion_input(value, user):
+    """Return the rating input value for a 0.5 to 5 rating."""
+    if value in (None, ""):
+        return ""
+    return formatters.typed_text(value * 2, getattr(user, "rating_scale", None))
+
+
+@register.filter
 def stars(value):
     """Return a star string for a rating of 0.5 to 5."""
     if value is None:

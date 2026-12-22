@@ -9,7 +9,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods, require_POST
 
 from catalog.models import Work
-from ownership import heroic, importers
+from ownership import addons, heroic, importers
 from ownership.models import Possession
 
 importers.register("heroic", heroic.parse_heroic)
@@ -36,6 +36,7 @@ def import_library(request):
                 f"import:{request.POST['format']}",
                 request.POST.get("status", "Backlog"),
             )
+            addons.link(addons.user_works(request.user), apply=True)
         except (ValueError, KeyError, TypeError, UnicodeDecodeError) as e:
             messages.error(request, f"Import failed, nothing was changed: {e}")
         else:

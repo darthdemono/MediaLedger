@@ -57,7 +57,7 @@ def music(request, username):
         "tiles": [
             (qs.count(), "Listens"),
             (stats.hours(qs), "Hours"),
-            (qs.values("artist").distinct().count(), "Artists"),
+            (len(stats.artist_counts(qs)), "Artists"),
             (qs.values("name_key").distinct().count(), "Tracks"),
         ],
         "artists": _bars(stats.top_artists(qs)),
@@ -110,7 +110,7 @@ def rewind(request, username, year):
         "tracks": stats.top_tracks(qs, 10),
         "releases": stats.top_releases(qs, 10),
         "months": stats.per_month(qs),
-        "distinct_artists": qs.values("artist").distinct().count(),
+        "distinct_artists": len(stats.artist_counts(qs)),
     }
     return render(request, "listens/rewind.html", context)
 

@@ -7,6 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.utils.dateparse import parse_date
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods, require_POST
 
 from app.models import Game, GameRecord, Item, MediaTypes
@@ -55,11 +56,14 @@ def hide(request, item_id):
     game = get_object_or_404(Game, user=request.user, item=item)
     game.hidden = not game.hidden
     game.save(update_fields=["hidden"])
-    return render(
+    response = render(
         request,
         "app/components/game_hide.html",
         {"item": item, "hidden": game.hidden},
     )
+    text = _("Hidden from public pages.") if game.hidden else _("Shown publicly.")
+    response["HX-Trigger"] = json.dumps({"ml:saved": str(text)})
+    return response
 
 
 @login_required

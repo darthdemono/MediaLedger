@@ -1,7 +1,5 @@
 """Commentary: takes on artists, albums and songs, moment notes, and the feed."""
 
-from decimal import Decimal, InvalidOperation
-
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404
@@ -9,7 +7,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from app import share_card
+from app import formatters, share_card
 from listens import entities, share
 from listens.models import Artist, Listen, Note, Release, Take, Track
 from listens.pages_detail import TAKE_FIELD
@@ -40,15 +38,6 @@ def _tags(text):
     return out[:MAX_TAGS]
 
 
-def _score(value):
-    """Return a 0.0 to 10.0 score from the form value, or None."""
-    try:
-        score = Decimal(value).quantize(Decimal("0.1"))
-    except InvalidOperation:
-        return None
-    return score if 0 <= score <= 10 else None  # noqa: PLR2004
-
-
 @login_required
 @require_POST
 def take_save(request, username, kind, pk):
@@ -64,7 +53,11 @@ def take_save(request, username, kind, pk):
         messages.success(request, "Take removed.")
         return _back(request, kind, pk)
     values = {
-        "rating": _score(post.get("rating", "").strip()),
+        "rating": formatters.typed_score(
+            post.get("rating", ""),
+            request.user.rating_scale,
+            Take.objects.filter(**where).values_list("rating", flat=True).first(),
+        ),
         "text": post.get("text", "").strip()[:20000],
         "loved": bool(post.get("loved")),
         "tags": _tags(post.get("tags", "")),

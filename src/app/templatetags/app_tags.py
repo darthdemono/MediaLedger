@@ -743,6 +743,18 @@ def score_text(score, user):
 
 
 @register.filter
+def rating_input(score, user):
+    """Return the value of a rating input for a stored 0 to 10 score."""
+    return formatters.typed_text(score, getattr(user, "rating_scale", None))
+
+
+@register.filter
+def rating_hint(user):
+    """Return the placeholder of a rating input on the user's scale."""
+    return formatters.typed_hint(getattr(user, "rating_scale", None))
+
+
+@register.filter
 def score_top(scale):
     """Return the highest number that can be typed on a rating scale."""
     return formatters.top(scale)
