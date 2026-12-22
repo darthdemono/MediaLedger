@@ -4,22 +4,48 @@ No share row means private. An explicit share also narrows the older public page
 so a work marked private leaves them.
 """
 
+from django.apps import apps
 from django.contrib.auth import get_user_model
+from django.core import signing
 from django.db.models import Q
+from django.urls import reverse
+from django.utils.crypto import constant_time_compare
+from django.utils.text import slugify
 
 from social import access
 from social.models import Audience, EntryShare, FriendGroup, ListShare
 
 ENTRY = EntryShare.Field.ENTRY
 FIELDS = EntryShare.Field.values
-RANK = {"private": 0, "group": 1, "friends": 2, "public": 3}
+RANK = {"private": 0, "group": 1, "friends": 2, "link": 3, "public": 4}
+
+
+def link_key(owner_id, kind, pk):
+    """Return the secret part of a link-only address.
+
+    It is tied to the share row, and a change of audience makes a new row, so a
+    link that was taken back never works again.
+    """
+    if kind == "list":
+        shares = ListShare.objects.filter(custom_list_id=pk)
+    else:
+        shares = EntryShare.objects.filter(user_id=owner_id, work_id=pk, field=ENTRY)
+    row = shares.values_list("pk", flat=True).first()
+    signer = signing.Signer(salt="ml-link")
+    return signer.signature(f"{owner_id}:{kind}:{pk}:{row}")
+
+
+def has_link(owner, kind, pk, key):
+    """Return True when a visitor presents the right link key."""
+    return constant_time_compare(key or "", link_key(owner.pk, kind, pk))
 
 
 class Viewer:
     """What one viewer may see of one owner. Friendship is looked up once."""
 
-    def __init__(self, owner, viewer):
+    def __init__(self, owner, viewer, *, link=False):
         """Read the viewer's standing with the owner."""
+        self.link = link
         signed_in = viewer is not None and viewer.is_authenticated
         self.owner = owner
         self.own = signed_in and viewer.pk == owner.pk
@@ -44,6 +70,8 @@ class Viewer:
             return self.friend
         if audience == Audience.GROUP:
             return group_id in self.groups
+        if audience == Audience.LINK:
+            return self.link
         return False
 
 
@@ -120,6 +148,85 @@ def blank_words(owner, viewer, medias):
                 setattr(media, name, empty)
 
 
+def public_playing(owner, viewer, items):
+    """Drop the playing-now items that could be one of the owner's hidden entries.
+
+    Players only send names. Once anything is hidden from this viewer, an item is
+    printed only when it matches something the owner tracks and no hidden title.
+    """
+    from app.models import Game, Item  # noqa: PLC0415
+    from catalog.models import Work  # noqa: PLC0415
+    from catalog.normalize import fold_text  # noqa: PLC0415
+
+    if Viewer(owner, viewer).own:
+        return items
+    hidden = hidden_works(owner, viewer)
+    secret_games = Game.objects.filter(user=owner, hidden=True)
+    if not hidden and not secret_games.exists():
+        return items
+    names = [
+        *Work.objects.filter(pk__in=hidden).values_list("title", "original_title"),
+        Item.objects.filter(item_q(hidden, prefix="")).values_list("title", flat=True),
+        secret_games.values_list("item__title", flat=True),
+    ]
+    secret = {fold_text(n) for group in names for n in group if n}
+    return [
+        item
+        for item in items
+        if not secret & {fold_text(item["title"]), fold_text(item.get("album", ""))}
+        and _known(owner, item, hidden)
+    ]
+
+
+def _known(owner, item, hidden):
+    """Return True when a playing item is a tracked entry that is not hidden."""
+    from listens import entities  # noqa: PLC0415
+    from listens.ingest import name_key  # noqa: PLC0415
+    from listens.models import Track  # noqa: PLC0415
+
+    if item["kind"] == "music":
+        key = name_key(item.get("artist", ""), item["title"])
+        track = entities.find(Track, owner, key)
+        if track is None:
+            return False
+        return not (track.release and track.release.work_id in hidden)
+    types = {"game": ["game"], "movie": ["movie", "anime"], "tv": ["tv", "anime"]}
+    return any(
+        apps.get_model("app", media_type)
+        .objects.filter(user=owner, item__title__iexact=item["title"])
+        .exists()
+        for media_type in types.get(item["kind"], [])
+    )
+
+
+def list_people(custom_list, viewer, items):
+    """Set item.people: each member's status and rating, as far as they share it."""
+    from app.models import MediaManager  # noqa: PLC0415
+    from catalog.models import Work  # noqa: PLC0415
+
+    ids = [item.id for item in items]
+    types = {item.media_type for item in items}
+    works = dict(Work.objects.filter(item_id__in=ids).values_list("item_id", "pk"))
+    for item in items:
+        item.people = []
+    for person in [custom_list.owner, *custom_list.collaborators.all()]:
+        media = MediaManager().fetch_media_for_items(types, ids, person)
+        own = viewer.pk == person.pk
+        shown = {} if own else visible_fields(person, viewer)
+        for item in items:
+            row = media.get(item.id)
+            fields = FIELDS if own else shown.get(works.get(item.id), ())
+            if row is None or ENTRY not in fields:
+                continue
+            item.people.append(
+                {
+                    "user": person.username,
+                    "status": getattr(row, "status", ""),
+                    "score": row.score if "rating" in fields else None,
+                }
+            )
+
+
 def set_entry(user, work, field, audience, group_id=None):
     """Save or clear a share. An empty audience removes the row (private)."""
     if field not in FIELDS:
@@ -129,11 +236,10 @@ def set_entry(user, work, field, audience, group_id=None):
     if not audience:
         mine.delete()
         return
+    defaults = _audience(user, audience, group_id)
+    mine.exclude(audience=audience).delete()
     EntryShare.objects.update_or_create(
-        user=user,
-        work=work,
-        field=field,
-        defaults=_audience(user, audience, group_id),
+        user=user, work=work, field=field, defaults=defaults
     )
 
 
@@ -163,7 +269,14 @@ def choices(user):
         ("friends", "Friends"),
         *((f"group:{g.pk}", f"Group: {g.name}") for g in groups),
         ("public", "Public"),
+        ("link", "Anyone with the link"),
     ]
+
+
+def comment_choices(user):
+    """Return the audiences of a comment. A comment has no address to link to."""
+    rest = [c for c in choices(user) if c[0] != "link"]
+    return [("private", "Only me"), *rest]
 
 
 def _value(share):
@@ -192,13 +305,32 @@ def form_rows(user, work):
                 "value": _value(mine.get(field)),
             }
         )
+    url = reverse("ml_shared_work", args=[user.username, work.pk])
+    if rows[0]["value"] == Audience.LINK:
+        url += f"?k={link_key(user.pk, 'work', work.pk)}"
+    rows[0]["url"] = url
     return rows
 
 
 def list_form(user, custom_list):
     """Return the choices and current value of a list's sharing select."""
     share = ListShare.objects.filter(custom_list=custom_list).first()
-    return {"choices": [("", "Only me"), *choices(user)], "value": _value(share)}
+    url = list_url(user.username, custom_list)
+    if share and share.audience == Audience.LINK:
+        url += f"?k={link_key(custom_list.owner_id, 'list', custom_list.pk)}"
+    return {
+        "choices": [("", "Only me"), *choices(user)],
+        "value": _value(share),
+        "url": url,
+    }
+
+
+def list_url(username, custom_list):
+    """Return the address of a shared list, with a readable slug."""
+    slug = slugify(custom_list.name)
+    if not slug:
+        return reverse("ml_shared_list", args=[username, custom_list.pk])
+    return reverse("ml_shared_list_slug", args=[username, custom_list.pk, slug])
 
 
 def set_list(user, custom_list, audience, group_id=None):
@@ -209,14 +341,16 @@ def set_list(user, custom_list, audience, group_id=None):
     if not audience or audience == Audience.PRIVATE:
         ListShare.objects.filter(custom_list=custom_list).delete()
         return
-    ListShare.objects.update_or_create(
-        custom_list=custom_list, defaults=_audience(user, audience, group_id)
-    )
+    defaults = _audience(user, audience, group_id)
+    ListShare.objects.filter(custom_list=custom_list).exclude(
+        audience=audience
+    ).delete()
+    ListShare.objects.update_or_create(custom_list=custom_list, defaults=defaults)
 
 
 def visible_lists(owner, viewer):
     """Return the owner's shared lists a viewer may read."""
-    who = Viewer(owner, viewer)
+    who = viewer if isinstance(viewer, Viewer) else Viewer(owner, viewer)
     shares = ListShare.objects.filter(custom_list__owner=owner).select_related(
         "custom_list"
     )

@@ -17,6 +17,7 @@ from django_celery_beat.models import PeriodicTask
 from app import config
 from app.models import Item, MediaTypes, Status
 from app.providers import tmdb
+from users import preferences as preferences_registry
 from users.forms import (
     CatchUpForm,
     NotificationSettingsForm,
@@ -30,6 +31,7 @@ from users.models import (
     RatingScaleChoices,
     ThemeChoices,
     TimeFormatChoices,
+    TimeUnitChoices,
     WeekStartDayChoices,
 )
 
@@ -262,6 +264,7 @@ def preferences(request):
                 "date_format_choices": DateFormatChoices.choices,
                 "time_format_choices": TimeFormatChoices.choices,
                 "week_start_day_choices": WeekStartDayChoices.choices,
+                "time_unit_choices": TimeUnitChoices.choices,
                 "watch_provider_choices": watch_provider_regions,
                 "source_choices": _source_choices(request.user),
             },
@@ -273,33 +276,10 @@ def preferences(request):
         return redirect("preferences")
 
     # Process form submission
-    request.user.clickable_media_cards = "clickable_media_cards" in request.POST
-    request.user.obfuscate_unseen_episodes = "obfuscate_unseen_episodes" in request.POST
-    request.user.quick_watch_date = request.POST.get(
-        "quick_watch_date",
-        QuickWatchDateChoices.CURRENT_DATE,
-    )
-    request.user.progress_bar = "progress_bar" in request.POST
-    request.user.hide_completed_recommendations = (
-        "hide_completed_recommendations" in request.POST
-    )
-    request.user.hide_zero_rating = "hide_zero_rating" in request.POST
-    request.user.date_format = request.POST.get(
-        "date_format",
-        DateFormatChoices.ISO,
-    )
-    request.user.time_format = request.POST.get(
-        "time_format",
-        TimeFormatChoices.HOUR_24,
-    )
-    week_start_day = request.POST.get("week_start_day")
-    if week_start_day in WeekStartDayChoices.values:
-        request.user.week_start_day = week_start_day
+    preferences_registry.apply(request.user, request.POST)
     language = request.POST.get("language")
     if language in dict(settings.LANGUAGES):
         request.user.language = language
-
-    request.user.show_adult_titles = "show_adult_titles" in request.POST
 
     media_types_checked = request.POST.getlist("media_types_checkboxes")
 

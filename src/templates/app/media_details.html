@@ -14,6 +14,9 @@
   {% trans "Show less" as show_less_label %}
   {% trans "Read more" as read_more_label %}
   <div x-data="{ tab: 'overview' }">
+    {% with art=media.backdrop|default:media.image %}
+      {% if art and art != IMG_NONE %}<div class="ml-work-backdrop{% if not media.backdrop %} ml-work-backdrop-blur{% endif %}" style="background-image: url('{{ art }}')" aria-hidden="true"></div>{% endif %}
+    {% endwith %}
     {# Top section #}
     <div class="flex flex-col md:flex-row gap-8 md:gap-10 mb-12 md:mb-8">
       {# Poster #}
@@ -279,7 +282,7 @@
                 <div class="flex @max-[210px]:flex-col justify-between text-sm">
                   <span class="text-gray-400">{% trans "Progress" %}:</span>
                   <span class="text-gray-200">
-                    {{ current_instance.formatted_progress }}
+                    {{ current_instance|shown_progress:user }}
                     {% if current_instance.max_progress %}/ {{ current_instance.max_progress }}{% endif %}
                   </span>
                 </div>
@@ -566,7 +569,7 @@
 
                   {% if media.media_type != MediaTypes.MOVIE.value %}
                     <p class="text-xs text-gray-400 mt-1">
-                      {{ user_media.formatted_progress }}
+                      {{ user_media|shown_progress:user }}
                       {% if media.media_type != MediaTypes.GAME.value %}
                         {{ media_type|unit_for_count:user_media.progress|lower }}
                       {% endif %}

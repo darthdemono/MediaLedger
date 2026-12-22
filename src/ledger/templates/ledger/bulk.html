@@ -8,11 +8,13 @@
       <select name="kind" aria-label="Kind" class="bg-[#2c3136] rounded px-2 py-1"><option value="">Any kind</option>{% for v, l in kinds %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select>
       <select name="status" aria-label="Current status" class="bg-[#2c3136] rounded px-2 py-1"><option value="">Any status</option>{% for v, l in statuses %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select>
       <input name="title" placeholder="Words in the title" aria-label="Words in the title" class="bg-[#2c3136] rounded px-2 py-1">
+      <input name="tag" placeholder="Has the tag" aria-label="Has the tag" class="bg-[#2c3136] rounded px-2 py-1">
     </fieldset>
     <fieldset class="flex flex-wrap gap-2"><legend class="font-medium mb-1">Set</legend>
       <select name="set_status" aria-label="New status" class="bg-[#2c3136] rounded px-2 py-1"><option value="">Status: keep</option>{% for v, l in statuses %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select>
       <select name="set_rating" aria-label="New rating in stars" class="bg-[#2c3136] rounded px-2 py-1"><option value="">Rating: keep</option>{% for v in ratings %}<option value="{{ v }}">{{ v }} stars</option>{% endfor %}</select>
       <select name="set_visibility" aria-label="Who can see them" class="bg-[#2c3136] rounded px-2 py-1"><option value="">Visibility: keep</option>{% for v in audiences %}<option value="{{ v }}">{{ v|capfirst }}</option>{% endfor %}</select>
+      <input name="set_tag" maxlength="40" placeholder="Add a tag" aria-label="Add a tag" class="bg-[#2c3136] rounded px-2 py-1">
     </fieldset>
     <button class="bg-indigo-600 rounded px-3 py-1">Preview</button>
   </form>

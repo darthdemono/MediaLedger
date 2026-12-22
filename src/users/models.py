@@ -148,6 +148,15 @@ class RatingScaleChoices(models.TextChoices):
     THUMBS = "thumbs", _("Down, up, double up")
 
 
+class TimeUnitChoices(models.TextChoices):
+    """How lengths of time are shown. Automatic keeps each page's own wording."""
+
+    AUTO = "", _("Automatic")
+    HOURS_MINUTES = "hm", _("12h 30min")
+    HOURS = "h", _("12.5 h")
+    DAYS = "d", _("1d 4h 30min")
+
+
 class User(AbstractUser):
     """Custom user model."""
 
@@ -156,6 +165,9 @@ class User(AbstractUser):
     )
     theme = models.CharField(
         max_length=20, default=ThemeChoices.AMOLED, choices=ThemeChoices
+    )
+    time_unit = models.CharField(
+        max_length=2, blank=True, default="", choices=TimeUnitChoices
     )
     parent = models.ForeignKey(
         "self",

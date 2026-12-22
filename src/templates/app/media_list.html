@@ -121,6 +121,29 @@
     </div>
 
     {% include "app/components/status_tabs.html" %}
+    {% if can_select %}
+      <div class="ml-views">
+        {% for view in saved_views %}
+          <span><a href="{{ view.url }}">{{ view.name }}</a>
+            <button form="ml-view-delete" formaction="{% url 'ml_view_delete' view.id %}" aria-label="Delete the view {{ view.name }}">&times;</button></span>
+        {% endfor %}
+        <form method="post" action="{% url 'ml_view_save' %}" class="flex gap-2">{% csrf_token %}
+          <input type="hidden" name="media_type" value="{{ media_type }}">
+          <input type="hidden" name="sort" value="{{ current_sort }}" :value="sort">
+          <input type="hidden" name="status" value="{{ current_status }}" :value="status">
+          <input type="hidden" name="layout" value="{{ current_layout }}" :value="layout">
+          <input type="hidden" name="search" value="{{ request.GET.search }}" :value="search">
+          {% for key, value in facet_active.items %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+          <input name="name" required maxlength="60" placeholder="Name this view" aria-label="Name this view">
+          <button>Save view</button>
+        </form>
+        <form id="ml-view-delete" method="post">{% csrf_token %}</form>
+      </div>
+    {% endif %}
+    <div x-data="{ selecting: false }" :class="selecting && 'ml-selecting'">
+    {% if can_select and media_list %}
+      <button type="button" class="mb-3 px-4 py-2 bg-[#39404b] rounded-md text-sm cursor-pointer" @click="selecting = !selecting" :aria-pressed="selecting">Select</button>
+    {% endif %}
     {% if not media_list %}
       <div id="empty_list"
            class="flex flex-col items-center justify-center py-16 bg-[#2a2f35] rounded-lg">
@@ -153,6 +176,19 @@
         <div class="ml-list">{% include "app/components/media_row_items.html" %}</div>
       </div>
     {% endif %}
+
+    {% if can_select and media_list %}
+      <form id="ml-bulk-select" method="post" action="{% url 'ml_bulk' %}" class="ml-bulkbar" x-show="selecting" x-cloak>
+        {% csrf_token %}
+        <input type="hidden" name="source" value="list">
+        <select name="set_status" aria-label="New status"><option value="">Status: keep</option>{% for value, label in cell_statuses %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+        <select name="set_rating" aria-label="New rating"><option value="">Rating: keep</option>{% for score, value, label in cell_ratings %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+        <select name="set_visibility" aria-label="Who can see them"><option value="">Visibility: keep</option><option value="private">Private</option><option value="friends">Friends</option><option value="public">Public</option></select>
+        <input name="set_tag" maxlength="40" placeholder="Add a tag" aria-label="Add a tag">
+        <button class="bg-indigo-600 rounded px-3 py-1">Preview changes</button>
+      </form>
+    {% endif %}
+    </div>
 
     <div id="loading-indicator" class="htmx-indicator text-center pt-8">
       <div class="inline-flex justify-center items-center">

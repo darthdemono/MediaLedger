@@ -154,6 +154,9 @@ def list_detail(request, list_id):
     for item in items_page:
         item.media = media_by_item_id.get(item.id)
 
+    if custom_list.collaborators.all():
+        privacy.list_people(custom_list, request.user, list(items_page))
+
     # Base context for both full and partial responses
     context = {
         "custom_list": custom_list,

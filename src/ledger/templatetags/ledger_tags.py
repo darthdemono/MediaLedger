@@ -32,13 +32,14 @@ def sidebar_groups(user, path, params):
 @register.inclusion_tag("social/_thread.html", takes_context=True)
 def thread(context, work):
     """Show the comments on a work in place, with a form to add one."""
-    from social import access  # noqa: PLC0415
+    from social import access, privacy  # noqa: PLC0415
 
     request = context["request"]
     comments = access.visible_comments(request.user, work).select_related("author")
     return {
         "work": work,
         "comments": list(comments[:30]),
+        "audiences": privacy.comment_choices(request.user),
         "next": request.get_full_path(),
         "csrf_token": context.get("csrf_token"),
     }

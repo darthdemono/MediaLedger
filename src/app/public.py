@@ -8,6 +8,7 @@ import json
 from itertools import chain
 
 from django.apps import apps
+from django.conf import settings
 from django.contrib.auth.decorators import login_not_required
 from django.db.models import Count
 from django.http import Http404, HttpResponse
@@ -50,6 +51,14 @@ def _recent(user, viewer):
     merged = merged[:RECENT]
     privacy.blank_words(user, viewer, merged)
     return merged
+
+
+def _preview(request, recent):
+    """Return the absolute address of the newest cover, for link previews."""
+    for media in recent:
+        if media.item.image != settings.IMG_NONE:
+            return request.build_absolute_uri(media.item.image)
+    return ""
 
 
 def _music(user):
@@ -124,7 +133,8 @@ def home(request, username):
         {
             "target_user": user,
             "media_type": types[0] if types else MediaTypes.MOVIE.value,
-            "playing": live.items(user),
+            "playing": privacy.public_playing(user, request.user, live.items(user)),
+            "preview": _preview(request, recent),
             "recent": recent,
             "music": music,
             "media_types": types,
@@ -202,7 +212,7 @@ def library(request, username):
     user = _profile(request, username)
     rows = (
         Entitlement.objects.filter(user=user, hidden=False)
-        .exclude(work_id__in=privacy.hidden_works(user, request.user))
+        .exclude(work_id__in=privacy.hidden_works(user, request.user, "holding"))
         .select_related("work")
     )
     store = request.GET.get("store", "")

@@ -12,7 +12,7 @@
       {% if item.release_year %}<span>{{ item.release_year }}</span>{% endif %}
       <span>{{ item.media_type|default_source }}</span>
       {% if media.held %}<span class="ml-held">Held: {{ media.held|join:", " }}</span>{% endif %}
-      {% if media.progress and item.media_type != MediaTypes.MOVIE.value %}<span class="ml-col-progress">{{ media.formatted_progress }}{% if media.max_progress %} / {{ media.max_progress }}{% endif %}</span>{% endif %}
+      {% if media.progress and item.media_type != MediaTypes.MOVIE.value %}<span class="ml-col-progress">{{ media|shown_progress:user }}{% if media.max_progress %} / {{ media.max_progress }}{% endif %}</span>{% endif %}
       {% if media.repeats > 1 %}<span>x{{ media.repeats }}</span>{% endif %}
     </div>
     <div class="ml-col-comment">{% include "app/components/media_snippet.html" %}</div>
@@ -23,6 +23,19 @@
     {% if media.status %}<div class="ml-row-status {{ media.status|status_color }}">{{ media.status }}</div>{% endif %}
     {% if media.end_date or media.start_date %}<time class="ml-card-date">{% if media.end_date is not None %}{{ media.end_date|date_format:user }}{% else %}{{ media.start_date|date_format:user }}{% endif %}</time>{% endif %}
   </div>
+  {% if can_select %}
+    <div class="ml-cell">
+      <select name="value" aria-label="Status of {{ item.title }}" hx-post="{% url 'ml_cell' %}" hx-trigger="change" hx-swap="none"
+              hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' hx-vals='{"item": "{{ item.id }}", "field": "status"}'>
+        {% for value, label in cell_statuses %}<option value="{{ value }}" {% if value == media.status %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <select name="value" aria-label="Rating of {{ item.title }}" hx-post="{% url 'ml_cell' %}" hx-trigger="change" hx-swap="none"
+              hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' hx-vals='{"item": "{{ item.id }}", "field": "rating"}'>
+        <option value="">Rate</option>
+        {% for score, value, label in cell_ratings %}<option value="{{ value }}" {% if score == media.score %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+  {% endif %}
   {% if request.user == user and not preview %}<div class="ml-row-actions">{% include "app/components/media_card_actions.html" %}</div>{% endif %}
   {% include "app/components/media_card_modals.html" %}
 </div>

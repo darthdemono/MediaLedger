@@ -1,20 +1,27 @@
-"""Bulk edit: choose, preview, apply, undo. The same operations as the MCP tools."""
+"""Bulk edit, inline cells and saved views. The same operations as the MCP tools."""
+
+import json
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
+from app.models import MediaTypes
 from catalog.models import Kind
 from ledger import plans
-from ledger.models import Plan, Progress
+from ledger.models import Plan, Progress, SavedView
 
 PREVIEW_ROWS = 200
+RATINGS = tuple(str(n / 2) for n in range(1, 11))
 
 
 def _selector(post):
     terms = []
-    for key in ("kind", "status"):
+    for key in ("kind", "status", "tag"):
         value = post.get(key, "")
         if value:
             # "In progress" has a space; the selector splits on spaces
@@ -33,11 +40,19 @@ def bulk(request):
             for key in plans.FIELDS
             if request.POST.get(f"set_{key}")
         }
-        plans.sync(user)
+        ids = [int(i) for i in request.POST.getlist("item") if i.isdigit()]
+        # from select mode, nothing ticked must never mean "everything"
+        if request.POST.get("source") == "list" and not ids:
+            messages.error(request, "Select something first.")
+            return redirect("ml_bulk")
+        plans.sync(user, ids or None)
+        selector = _selector(request.POST)
+        if ids:
+            selector = "item=" + ",".join(str(i) for i in ids)
         try:
             plan = plans.make_plan(
                 user,
-                _selector(request.POST),
+                selector,
                 plans.parse_assignments([f"{k}={v}" for k, v in assignments.items()]),
             )
         except plans.PlanError as e:
@@ -57,9 +72,67 @@ def bulk(request):
             "kinds": Kind.choices,
             "statuses": Progress.Status.choices,
             "audiences": plans.AUDIENCES,
-            "ratings": [str(n / 2) for n in range(1, 11)],
+            "ratings": RATINGS,
         },
     )
+
+
+@login_required
+@require_POST
+def cell(request):
+    """Save one cell of the List view, through the same operations as bulk edit."""
+    item = request.POST.get("item", "")
+    field = request.POST.get("field", "")
+    value = request.POST.get("value", "")
+    if not item.isdigit() or field not in ("status", "rating"):
+        return HttpResponse(status=400)
+    plans.sync(request.user, [int(item)])
+    try:
+        assignments = plans.parse_assignments([f"{field}={value}"])
+        if field == "rating" and value not in RATINGS:
+            return HttpResponse(status=400)
+        plan = plans.make_plan(request.user, f"item={item}", assignments)
+        if plan.changes:
+            plans.apply_plan(plan, confirmed=True)
+        else:
+            plan.delete()
+    except plans.PlanError:
+        return HttpResponse(status=400)
+    response = HttpResponse(status=204)
+    response["HX-Trigger"] = json.dumps({"ml:saved": "Saved"})
+    return response
+
+
+@login_required
+@require_POST
+def view_save(request):
+    """Remember the filters of a list page under a name."""
+    post = request.POST
+    media_type = post.get("media_type", "")
+    name = post.get("name", "").strip()[:60]
+    if media_type not in MediaTypes.values or not name:
+        messages.error(request, "Name the view.")
+        return redirect("home")
+    skip = ("csrfmiddlewaretoken", "name", "media_type")
+    query = urlencode({k: v for k, v in post.items() if k not in skip and v})
+    # the address is built here, so a saved view can never point anywhere else
+    path = reverse("medialist", args=[request.user.username, media_type])
+    SavedView.objects.update_or_create(
+        user=request.user,
+        media_type=media_type,
+        name=name,
+        defaults={"url": f"{path}?{query}"},
+    )
+    return redirect(f"{path}?{query}")
+
+
+@login_required
+@require_POST
+def view_delete(request, view_id):
+    """Forget one of my saved views."""
+    view = get_object_or_404(SavedView, pk=view_id, user=request.user)
+    view.delete()
+    return redirect("medialist", request.user.username, view.media_type)
 
 
 @login_required

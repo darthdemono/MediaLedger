@@ -193,6 +193,17 @@
         </div>
       </div>
 
+      {# Time unit #}
+      <div class="mb-5">
+        <div class="flex items-center justify-between p-3 bg-[#39404b] rounded-md">
+          <label class="flex-1 text-sm font-medium text-gray-200" for="time_unit">{% trans "Lengths of time" %}</label>
+          <select id="time_unit" name="time_unit"
+                  class="ml-4 p-2 bg-[#39404b] rounded-md text-white text-sm border border-gray-600 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+            {% for value, label in time_unit_choices %}<option value="{{ value }}" {% if user.time_unit == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+
       {# Week Start Day #}
       <div class="mb-5">
         <div class="flex items-center justify-between p-3 bg-[#39404b] rounded-md">

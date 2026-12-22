@@ -26,6 +26,18 @@ def _round(value, step):
     ) * step
 
 
+def duration(minutes, unit="hm"):
+    """Return minutes as text in the unit a user chose: hm, h or d."""
+    minutes = int(minutes)
+    if unit == "h":
+        return f"{minutes / 60:.1f} h"
+    hours, mins = divmod(minutes, 60)
+    if unit == "d" and hours >= 24:  # noqa: PLR2004
+        days, hours = divmod(hours, 24)
+        return f"{days}d {hours}h {mins:02d}min"
+    return f"{hours}h {mins:02d}min" if hours else f"{mins}min"
+
+
 def thumb_level(score):
     """Return 0 (down), 1 (up) or 2 (double up) for a 0 to 10 score."""
     score = Decimal(str(score))

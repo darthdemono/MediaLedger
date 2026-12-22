@@ -743,6 +743,24 @@ def score_text(score, user):
 
 
 @register.filter
+def shown_progress(media, user):
+    """Return a media's progress, with game playtime in the user's time unit."""
+    unit = getattr(user, "time_unit", "")
+    if unit and media.item.media_type == MediaTypes.GAME.value:
+        return formatters.duration(media.progress, unit)
+    return media.formatted_progress
+
+
+@register.filter
+def hours_for(hours, user):
+    """Return a number of hours in the user's time unit."""
+    unit = getattr(user, "time_unit", "")
+    if not unit:
+        return f"{hours} hours"
+    return formatters.duration(round(float(hours) * 60), unit)
+
+
+@register.filter
 def rating_input(score, user):
     """Return the value of a rating input for a stored 0 to 10 score."""
     return formatters.typed_text(score, getattr(user, "rating_scale", None))

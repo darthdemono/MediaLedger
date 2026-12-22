@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load app_tags %}
 {% block title %}{{ subject.name }}{% endblock title %}
 {% block content %}
   {% include "listens/_nav.html" %}
@@ -6,7 +7,7 @@
     {% include "listens/_cover.html" with cover_id=cover_id label=subject.name size="big" %}
     <div>
       <h1 class="text-3xl font-bold">{{ subject.name }}</h1>
-      <p class="text-sm text-gray-400">{{ total }} listens, {{ hours }} hours. First {{ span.first|date:"Y-m-d" }}, latest {{ span.last|date:"Y-m-d" }}.</p>
+      <p class="text-sm text-gray-400">{{ total }} listens, {{ hours|hours_for:user }}. First {{ span.first|date:"Y-m-d" }}, latest {{ span.last|date:"Y-m-d" }}.</p>
     </div>
   </div>
   {% include "listens/_take.html" %}

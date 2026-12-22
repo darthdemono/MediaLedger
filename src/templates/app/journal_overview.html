@@ -33,7 +33,7 @@
           <li class="flex items-center gap-3">
             <img class="w-9 h-12 rounded object-cover bg-[#3e454d]" src="{{ g.item.image }}" alt="" loading="lazy">
             <a class="flex-1 min-w-0 truncate hover:text-indigo-400" href="{{ g.item|media_url }}">{{ g.item.title }}</a>
-            <span class="text-sm text-gray-400">{{ g.formatted_progress }}</span>
+            <span class="text-sm text-gray-400">{{ g|shown_progress:user }}</span>
           </li>
         {% empty %}<li class="text-sm text-gray-400">{% trans "No play time in this period." %}</li>{% endfor %}
       </ol>

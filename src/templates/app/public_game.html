@@ -14,7 +14,7 @@
           {% include "app/components/game_hide.html" with item=entry.item hidden=entry.hidden %}
         </p>
       {% endif %}
-      <p class="mt-1 text-sm font-medium {{ entry.status|status_color }}">{{ entry.status }}{% if entry.score is not None %} <span class="text-gray-300">&middot; {{ entry.score|score_text:target_user }}</span>{% endif %}{% if entry.progress %} <span class="text-gray-300">&middot; {{ entry.formatted_progress }}</span>{% endif %}</p>
+      <p class="mt-1 text-sm font-medium {{ entry.status|status_color }}">{{ entry.status }}{% if entry.score is not None %} <span class="text-gray-300">&middot; {{ entry.score|score_text:target_user }}</span>{% endif %}{% if entry.progress %} <span class="text-gray-300">&middot; {{ entry|shown_progress:user }}</span>{% endif %}</p>
       {% if oses %}<p class="mt-2 flex flex-wrap gap-1">{% for o in oses %}<span class="ml-os">{{ o }}</span>{% endfor %}</p>{% endif %}
       <div class="mt-5 space-y-3">
         {% for rec in records %}
