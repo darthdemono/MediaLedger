@@ -32,7 +32,7 @@
         {% for g in top_games %}
           <li class="flex items-center gap-3">
             <img class="w-9 h-12 rounded object-cover bg-[#3e454d]" src="{{ g.item.image }}" alt="" loading="lazy">
-            <a class="flex-1 min-w-0 truncate hover:text-indigo-400" href="{{ g.item|media_url }}">{{ g.item.title }}</a>
+            <a class="flex-1 min-w-0 truncate hover:text-indigo-400" href="{% entry_url g.item %}">{{ g.item.title }}</a>
             <span class="text-sm text-gray-400 text-right">{% if all_time %}{{ g|shown_progress:user }}{% else %}+{{ g.period_minutes|played_time:user }} <span class="block text-xs text-gray-500">{{ g|shown_progress:user }} {% trans "total" %}</span>{% endif %}</span>
           </li>
         {% empty %}<li class="text-sm text-gray-400">{% trans "No play time recorded in this period." %}</li>{% endfor %}
@@ -61,7 +61,7 @@
             {% for m in rows %}
               <li class="flex items-center gap-3">
                 <img class="w-9 h-12 rounded object-cover bg-[#3e454d]" src="{{ m.item.image }}" alt="" loading="lazy">
-                <a class="flex-1 min-w-0 truncate hover:text-indigo-400" href="{{ m.item|media_url }}">{{ m.item.title }}</a>
+                <a class="flex-1 min-w-0 truncate hover:text-indigo-400" href="{% entry_url m.item %}">{{ m.item.title }}</a>
                 <span class="text-sm text-amber-300">{{ m.score|score_text:user }}</span>
               </li>
             {% endfor %}

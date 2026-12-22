@@ -861,3 +861,15 @@ def seconds_to_duration(seconds):
     if minutes >= 45:  # noqa: PLR2004
         return f"{hours + 1}h"
     return f"{hours}h" if minutes < 15 else f"{hours}h 30m"  # noqa: PLR2004
+
+
+@register.simple_tag(takes_context=True)
+def entry_url(context, item):
+    """Link an entry: a visitor to its public page, the owner to the full one."""
+    owner = context.get("target_user")
+    if owner and item.id:
+        if context["request"].user != owner:
+            return reverse("public_title", args=[owner.username, item.id])
+        if item.media_type == MediaTypes.GAME.value:
+            return reverse("public_game", args=[owner.username, item.id])
+    return media_url(item)

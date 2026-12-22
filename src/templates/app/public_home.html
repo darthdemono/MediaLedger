@@ -11,16 +11,6 @@
 {% block content %}
   <header class="mb-6">
     <h1 class="text-3xl font-bold">{{ target_user.username }}</h1>
-    <nav class="mt-3 flex flex-wrap gap-2 text-sm">
-      <a href="{% url 'public_home' target_user.username %}" class="px-3 py-1 rounded-full bg-indigo-600 text-white">{% trans "Home" %}</a>
-      {% if target_user|publishes:"journal" %}<a href="{% url 'public_journal' target_user.username %}" class="px-3 py-1 rounded-full bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]">{% trans "Journal" %}</a>{% endif %}
-      {% if target_user|publishes:"library" %}<a href="{% url 'public_library' target_user.username %}" class="px-3 py-1 rounded-full bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]">{% trans "Library" %}</a>{% endif %}
-      {% if target_user|publishes_list:"game" %}<a href="{% url 'medialist' target_user.username 'game' %}" class="px-3 py-1 rounded-full bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]">{% trans "Games" %}</a>{% endif %}
-      {% if target_user|publishes:"music" %}<a href="{% url 'public_music' target_user.username %}" class="px-3 py-1 rounded-full bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]">{% trans "Music" %}</a>{% endif %}
-      {% for t in media_types %}
-        {% if target_user|publishes_list:t %}<a href="{% url 'medialist' target_user.username t %}" class="px-3 py-1 rounded-full bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]">{{ t|media_type_readable_plural }}</a>{% endif %}
-      {% endfor %}
-    </nav>
   </header>
   {% if playing %}
     <section class="ml-now">
@@ -28,32 +18,35 @@
       <div class="ml-now-grid">{% for item in playing %}{% include "listens/_now_item.html" with hero=forloop.first user=target_user %}{% endfor %}</div>
     </section>
   {% endif %}
-  <section class="mb-8">
-    <h2 class="text-xl font-bold mb-3">{% trans "Recently tracked" %}</h2>
-    <div class="media-grid ml-journal-grid">
-      {% for media in recent %}
-        <article class="group relative flex gap-4 bg-[#2a2f35] rounded-xl p-3 ring-1 ring-white/5 hover:ring-indigo-500/40 hover:bg-[#30363d] transition-all duration-200">
-          <a href="{{ media.item|media_url }}" class="relative shrink-0 self-start">
-            <img alt="{{ media.item.title }}" class="lazyload w-30 aspect-2/3 rounded-lg object-cover bg-[#3e454d] shadow-md" data-src="{{ media.item.image }}" src="{{ IMG_NONE }}">
-            {% if media.status %}{% include "app/components/journal_badge.html" with accent=media.status %}{% endif %}
-          </a>
-          <div class="min-w-0 flex-1 flex flex-col py-0.5">
-            <a href="{{ media.item|media_url }}" class="font-semibold text-white group-hover:text-indigo-400 line-clamp-1">{{ media.item.title }}</a>
-            <span class="mt-1 text-xs font-medium {{ media.status|status_color }}">{{ media.status }}</span>
-            {% if media.notes %}<div class="ml-snip"><div class="ml-snip-text ml-md">{{ media.notes|md }}</div></div>{% endif %}
-          </div>
-        </article>
-      {% endfor %}
-    </div>
-  </section>
-  {% if show_music %}
-  <section class="mb-8">
-    <h2 class="text-xl font-bold mb-3">{% trans "Music, last 30 days" %}</h2>
-    <p class="text-gray-300 mb-3">{{ music.listens }} {% trans "listens" %}, {{ music.hours|hours_for:user }}. <a class="text-indigo-400 hover:underline" href="{% url 'public_music' target_user.username %}">{% trans "More" %}</a></p>
-    <div class="grid md:grid-cols-2 gap-4">
-      <ol class="bg-[#2a2f35] rounded-xl p-4 space-y-1">{% for a in music.artists %}<li class="flex justify-between"><span>{{ a.artist }}</span><span class="text-gray-400">{{ a.n }}</span></li>{% endfor %}</ol>
-      <ol class="bg-[#2a2f35] rounded-xl p-4 space-y-1">{% for t in music.tracks %}<li class="flex justify-between"><span>{{ t.track }} <span class="text-gray-400">{{ t.artist }}</span></span><span class="text-gray-400">{{ t.n }}</span></li>{% endfor %}</ol>
-    </div>
-  </section>
+  {% if in_progress %}
+    <section class="mb-8">
+      <h2 class="text-2xl font-semibold mb-4">{% trans "In progress" %}</h2>
+      <div class="media-grid">
+        {% for media in in_progress %}
+          {% include "app/components/media_card.html" with media=media item=media.item title=media.item media_type=media.item.media_type from_grid=True %}
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+  {% if recent %}
+    <section class="mb-8">
+      <h2 class="text-2xl font-semibold mb-4">{% trans "Recently tracked" %}</h2>
+      <div class="media-grid">
+        {% for media in recent %}
+          {% include "app/components/media_card.html" with media=media item=media.item title=media.item media_type=media.item.media_type from_grid=True %}
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+  {% if show_music and music.listens %}
+    <section class="mb-8">
+      <h2 class="text-2xl font-semibold mb-1">{% trans "Music, last 30 days" %}</h2>
+      <p class="text-gray-300 mb-4">{{ music.listens }} {% trans "listens" %}, {{ music.hours|hours_for:owner }}. <a class="text-indigo-400 hover:underline" href="{% url 'ml_music' owner.username %}">{% trans "More" %}</a></p>
+      <div class="grid lg:grid-cols-3 gap-4 text-sm">
+        {% include "listens/_toplist.html" with title="Top artists" rows=music.artists kind="artist" %}
+        {% include "listens/_toplist.html" with title="Top tracks" rows=music.tracks kind="track" %}
+        {% include "listens/_toplist.html" with title="Top albums" rows=music.releases kind="album" %}
+      </div>
+    </section>
   {% endif %}
 {% endblock content %}

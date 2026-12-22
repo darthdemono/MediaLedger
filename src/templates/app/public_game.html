@@ -3,18 +3,22 @@
 {% block title %}{{ entry.item.title }} - {{ target_user.username }}{% endblock title %}
 {% block content %}
   <script type="application/ld+json">{{ ld|safe }}</script>
-  <p class="mb-4 text-sm"><a class="text-indigo-300 hover:underline" href="{% url 'medialist' target_user.username 'game' %}">&larr; {{ target_user.username }} {% trans "Games" %}</a></p>
-  <div class="flex flex-col md:flex-row gap-6">
-    <img src="{{ entry.item.image }}" alt="{{ entry.item.title }}" class="w-48 rounded-lg shadow-lg bg-[#2a2f35] object-cover self-start">
-    <div class="flex-1 min-w-0">
+  <p class="mb-4 text-sm"><a class="text-indigo-300 hover:underline" href="{% url 'medialist' target_user.username entry.item.media_type %}">&larr; {{ target_user.username }} {{ entry.item.media_type|media_type_readable_plural }}</a></p>
+  <div class="relative h-48 md:h-64 rounded-xl overflow-hidden bg-[#2a2f35]">
+    <img src="{{ entry.item.image }}" alt="" class="w-full h-full object-cover blur-2xl scale-110 opacity-40">
+  </div>
+  <div class="relative flex flex-col md:flex-row gap-6 -mt-24 px-4">
+    <img src="{{ entry.item.image }}" alt="{{ entry.item.title }}" class="w-48 aspect-2/3 rounded-lg shadow-lg bg-[#2a2f35] object-cover self-start">
+    <div class="flex-1 min-w-0 md:pt-28">
       <h1 class="text-3xl font-bold">{{ entry.item.title }}</h1>
-      {% if request.user == target_user %}
+      {% if request.user == target_user and entry.item.media_type == "game" %}
         <p class="mt-2 flex flex-wrap items-center gap-2 text-sm">
           <a class="ml-add" href="{{ entry.item|media_url }}">{% trans "Edit this game: track, records, playthroughs" %}</a>
           {% include "app/components/game_hide.html" with item=entry.item hidden=entry.hidden %}
         </p>
       {% endif %}
       <p class="mt-1 text-sm font-medium {{ entry.status|status_color }}">{{ entry.status }}{% if entry.score is not None %} <span class="text-gray-300">&middot; {{ entry.score|score_text:target_user }}</span>{% endif %}{% if entry.progress %} <span class="text-gray-300">&middot; {{ entry|shown_progress:user }}</span>{% endif %}</p>
+      {% if entry.notes %}<div class="mt-5 bg-[#2a2f35] rounded-xl p-4"><h2 class="font-semibold mb-2">{% trans "Notes" %}</h2><div class="ml-md">{{ entry.notes|md }}</div></div>{% endif %}
       {% if oses %}<p class="mt-2 flex flex-wrap gap-1">{% for o in oses %}<span class="ml-os">{{ o }}</span>{% endfor %}</p>{% endif %}
       <div class="mt-5 space-y-3">
         {% for rec in records %}

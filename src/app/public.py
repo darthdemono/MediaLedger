@@ -18,9 +18,10 @@ from django.urls import reverse
 from django.views.decorators.http import require_GET
 
 from app import overview, platforms
-from app.models import Game, GameRecord, Item, MediaTypes
+from app.models import BasicMedia, GameRecord, Item, MediaTypes, Status
 from listens import live
 from listens import stats as listen_stats
+from listens.views import _bars
 from ownership.models import Entitlement
 from social import privacy
 from users.models import User
@@ -37,7 +38,7 @@ def _profile(request, username, section):
     return user
 
 
-def _recent(user, viewer):
+def _recent(user, viewer, status=None, limit=RECENT):
     """Return the newest tracked items across the enabled media types."""
     hidden = privacy.item_q(privacy.hidden_works(user, viewer))
     rows = []
@@ -52,9 +53,13 @@ def _recent(user, viewer):
         if media_type == MediaTypes.GAME.value:
             mine = mine.filter(hidden=False)
         mine = mine.exclude(hidden)
-        rows.append(mine.select_related("item").order_by("-created_at")[:6])
+        if status:
+            mine = mine.filter(status=status)
+        found = list(mine.select_related("item").order_by("-created_at")[:limit])
+        BasicMedia.objects.annotate_max_progress(found, media_type)
+        rows.append(found)
     merged = sorted(chain(*rows), key=lambda m: m.created_at, reverse=True)
-    merged = merged[:RECENT]
+    merged = merged[:limit]
     privacy.blank_words(user, viewer, merged)
     return merged
 
@@ -69,15 +74,16 @@ def _preview(request, recent):
 
 def _music(user, viewer):
     if not privacy.publishes(user, "music", viewer):
-        return {"listens": 0, "hours": 0, "artists": [], "tracks": []}
+        return {"listens": 0, "hours": 0, "artists": [], "tracks": [], "releases": []}
     qs = privacy.public_listens(
         user, viewer, listen_stats.listens(user, listen_stats.since_period("month"))
     )
     return {
         "listens": qs.count(),
         "hours": listen_stats.hours(qs),
-        "artists": listen_stats.top_artists(qs, 5),
-        "tracks": listen_stats.top_tracks(qs, 5),
+        "artists": _bars(listen_stats.top_artists(qs, 5)),
+        "tracks": _bars(listen_stats.top_tracks(qs, 5)),
+        "releases": _bars(listen_stats.top_releases(qs, 5)),
     }
 
 
@@ -151,6 +157,8 @@ def home(request, username):
             "show_music": privacy.publishes(user, "music", request.user),
             "preview": _preview(request, recent),
             "recent": recent,
+            "in_progress": _recent(user, request.user, Status.IN_PROGRESS.value),
+            "owner": user,
             "music": music,
             "media_types": types,
             "ld": _ld(user, music, recent, request.build_absolute_uri()),
@@ -237,7 +245,7 @@ def journal(request, username):
     return render(
         request,
         "app/journal_overview.html",
-        {**context, "target_user": user, "public": True, "media_type": "movie"},
+        {**context, "target_user": user, "public": True},
     )
 
 
@@ -272,7 +280,6 @@ def library(request, username):
             "store": store,
             "public": True,
             "target_user": user,
-            "media_type": "movie",
             "kinds": [],
             "q": "",
             "mode": "",
@@ -288,13 +295,24 @@ PUBLIC_KINDS = ["playthrough", "review", "system", "account"]
 @login_not_required
 @require_GET
 def game(request, username, item_id):
-    """One public game: your status, systems and every public record."""
-    user = _profile(request, username, "game")
-    games = Game.objects.select_related("item").filter(user=user, item_id=item_id)
-    if request.user != user:
-        games = games.filter(hidden=False)
-    games = games.exclude(privacy.item_q(privacy.hidden_works(user, request.user)))
-    entry = get_object_or_404(games)
+    """One public title: your status, notes and, for a game, every public record."""
+    item = get_object_or_404(Item, pk=item_id)
+    is_game = item.media_type == MediaTypes.GAME.value
+    user = _profile(request, username, "game" if is_game else "media")
+    rows = (
+        apps.get_model("app", item.media_type)
+        .objects.select_related("item")
+        .filter(item_id=item_id)
+    )
+    if item.media_type == MediaTypes.EPISODE.value:
+        raise Http404
+    rows = rows.filter(user=user)
+    if is_game and request.user != user:
+        rows = rows.filter(hidden=False)
+    rows = rows.exclude(privacy.item_q(privacy.hidden_works(user, request.user)))
+    entry = rows.order_by("-created_at").first()
+    if entry is None:
+        raise Http404
     records = GameRecord.objects.filter(
         user=user, item_id=item_id, kind__in=PUBLIC_KINDS
     )
@@ -315,7 +333,7 @@ def game(request, username, item_id):
     ld = json.dumps(
         {
             "@context": "https://schema.org",
-            "@type": "VideoGame",
+            "@type": SCHEMA_TYPES.get(item.media_type, "CreativeWork"),
             "name": entry.item.title,
             "image": entry.item.image,
             "gamePlatform": oses,
@@ -332,34 +350,6 @@ def game(request, username, item_id):
             "oses": oses,
             "ld": ld,
             "show_dates": privacy.publishes(user, "dates", request.user),
-            "media_type": MediaTypes.GAME.value,
-        },
-    )
-
-
-@login_not_required
-@require_GET
-def music(request, username):
-    """Public music: this month's top artists and tracks, recent listens."""
-    user = _profile(request, username, "music")
-    period = request.GET.get("period", "month")
-    qs = privacy.public_listens(
-        user,
-        request.user,
-        listen_stats.listens(user, listen_stats.since_period(period)),
-    )
-    return render(
-        request,
-        "app/public_music.html",
-        {
-            "target_user": user,
-            "media_type": MediaTypes.MOVIE.value,
-            "period": period,
-            "periods": ["week", "month", "year", "all"],
-            "listens": qs.count(),
-            "hours": listen_stats.hours(qs),
-            "artists": listen_stats.top_artists(qs, 15),
-            "tracks": listen_stats.top_tracks(qs, 15),
-            "recent": list(qs.order_by("-listened_at")[:20]),
+            "media_type": item.media_type,
         },
     )

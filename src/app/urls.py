@@ -9,6 +9,7 @@ from app import (
     public,
     views,
 )
+from listens import views as listen_views
 
 register_converter(converters.MediaTypeChecker, "media_type")
 register_converter(converters.SourceChecker, "source")
@@ -20,7 +21,7 @@ urlpatterns = [
     path("search", views.media_search, name="search"),
     path("public-os", views.set_public_os, name="set_public_os"),
     path("u/<str:username>/", public.home, name="public_home"),
-    path("u/<str:username>/music", public.music, name="public_music"),
+    path("u/<str:username>/music", listen_views.music, name="public_music"),
     path("u/<str:username>/llms.txt", public.llms_txt, name="public_llms"),
     path("u/<str:username>/journal", public.journal, name="public_journal"),
     path("u/<str:username>/library", public.library, name="public_library"),
@@ -63,6 +64,7 @@ urlpatterns = [
     ),
     # Below update-score/game/<id>, which this pattern would otherwise swallow.
     path("<str:username>/game/<int:item_id>", public.game, name="public_game"),
+    path("<str:username>/title/<int:item_id>", public.game, name="public_title"),
     path(
         "details/sync/<source:source>/<media_type:media_type>/<str:media_id>",
         views.sync_metadata,
