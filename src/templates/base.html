@@ -4,7 +4,7 @@
 {% load i18n %}
 
 <!DOCTYPE html>
-<html lang="{{ LANGUAGE_CODE }}" class="scheme-dark bg-[#212529]" data-theme="{% if user.is_authenticated %}{{ user.theme }}{% else %}amoled{% endif %}">
+<html lang="{{ LANGUAGE_CODE }}" class="scheme-dark bg-[#212529]" data-theme="{% if user.is_authenticated %}{{ user.theme }}{% else %}amoled{% endif %}"{% if user.low_data %} data-lowdata{% endif %}>
   <head>
     {# Required meta tags #}
     <meta charset="UTF-8">
@@ -37,6 +37,7 @@
 
     <script src="{% static 'js/libraries/htmx-2.0.4.min.js' %}"></script>
     <script defer src="{% static 'js/libraries/alpinejs-3.14.9.min.js' %}"></script>
+    {% if user.low_data %}<script>window.lazySizesConfig = { init: false };</script>{% endif %}
     <script src="{% static 'js/libraries/lazysizes-5.3.2.min.js' %}" async></script>
     <script src="{% url 'javascript-catalog' %}?language={{ LANGUAGE_CODE }}"></script>
 
@@ -229,10 +230,14 @@
               <div class="flex items-center justify-between lg:justify-center h-16">
                 {# Mobile: sidebar toggle button #}
                 <button @click="isMobileMenuOpen = !isMobileMenuOpen"
+                        aria-label="{% trans 'Menu' %}"
                         class="lg:hidden pe-3 text-gray-400 hover:text-white transition-colors duration-200">
                   {% include "app/icons/hamburger.svg" with classes="w-6 h-6" %}
 
                 </button>
+                {% if not user.is_authenticated %}
+                  <a href="{% if target_user %}{% url 'public_home' target_user.username %}{% else %}/{% endif %}" class="lg:hidden me-auto font-bold text-white truncate">MediaLedger{% if target_user %} &middot; {{ target_user.username }}{% endif %}</a>
+                {% endif %}
 
                 {# Define search type from current media type (if it exists) or last search type #}
                 {% if media_type == MediaTypes.SEASON.value %}
@@ -257,6 +262,7 @@
                                  :placeholder="getPlaceholder()"
                                  class="w-full py-2 pl-10 pr-4 text-sm text-gray-300 bg-[#272c31] rounded-l-md focus:outline-none focus:ring-2 focus:ring-[#4a9eff] focus:ring-inset placeholder-gray-500">
                           <button type="submit"
+                                  aria-label="{% trans 'Search' %}"
                                   class="absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-white transition-colors duration-200 focus:outline-none cursor-pointer">
                             {% include "app/icons/magnifying-glass.svg" with classes="w-5 h-5" %}
 
@@ -318,6 +324,12 @@
         <a href="{% url 'journal_overview' %}">{% include "app/icons/history.svg" with classes="w-5 h-5" %}<span>{% trans "Journal" %}</span></a>
         <a href="{% url 'public_home' user.username %}">{% include "users/components/avatar.html" with who=user size="w-5 h-5" %}<span>{% trans "Profile" %}</span></a>
       </nav>
+    {% elif target_user %}
+      <nav class="ml-bottombar" aria-label="{% trans 'Quick navigation' %}">
+        <a href="{% url 'public_home' target_user.username %}">{% include "app/icons/house.svg" with classes="w-5 h-5" %}<span>{% trans "Home" %}</span></a>
+        <a href="{% url 'public_journal' target_user.username %}">{% include "app/icons/history.svg" with classes="w-5 h-5" %}<span>{% trans "Journal" %}</span></a>
+        <a href="{% url 'account_login' %}?next={{ request.path }}">{% include "app/icons/circle-plus.svg" with classes="w-5 h-5" %}<span>{% trans "Sign in" %}</span></a>
+      </nav>
     {% endif %}
 
     <div class="fixed top-24 right-0 left-0 {% block messages_sidebar_offset %}lg:left-64{% endblock messages_sidebar_offset %} z-50 flex justify-center pointer-events-none">
@@ -331,6 +343,8 @@
 
     {% block js %}
     {% endblock js %}
+
+    {% if user.is_authenticated %}<script src="{% static 'js/offline-queue.js' %}"></script>{% endif %}
 
     <script>
       if ('serviceWorker' in navigator) {

@@ -6,6 +6,13 @@
 {% endblock title %}
 
 {% block settings_content %}
+  <form method="post" class="mb-6 flex flex-wrap items-center gap-2 text-sm">
+    {% csrf_token %}
+    <span class="text-gray-400">{% trans "Start from:" %}</span>
+    <button name="preset" value="screen" class="rounded bg-[#39404b] px-3 py-1">{% trans "Films and shows" %}</button>
+    <button name="preset" value="play" class="rounded bg-[#39404b] px-3 py-1">{% trans "Games" %}</button>
+    <button name="preset" value="all" class="rounded bg-[#39404b] px-3 py-1">{% trans "Everything" %}</button>
+  </form>
   <form method="post" class="space-y-6">
     {% csrf_token %}
     <div class="bg-[#2a2f35] rounded-lg p-6">

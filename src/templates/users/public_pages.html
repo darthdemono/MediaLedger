@@ -26,8 +26,27 @@
         </div>
       </fieldset>
     {% endfor %}
-    <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 cursor-pointer">
-      {% trans "Save Settings" %}
-    </button>
+    <label class="block">
+      <span class="font-medium">{% trans "About you, shown on your public home" %}</span>
+      <input name="bio" maxlength="300" value="{{ user.bio }}" class="mt-1 w-full bg-[#39404b] rounded-md px-3 py-2">
+    </label>
+    <label class="block">
+      <span class="font-medium">{% trans "Your accounts elsewhere, one per line: Name https://address" %}</span>
+      <textarea name="profile_links" rows="3" maxlength="1000" class="mt-1 w-full bg-[#39404b] rounded-md px-3 py-2">{{ user.profile_links }}</textarea>
+    </label>
+    <p class="text-gray-400">{% trans "A list named Favourites appears on your public home." %}</p>
+    <label class="flex items-center gap-2">
+      <input type="checkbox" name="commentary_public"{% if user.commentary_public %} checked{% endif %}>
+      {% trans "New music comments start out public" %}
+    </label>
+    <div class="flex flex-wrap gap-3">
+      <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 cursor-pointer">
+        {% trans "Save Settings" %}
+      </button>
+      <button type="submit" name="publish_all" value="1" class="px-4 py-2 bg-[#39404b] text-white rounded-md cursor-pointer"
+              onclick="return confirm('{% trans "Make every existing music comment public?" %}')">
+        {% trans "Publish all existing comments" %}
+      </button>
+    </div>
   </form>
 {% endblock settings_content %}

@@ -64,13 +64,19 @@ urlpatterns = [
                 checks=[
                     "health_check.Cache",
                     "health_check.Database",
-                    (
-                        "health_check.contrib.redis.Redis",
-                        {
-                            "client_factory": lambda: RedisClient.from_url(
-                                settings.REDIS_URL
+                    *(
+                        [
+                            (
+                                "health_check.contrib.redis.Redis",
+                                {
+                                    "client_factory": lambda: RedisClient.from_url(
+                                        settings.REDIS_URL
+                                    )
+                                },
                             )
-                        },
+                        ]
+                        if settings.REDIS_URL
+                        else []
                     ),
                 ]
             )

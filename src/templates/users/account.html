@@ -62,9 +62,15 @@
           </div>
         </div>
 
-        <div>
+        <div x-data="{ preset(css) { document.getElementById('{{ user_form.public_css.id_for_label }}').value = css } }">
           <label for="{{ user_form.public_css.id_for_label }}"
                  class="block text-sm font-medium mb-2 text-gray-300">{% trans "Public page stylesheet" %}</label>
+          <p class="mb-2 flex flex-wrap gap-2 text-sm">
+            <span class="text-gray-400">{% trans "Start from:" %}</span>
+            {% for name, css in css_presets %}
+              <button type="button" data-css="{{ css }}" @click="preset($el.dataset.css)" class="rounded bg-[#39404b] px-2 py-1">{{ name }}</button>
+            {% endfor %}
+          </p>
           <textarea id="{{ user_form.public_css.id_for_label }}"
                     name="{{ user_form.public_css.html_name }}"
                     rows="6"

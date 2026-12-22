@@ -22,6 +22,15 @@ if [ "$YAMTRACK_INTERNAL_PORT" -eq "$GUNICORN_PORT" ]; then
     exit 1
 fi
 
+# A fresh install with no SECRET gets its own, kept next to the database. An
+# existing database keeps whatever it was started with, so nothing breaks.
+if [ -z "${SECRET:-}" ] && [ -z "${SECRET_FILE:-}" ]; then
+    if [ ! -f db/secret_key ] && [ ! -f db/db.sqlite3 ]; then
+        (umask 077 && python -c "import secrets; print(secrets.token_urlsafe(50), end='')" > db/secret_key)
+    fi
+    [ ! -f db/secret_key ] || export SECRET_FILE="$PWD/db/secret_key"
+fi
+
 python manage.py migrate --noinput
 
 PUID=${PUID:-1000}

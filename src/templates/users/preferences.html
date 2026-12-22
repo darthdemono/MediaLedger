@@ -224,6 +224,24 @@
         </div>
       </div>
 
+      {# Low data and yearly goals #}
+      <div class="mb-5 p-3 bg-[#39404b] rounded-md space-y-3">
+        <label class="flex items-center gap-2 text-sm text-gray-200">
+          <input type="checkbox" name="low_data" {% if user.low_data %}checked{% endif %}>
+          {% trans "Low data mode: lists without images" %}
+        </label>
+        <div>
+          <p class="text-sm font-medium text-gray-200">{% trans "Goals for this year" %}</p>
+          <div class="flex flex-wrap gap-3 mt-2 text-xs text-gray-300">
+            {% for type, target in goal_rows %}
+              <label class="flex items-center gap-1">{{ type|media_type_readable_plural }}
+                <input type="number" min="0" max="10000" name="goal_{{ type }}" value="{{ target }}" class="w-20 bg-[#2a2f35] rounded px-2 py-1 text-white">
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
       {# Watch Provider Region #}
       <div class="mb-5">
         <div class="flex items-center justify-between p-3 bg-[#39404b] rounded-md">

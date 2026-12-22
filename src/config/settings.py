@@ -105,6 +105,9 @@ if BASE_URL:
     CSRF_COOKIE_PATH = BASE_URL + "/"
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+X_FRAME_OPTIONS = "SAMEORIGIN"
+# Set to the max-age in seconds to send HSTS, only when every address is https.
+SECURE_HSTS_SECONDS = config("ML_HSTS_SECONDS", default=0, cast=int)
 
 # Application definition
 
@@ -154,8 +157,6 @@ REST_FRAMEWORK = {
     ],
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "api.authentication.ScopedTokenAuthentication",
-        "api.authentication.BearerAuthentication",
-        "api.authentication.APIKeyAuthentication",
     ],
     "DEFAULT_SCHEMA_CLASS": "api.schemas.ApiAutoSchema",
     "DEFAULT_RENDERER_CLASSES": ("rest_framework.renderers.JSONRenderer",),
@@ -167,6 +168,8 @@ APPEND_SLASH = True
 MIDDLEWARE = [
     "debug_toolbar.middleware.DebugToolbarMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    "app.middleware.SecurityHeadersMiddleware",
+    "app.posters.PosterCacheMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -180,6 +183,7 @@ MIDDLEWARE = [
     "simple_history.middleware.HistoryRequestMiddleware",
     "allauth.account.middleware.AccountMiddleware",
     "app.middleware.ProviderAPIErrorMiddleware",
+    "app.middleware.BadInputMiddleware",
     # Convert HTML 404s for API requests into JSON responses
     "api.middleware.ApiJsonErrorMiddleware",
 ]
@@ -294,6 +298,14 @@ CACHES = {
         },
     },
 }
+# REDIS_URL="" runs as a single container with a cache on disk
+if not REDIS_URL:
+    CACHES["default"] = {
+        "BACKEND": "config.filecache.FileCache",
+        "LOCATION": BASE_DIR / "db" / "cache",
+        "TIMEOUT": CACHE_TIMEOUT,
+        "VERSION": 20,
+    }
 
 # not using Memcached, ignore CacheKeyWarning
 # https://docs.djangoproject.com/en/stable/topics/cache/#cache-key-warnings
@@ -628,6 +640,33 @@ SELECT2_THEME = "tailwindcss-4"
 # Jellyfin mirror (Availability only). Both must be set to enable it.
 LASTFM_API_KEY = config("LASTFM_API_KEY", default=secret("LASTFM_API_KEY_FILE", ""))
 LASTFM_USER = config("LASTFM_USER", default="")
+# Sending plays out: the shared secret, and the session key from "Connect Last.fm"
+# Optional: show where a title is on your *arr stack, and request it from Seerr
+RADARR_URL = config("RADARR_URL", default="")
+RADARR_API_KEY = config("RADARR_API_KEY", default=secret("RADARR_API_KEY_FILE", ""))
+SONARR_URL = config("SONARR_URL", default="")
+SONARR_API_KEY = config("SONARR_API_KEY", default=secret("SONARR_API_KEY_FILE", ""))
+SEERR_URL = config("SEERR_URL", default="")
+SEERR_API_KEY = config("SEERR_API_KEY", default=secret("SEERR_API_KEY_FILE", ""))
+
+# Local copies of cover art, capped at this many megabytes; 0 keeps it off
+POSTER_CACHE_MB = config("POSTER_CACHE_MB", default=0, cast=int)
+POSTER_CACHE_DIR = BASE_DIR / "db" / "posters"
+
+LASTFM_SECRET = config("LASTFM_SECRET", default=secret("LASTFM_SECRET_FILE", ""))
+LASTFM_SESSION_KEY = config(
+    "LASTFM_SESSION_KEY", default=secret("LASTFM_SESSION_KEY_FILE", "")
+)
+ML_SCROBBLE_TO = config("ML_SCROBBLE_TO", default="lastfm,listenbrainz", cast=Csv())
+# Sources besides direct submissions whose new plays are sent on
+ML_SCROBBLE_SOURCES = config(
+    "ML_SCROBBLE_SOURCES", default="navidrome,manual,koito-web", cast=Csv()
+)
+# Players that already scrobble a service themselves, so it is not sent twice
+ML_SCROBBLE_SKIP = {
+    "lastfm": config("ML_SCROBBLE_SKIP_LASTFM", default="navidrome", cast=Csv()),
+    "listenbrainz": config("ML_SCROBBLE_SKIP_LISTENBRAINZ", default="", cast=Csv()),
+}
 # ListenBrainz: relay every submission on, and pull history back, with one token.
 LISTENBRAINZ_URL = config("LISTENBRAINZ_URL", default="https://api.listenbrainz.org")
 LISTENBRAINZ_TOKEN = config(
@@ -650,7 +689,11 @@ JELLYFIN_NOW_KEY = config(
 )
 # Who is who: "navidrome_name:medialedger_name,..." for each server. A player that
 # is not listed here is not shown to anyone, unless MediaLedger has one account.
+# True lets the old per-user token act on the API again, not only on webhooks.
+ML_LEGACY_TOKEN = config("ML_LEGACY_TOKEN", default=False, cast=bool)
 ML_NAVIDROME_USERS = config("ML_NAVIDROME_USERS", default="")
+# Which account Last.fm and ListenBrainz sync into; empty means the first one.
+ML_SYNC_USER = config("ML_SYNC_USER", default="")
 ML_NAVIDROME_DB = config("ML_NAVIDROME_DB", default="")  # path to navidrome.db
 ML_STEAM_USERS = config("ML_STEAM_USERS", default="")  # "steamid64:medialedger_name"
 ML_JELLYFIN_USERS = config("ML_JELLYFIN_USERS", default="")
@@ -696,6 +739,8 @@ ML_BACKUP_KEEP = config("ML_BACKUP_KEEP", default=7, cast=int)
 # Scratch folder for sandboxed plugins (None means the system temp folder).
 # Folder of installed plugins, listed on the Plugins page.
 ML_PLUGIN_DIR = config("ML_PLUGIN_DIR", default="")
+# https address of a JSON list of plugins offered on the Plugins page
+ML_PLUGIN_CATALOGUE = config("ML_PLUGIN_CATALOGUE", default="")
 PLUGIN_SCRATCH = config("ML_PLUGIN_SCRATCH", default=None) or None
 
 # Optional TOML policy with any number of backup jobs (see docs/ledger.md).
@@ -759,7 +804,16 @@ JOBS_SCHEDULE = {
         "task": "Refresh relations",
         "schedule": 60 * 60 * 24 * 7,  # weekly
     },
+    "send_scrobbles": {"task": "Send scrobbles", "schedule": 60 * 5},
+    "check_syncs": {"task": "Check syncs", "schedule": 60 * 60},
+    "weekly_digest": {"task": "Weekly music digest", "schedule": 60 * 60 * 24 * 7},
+    "evening_checkin": {
+        "task": "Evening check-in",
+        "schedule": crontab(hour=20, minute=30),
+    },
+    "leaving_soon": {"task": "Leaving subscriptions", "schedule": 60 * 60 * 24},
     "sync_navidrome": {"task": "Sync Navidrome listens", "schedule": 60 * 10},
+    "sync_loved": {"task": "Sync loved songs", "schedule": 60 * 60},
     "sync_jellyfin_history": {"task": "Sync Jellyfin history", "schedule": 60 * 10},
     "fill_anime_formats": {"task": "Fill anime formats", "schedule": 60 * 60},
     "sync_fixtures": {"task": "Sync fixtures", "schedule": 60 * 60 * 12},
