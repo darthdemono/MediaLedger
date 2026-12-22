@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from django.db.models import Q
 
 from app import anime_format
+from catalog import taxonomy
 from catalog.models import ComicDetail
 
 
@@ -56,6 +57,12 @@ DECLARED = {
     "comic": _COMICS,
     "manga": _COMICS[1:],  # origin is manga by definition
     "book": (
+        Facet(
+            "category",
+            "Category",
+            tuple((name, name) for name in taxonomy.names()),
+            _field("item__work__book__category"),
+        ),
         Facet(
             "audiobook",
             "Audiobook",

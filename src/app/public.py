@@ -16,10 +16,11 @@ from django.urls import reverse
 from django.views.decorators.http import require_GET
 
 from app import overview, platforms
-from app.models import Game, GameRecord, MediaTypes
+from app.models import Game, GameRecord, Item, MediaTypes
 from listens import live
 from listens import stats as listen_stats
 from ownership.models import Entitlement
+from social import privacy
 from users.models import User
 
 RECENT = 12
@@ -32,8 +33,9 @@ def _profile(request, username):
     return user
 
 
-def _recent(user):
+def _recent(user, viewer):
     """Return the newest tracked items across the enabled media types."""
+    hidden = privacy.item_q(privacy.hidden_works(user, viewer))
     rows = []
     for media_type in user.get_enabled_media_types():
         if media_type in (MediaTypes.SEASON.value, MediaTypes.EPISODE.value):
@@ -42,9 +44,12 @@ def _recent(user):
         mine = model.objects.filter(user=user)
         if media_type == MediaTypes.GAME.value:
             mine = mine.filter(hidden=False)
+        mine = mine.exclude(hidden)
         rows.append(mine.select_related("item").order_by("-created_at")[:6])
     merged = sorted(chain(*rows), key=lambda m: m.created_at, reverse=True)
-    return merged[:RECENT]
+    merged = merged[:RECENT]
+    privacy.blank_words(user, viewer, merged)
+    return merged
 
 
 def _music(user):
@@ -109,7 +114,7 @@ def home(request, username):
     """Public home: playing now, recent activity, music this month and the lists."""
     user = _profile(request, username)
     music = _music(user)
-    recent = _recent(user)
+    recent = _recent(user, request.user)
     types = [
         t for t in user.get_enabled_media_types() if t not in ("season", "episode")
     ]
@@ -158,7 +163,7 @@ def llms_txt(request, username):
         "## Recently tracked",
         *(
             f"- {_line(m.item.title)} ({m.item.media_type}, {m.status})"
-            for m in _recent(user)
+            for m in _recent(user, request.user)
         ),
         "",
         "## Music, last 30 days",
@@ -177,6 +182,12 @@ def journal(request, username):
     user = _profile(request, username)
     period = request.GET.get("period", "month")
     context = overview.build(user, period if period in overview.KEYS else "month")
+    hidden = set(
+        Item.objects.filter(
+            privacy.item_q(privacy.hidden_works(user, request.user), prefix="")
+        ).values_list("id", flat=True)
+    )
+    context["top_games"] = [g for g in context["top_games"] if g.item_id not in hidden]
     return render(
         request,
         "app/journal_overview.html",
@@ -189,7 +200,11 @@ def journal(request, username):
 def library(request, username):
     """Public library: what is owned, minus the entries and stores you hid."""
     user = _profile(request, username)
-    rows = Entitlement.objects.filter(user=user, hidden=False).select_related("work")
+    rows = (
+        Entitlement.objects.filter(user=user, hidden=False)
+        .exclude(work_id__in=privacy.hidden_works(user, request.user))
+        .select_related("work")
+    )
     store = request.GET.get("store", "")
     chips = sorted(
         dict(
@@ -230,10 +245,15 @@ def game(request, username, item_id):
     games = Game.objects.select_related("item").filter(user=user, item_id=item_id)
     if request.user != user:
         games = games.filter(hidden=False)
+    games = games.exclude(privacy.item_q(privacy.hidden_works(user, request.user)))
     entry = get_object_or_404(games)
     records = GameRecord.objects.filter(
         user=user, item_id=item_id, kind__in=PUBLIC_KINDS
     )
+    words = privacy.hidden_works(user, request.user, "review")
+    if Item.objects.filter(privacy.item_q(words, prefix=""), pk=item_id).exists():
+        records = records.none()
+    privacy.blank_words(user, request.user, [entry])
     oses = [
         platforms.OS_LABEL[k]
         for k in entry.item.oses.strip(",").split(",")

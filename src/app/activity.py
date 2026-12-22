@@ -5,6 +5,7 @@ from datetime import datetime, time, timedelta
 from django.utils import timezone
 
 from app import history_processor
+from ledger import events_feed
 from listens import journal as music_journal
 
 HOME_DAYS = 30
@@ -28,6 +29,7 @@ def feed(user, start=None, end=None, limit=20, cursor=None):
     entries = history_processor.build_journal_entries(rows, user)
     upper = _day_start(cursor[0]) if cursor is not None else None
     lower = _day_start(rows[-1][0]) if has_next and rows else start
+    entries += events_feed.entries(user, lower, upper)
     return music_journal.merge(entries, user, lower, upper), rows, has_next
 
 
@@ -36,6 +38,7 @@ def recent(user, limit=5):
     rows, _ = history_processor.get_journal_page(user, limit=limit)
     entries = history_processor.build_journal_entries(rows, user)
     since = _day_start(timezone.now() - timedelta(days=HOME_DAYS))
+    entries += events_feed.entries(user, since)
     return music_journal.merge(entries, user, since)[:limit]
 
 

@@ -5,7 +5,7 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from catalog import merge
+from catalog import merge, taxonomy
 from catalog.models import BookDetail, ComicDetail, Kind, Work
 
 
@@ -67,6 +67,8 @@ def edit_facets(request, work_id):
         detail.narrator = post.get("narrator", "")[:200]
         detail.pages = int(post["pages"]) if post.get("pages", "").isdigit() else None
         detail.audiobook = bool(post.get("audiobook"))
+        category = post.get("category", "")
+        detail.category = category if category in taxonomy.names() else ""
         detail.save()
     return redirect("ml_work", work_id=work.id)
 
@@ -79,7 +81,10 @@ def browse(request):
         works = Work.objects.filter(kind=Kind.BOOK).select_related("book", "item")
         if request.GET.get("audiobook"):
             works = works.filter(book__audiobook=True)
-        filters = []
+        value = request.GET.get("category", "")
+        if value:
+            works = works.filter(book__category=value)
+        filters = [("category", "Category", [(n, n) for n in taxonomy.names()], value)]
     else:
         kind = Kind.COMIC
         works = Work.objects.filter(kind=Kind.COMIC).select_related("comic", "item")

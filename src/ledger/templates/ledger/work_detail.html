@@ -52,6 +52,8 @@
         {% thread work %}
       </section>
 
+      {% include "social/_visibility.html" %}
+
       {# Connections #}
       {% include "ledger/_connections.html" %}
       {% include "relations/_work_links.html" %}
@@ -66,7 +68,25 @@
           <input name="review" placeholder="short note" class="bg-[#23272b] rounded px-2 py-1 flex-1">
           <button class="bg-indigo-600 rounded px-3 py-1">Log</button>
         </form>
+        {% if history %}
+          <h3 class="font-medium mt-4 text-sm text-gray-400">History</h3>
+          <ul class="text-sm">{% for h in history %}<li class="py-1"><span class="text-gray-500">{{ h.date|date:"d-m-Y" }}</span> {% for c in h.changes %}{{ c.description }}{% if not forloop.last %}, {% endif %}{% endfor %}</li>{% endfor %}</ul>
+        {% endif %}
       </section>
+
+      {% if work.kind != "game" %}
+      <section class="rounded-lg bg-[#2c3136] p-4 text-sm" id="editions">
+        <h2 class="font-medium mb-2">Editions</h2>
+        <ul class="mb-2">{% for e in editions %}<li class="py-1">{{ e.title|default:e.number }}{% if e.release_date %}, {{ e.release_date|date:"Y" }}{% endif %}
+          {% if not e.item_id %}<form method="post" action="{% url 'ml_edition' work.id %}" class="inline">{% csrf_token %}<input type="hidden" name="remove" value="{{ e.id }}"><button class="text-gray-400">Remove</button></form>{% endif %}</li>
+          {% empty %}<li class="text-gray-400">No editions recorded.</li>{% endfor %}</ul>
+        <form method="post" action="{% url 'ml_edition' work.id %}" class="flex flex-wrap gap-2">{% csrf_token %}
+          <input name="title" required placeholder="Extended cut, audiobook, deluxe" aria-label="Edition name" class="bg-[#23272b] rounded px-2 py-1">
+          <input name="released" type="date" aria-label="Release date" class="bg-[#23272b] rounded px-2 py-1">
+          <button class="bg-indigo-600 rounded px-3 py-1">Add</button>
+        </form>
+      </section>
+      {% endif %}
 
       {% if experiences or progress %}
       <section class="rounded-lg bg-[#2c3136] p-4" id="status">

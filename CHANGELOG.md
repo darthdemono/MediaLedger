@@ -18,6 +18,10 @@
 - What next, parity report, Courses and Plugins pages; a preferred search source per medium; Goodreads export.
 - YouTube playlist and channel links; next-day alerts for followed fixtures.
 - Backup jobs can copy to a second folder. The entrypoint no longer rewrites system files.
+- Sharing per entry, rating and words (only me, friends, a friend group, public), friend groups, shared and public lists, and Atom feeds of public entries and lists. Nothing is shared until you choose it.
+- "Watched together" on a plan logs an entry for everyone who answered in.
+- Bulk edit page with preview and undo, editions on work pages, work history on work pages, book categories, a component gallery.
+- Logs, comments, plans and bulk edits show in the Journal and on Home.
 
 ### Fixed
 

@@ -3,6 +3,8 @@
 # ruff: noqa: DJ008
 from django.db import models
 
+from catalog import taxonomy
+
 
 class Kind(models.TextChoices):
     """Work kinds. Anime, audiobook, board game and similar are facets."""
@@ -167,6 +169,12 @@ class BookDetail(models.Model):
     pages = models.PositiveIntegerField(null=True, blank=True)
     narrator = models.CharField(max_length=200, blank=True, default="")
     audiobook = models.BooleanField(default=False)
+    category = models.CharField(
+        max_length=32,
+        blank=True,
+        default="",
+        choices=[(name, name) for name in taxonomy.names()],
+    )
 
 
 class ComicDetail(models.Model):
