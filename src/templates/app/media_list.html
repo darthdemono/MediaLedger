@@ -152,7 +152,11 @@
           <div class="bg-[#39404b] rounded-full p-4 w-16 h-16 mx-auto mb-4 flex items-center justify-center">
             {% include "app/icons/edit.svg" with classes="w-8 h-8 text-gray-400" %}
           </div>
-          <h3 class="text-xl font-semibold mb-2">{% blocktrans with media_type_label=media_type|media_type_readable %}No {{ media_type_label }} Tracked Yet{% endblocktrans %}</h3>
+          {% if request.GET.shelf or request.GET.audiobook or request.GET.category or request.GET.search %}
+            <h3 class="text-xl font-semibold mb-2">{% trans "Nothing matches this filter" %}</h3>
+          {% else %}
+            <h3 class="text-xl font-semibold mb-2">{% blocktrans with media_type_label=media_type|media_type_readable %}No {{ media_type_label }} Tracked Yet{% endblocktrans %}</h3>
+          {% endif %}
           {% if request.user == target_user %}
             <p class="text-gray-400 mb-6">
               {% blocktrans trimmed with media_type_plural=media_type|media_type_readable_plural past_verb=media_type|media_past_verb %}

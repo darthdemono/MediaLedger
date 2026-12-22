@@ -6,7 +6,7 @@
       <h1 class="text-2xl font-semibold tracking-tight">Library</h1>
       <p class="mt-1 text-sm text-gray-400">{% if public %}{{ target_user.username }}'s library. {{ total }} entries.{% else %}What you have now. {{ total }} entries. Not a list of what you play. Hide entries or a whole store from your public pages with the buttons below.{% endif %}</p>
     </div>
-    <form method="get" class="flex gap-2 text-sm">
+    <form method="get" class="flex flex-wrap gap-2 text-sm">
       {% if store %}<input type="hidden" name="store" value="{{ store }}">{% endif %}
       <select name="kind" class="bg-[#1d2125] border border-[#2c3136] rounded-md px-2 py-1.5">
         <option value="">All kinds</option>
@@ -41,5 +41,5 @@
       <p class="col-span-full py-4 text-gray-400">Nothing here.</p>
     {% endfor %}
   </div>
-  <p class="mt-6 text-sm"><a class="text-indigo-400 hover:underline" href="{% url 'ml_import_library' %}">Import a store library</a> &middot; <a class="text-indigo-400 hover:underline" href="{% url 'ml_duplicates' %}">Find duplicates</a> &middot; <a class="text-indigo-400 hover:underline" href="{% url 'ml_rip_queue' %}">Rip queue</a> &middot; <a class="text-indigo-400 hover:underline" href="{% url 'ml_catch_up' %}">Catch up</a></p>
+  {% if not public %}<p class="mt-6 text-sm"><a class="text-indigo-400 hover:underline" href="{% url 'ml_import_library' %}">Import a store library</a> &middot; <a class="text-indigo-400 hover:underline" href="{% url 'ml_duplicates' %}">Find duplicates</a> &middot; <a class="text-indigo-400 hover:underline" href="{% url 'ml_rip_queue' %}">Rip queue</a> &middot; <a class="text-indigo-400 hover:underline" href="{% url 'ml_catch_up' %}">Catch up</a></p>{% endif %}
 {% endblock content %}

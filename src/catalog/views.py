@@ -178,9 +178,10 @@ def visual(request, shelf):
         "score": lambda m: -(m.score if m.score is not None else -1),
     }
     rows.sort(key=lambda m: (keys[sort](m), m.item.title.casefold()))
+    adds = "comic" if shelf == "comics" else "manga"
     context = {
         "label": label,
-        "add_types": [t for t in ("manga", "comic") if t in enabled],
+        "add_types": [adds] if adds in enabled else [],
         "shelf": shelf,
         "rows": rows,
         "layout": user.update_preference("manga_layout", request.GET.get("layout")),
