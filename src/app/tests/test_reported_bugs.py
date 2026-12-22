@@ -103,6 +103,7 @@ class ReportedBugs(TestCase):
     def test_visitor_menu_has_no_season_list(self):
         """Seasons live under their show, so no menu offers them on their own."""
         self.user.season_enabled = True
+        self.user.nav_prefs = {"_empty": "show"}
         self.user.save()
         response = self.client.get(reverse("public_home", args=["u"]))
         self.assertContains(response, reverse("medialist", args=["u", "tv"]))

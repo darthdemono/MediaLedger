@@ -256,8 +256,12 @@ def _source_choices(user):
 @require_http_methods(["GET", "POST"])
 def preferences(request):
     """Render the preferences settings page."""
-    media_types = MediaTypes.values
-    media_types.remove(MediaTypes.EPISODE.value)
+    # seasons follow their show and episodes follow their season
+    media_types = [
+        value
+        for value in MediaTypes.values
+        if value not in (MediaTypes.SEASON.value, MediaTypes.EPISODE.value)
+    ]
     watch_provider_regions = tmdb.watch_provider_regions()
 
     if request.method == "GET":
@@ -265,7 +269,11 @@ def preferences(request):
             request,
             "users/preferences.html",
             {
-                "media_types": media_types,
+                "media_groups": [
+                    (label, [t for t in media_types if navigation.CATEGORY[t] == key])
+                    for key, label in navigation.LABELS.items()
+                    if key in navigation.CATEGORY.values()
+                ],
                 "quick_watch_date_choices": QuickWatchDateChoices.choices,
                 "date_format_choices": DateFormatChoices.choices,
                 "time_format_choices": TimeFormatChoices.choices,
@@ -302,6 +310,7 @@ def preferences(request):
             f"{media_type}_enabled",
             media_type in media_types_checked,
         )
+    request.user.season_enabled = MediaTypes.TV.value in media_types_checked
 
     chosen = {}
     for media_type, _label, _choices, then in _source_choices(request.user):
@@ -380,7 +389,7 @@ def nav_settings(request):
     context = {
         "rows": list(navigation.flat(shown)),
         "empty_modes": navigation.EMPTY_MODES,
-        "empty_mode": (user.nav_prefs or {}).get(navigation.EMPTY_KEY, "hide"),
+        "empty_mode": (user.nav_prefs or {}).get(navigation.EMPTY_KEY, "public"),
     }
     return render(request, "users/nav_settings.html", context)
 

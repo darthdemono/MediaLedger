@@ -46,12 +46,12 @@ class PageTests(TestCase):
     def setUp(self):
         """Create and log in a user."""
         self.user = get_user_model().objects.create_user("u", password="x")  # noqa: S106
+        self.user.nav_prefs = {"_empty": "show"}
+        self.user.save()
         self.client.force_login(self.user)
 
     def test_sidebar_groups(self):
         """The sidebar has categories with sub-items and no stray settings pages."""
-        self.user.nav_prefs = {"_empty": "show"}
-        self.user.save()
         page = self.client.get(reverse("ml_franchises")).content.decode()
         for label in (
             "Watch",

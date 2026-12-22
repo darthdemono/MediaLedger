@@ -293,18 +293,21 @@
       <div class="mb-5">
         <div class="flex items-center mb-4">
           {% include "app/icons/four-square.svg" with classes="w-5 h-5 text-indigo-400 mr-2" %}
-          <h3 class="text-lg font-semibold">{% trans "Media Types" %}</h3>
+          <h3 class="text-lg font-semibold">{% trans "What you track" %}</h3>
         </div>
         <p class="text-gray-400 mb-4 text-sm">
-          {% trans "Control which media types are visible throughout the app (sidebar, search, calendar, notifications)." %}
+          {% trans "Switched-off types leave the sidebar, search, calendar and notifications." %}
+          <a class="text-indigo-400 hover:underline" href="{% url 'nav_settings' %}">{% trans "Shelves, order and empty entries are set under Sidebar." %}</a>
         </p>
 
+        {% for group, types in media_groups %}
+        <h4 class="text-sm font-medium text-gray-300 mt-4 mb-2">{{ group }}</h4>
         <div class="grid gap-3 md:grid-cols-3">
-          {% for media_type in media_types %}
+          {% for media_type in types %}
             <div class="flex items-center justify-between p-3 bg-[#39404b] rounded-md">
               <div class="flex items-center text-gray-400">
                 {% icon media_type is_active=False %}
-                <span class="text-gray-200 text-sm ml-2">{{ media_type|media_type_readable_plural }}</span>
+                <span class="text-gray-200 text-sm ml-2">{% if media_type == "manga" %}{% trans "Manga, manhwa, manhua" %}{% else %}{{ media_type|media_type_readable_plural }}{% endif %}</span>
               </div>
               <label class="relative inline-flex items-center cursor-pointer">
                 {% with enabled_field=media_type|add:"_enabled" %}
@@ -320,6 +323,7 @@
             </div>
           {% endfor %}
         </div>
+        {% endfor %}
       </div>
 
       {% if source_choices %}
@@ -330,7 +334,7 @@
             <label class="flex items-center justify-between gap-3 text-sm text-gray-200 mb-2">
               {{ label }}
               <select name="source_{{ media_type }}"
-                      class="p-2 bg-[#39404b] rounded-md text-white text-sm border border-gray-600">
+                      class="w-56 shrink-0 p-2 bg-[#39404b] rounded-md text-white text-sm border border-gray-600">
                 <option value="">{% trans "Default" %}</option>
                 {% for value, name, selected in choices %}
                   <option value="{{ value }}" {% if selected %}selected{% endif %}>{{ name }}</option>
@@ -341,7 +345,7 @@
               <label class="flex items-center justify-between gap-3 text-sm text-gray-400 mb-2">
                 {% blocktrans %}{{ label }}, then{% endblocktrans %}
                 <select name="then_{{ media_type }}"
-                        class="p-2 bg-[#39404b] rounded-md text-white text-sm border border-gray-600">
+                        class="w-56 shrink-0 p-2 bg-[#39404b] rounded-md text-white text-sm border border-gray-600">
                   <option value="">{% trans "Default" %}</option>
                   {% for value, name, selected in then %}
                     <option value="{{ value }}" {% if selected %}selected{% endif %}>{{ name }}</option>

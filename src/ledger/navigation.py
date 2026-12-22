@@ -59,8 +59,8 @@ ALWAYS_OPEN = {"watch", "play", "visual", "reading", "listen"}
 # nav_prefs key holding where empty libraries are hidden.
 EMPTY_KEY = "_empty"
 EMPTY_MODES = (
-    ("hide", "Hide everywhere"),
     ("public", "Hide from visitors only"),
+    ("hide", "Hide everywhere"),
     ("own", "Hide in my menu only"),
     ("show", "Show everything"),
 )
@@ -261,7 +261,7 @@ def flat(nodes, depth=0):
         yield from flat(node["children"], depth + 1)
 
 
-def read_prefs(nodes, post, old):
+def read_prefs(nodes, post, old):  # noqa: C901 - one branch per form field
     """Return the prefs the settings form asks for, keeping only real changes."""
     if "reset" in post:
         return {}
@@ -271,10 +271,11 @@ def read_prefs(nodes, post, old):
             positions[node["key"]] = (index + 1) * 10
     # keys not on screen now (a disabled type, an unfollowed sport) are kept
     prefs = dict(old or {})
-    prefs.pop(EMPTY_KEY, None)
     mode = post.get("empty_mode")
-    if mode in dict(EMPTY_MODES) and mode != "hide":
+    if mode in dict(EMPTY_MODES):
         prefs[EMPTY_KEY] = mode
+        if mode == "public":  # the default
+            del prefs[EMPTY_KEY]
     for node, _depth in flat(nodes):
         key = node["key"]
         own = {} if f"show_{key}" in post else {"hidden": True}
@@ -317,7 +318,7 @@ def has_items(user, media_type, query=None):
 
 def hides_empty(user, where):
     """Return True when empty libraries leave this menu: "own" or "public"."""
-    mode = (user.nav_prefs or {}).get(EMPTY_KEY, "hide")
+    mode = (user.nav_prefs or {}).get(EMPTY_KEY, "public")
     return mode in ("hide", where)
 
 
