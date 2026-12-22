@@ -8536,6 +8536,9 @@ components:
         oses:
           type: string
           maxLength: 120
+        format:
+          type: string
+          maxLength: 30
       required:
       - image
       - media_id
