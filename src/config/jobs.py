@@ -298,6 +298,7 @@ def start():
         "relations.tasks",
         "ledger.tasks",
         "listens.tasks",
+        "sports.tasks",
     ):
         importlib.import_module(module)
     _ensure_worker()

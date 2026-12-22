@@ -32,4 +32,5 @@ urlpatterns = [
     path("rip-queue/", queue_views.rip_queue, name="ml_rip_queue"),
     path("catch-up/", queue_views.catch_up, name="ml_catch_up"),
     path("video/add", views.add_video, name="ml_add_video"),
+    path("video/history", views.import_watch_history, name="ml_watch_history"),
 ]

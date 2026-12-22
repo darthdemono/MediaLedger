@@ -61,9 +61,8 @@ def _channel(info):
     return work
 
 
-def add_video(user, url, fetch=oembed):
-    """Add (or find) the video, link it to its channel, plan it. Idempotent."""
-    vid = video_id(url)
+def _work(vid, fetch):
+    """Find the video, or create it and link it to its channel."""
     found = ExternalId.objects.filter(namespace="youtube", value=vid).first()
     if found:
         work = found.work
@@ -84,6 +83,23 @@ def add_video(user, url, fetch=oembed):
                 type=Relation.Type.CONTAINS,
                 defaults={"source": "youtube"},
             )
+    return work
+
+
+def work_from_history(vid, row):
+    """Make the video from a Takeout row, without asking YouTube."""
+    channel = (row.get("subtitles") or [{}])[0]
+    info = {
+        "title": str(row.get("title", "")).removeprefix("Watched ")[:200],
+        "author_name": channel.get("name", ""),
+        "author_url": channel.get("url", ""),
+    }
+    return _work(vid, lambda _: info)
+
+
+def add_video(user, url, fetch=oembed):
+    """Add (or find) the video, link it to its channel, plan it. Idempotent."""
+    work = _work(video_id(url), fetch)
     Progress.objects.get_or_create(
         user=user, work=work, mode="default", defaults={"status": "Planning"}
     )

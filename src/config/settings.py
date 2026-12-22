@@ -688,6 +688,9 @@ USER_MESSAGE_RETENTION_DAYS = config(
     default=30,
     cast=int,
 )
+# TheSportsDB publishes "123" as its free key
+SPORTSDB_KEY = config("SPORTSDB_KEY", default="123")
+
 JOBS_SCHEDULE = {
     "reload_calendar": {
         "task": "Reload calendar",
@@ -716,6 +719,7 @@ JOBS_SCHEDULE = {
     "sync_navidrome": {"task": "Sync Navidrome listens", "schedule": 60 * 10},
     "sync_jellyfin_history": {"task": "Sync Jellyfin history", "schedule": 60 * 10},
     "fill_anime_formats": {"task": "Fill anime formats", "schedule": 60 * 60},
+    "sync_fixtures": {"task": "Sync fixtures", "schedule": 60 * 60 * 12},
     "cleanup_user_messages": {
         "task": "Cleanup user messages",
         "schedule": 60 * 60 * 24,  # every 24 hours

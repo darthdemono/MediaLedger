@@ -15,7 +15,16 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from catalog.models import Work
 from gameplay import panel
-from ledger import backfill, markdown, policy, services, upgrade, vault, video
+from ledger import (
+    backfill,
+    markdown,
+    policy,
+    services,
+    takeout,
+    upgrade,
+    vault,
+    video,
+)
 from ledger.jsonl_export import export_jsonl
 from ledger.jsonl_import import import_jsonl
 from ledger.models import BackupRun, Experience, Opinion, Progress
@@ -106,6 +115,23 @@ def add_video(request):
         messages.error(request, "Could not reach YouTube to read the title")
         return redirect("ml_videos")
     return redirect("ml_work", work.id)
+
+
+@login_required
+@require_POST
+def import_watch_history(request):
+    """Log the YouTube watches in a Google Takeout watch-history.json."""
+    upload = request.FILES.get("file")
+    if upload is None:
+        messages.error(request, "Choose a watch-history.json file")
+        return redirect("ml_videos")
+    try:
+        added = takeout.import_history(request.user, upload.read())
+    except video.VideoError as e:
+        messages.error(request, str(e))
+    else:
+        messages.success(request, f"Added {added} watches.")
+    return redirect("ml_videos")
 
 
 @login_required

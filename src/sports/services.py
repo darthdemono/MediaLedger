@@ -2,7 +2,7 @@
 
 from decimal import Decimal, InvalidOperation
 
-from sports.models import Attendance, Event
+from sports.models import Attendance, Event, Follow
 
 MAX_RATING = 5
 
@@ -17,7 +17,7 @@ def add_event(*, source="manual", source_ref="", **fields):
     return Event.objects.create(source=source, **fields)
 
 
-def attend(user, event, status, rating=None, note=""):
+def attend(user, event, status, rating=None, note="", moments="", *, classic=False):
     """Set my status (and optional rating, 0.5 to 5) for an event."""
     if status not in Attendance.Status.values:
         msg = f"Unknown status: {status}"
@@ -36,6 +36,30 @@ def attend(user, event, status, rating=None, note=""):
     row, _ = Attendance.objects.update_or_create(
         user=user,
         event=event,
-        defaults={"status": status, "rating": rating, "note": note},
+        defaults={
+            "status": status,
+            "rating": rating,
+            "note": note,
+            "moments": moments,
+            "classic": classic,
+        },
     )
     return row
+
+
+def followed_events(user):
+    """Events from followed competitions and teams, plus the ones I logged."""
+    follows = Follow.objects.filter(user=user)
+    comps = {f.name.casefold() for f in follows if f.kind == Follow.Kind.COMPETITION}
+    teams = {f.name.casefold() for f in follows if f.kind == Follow.Kind.TEAM}
+    logged = set(
+        Attendance.objects.filter(user=user).values_list("event_id", flat=True)
+    )
+    # ponytail: filters in Python over every event; index when there are many
+    return [
+        e
+        for e in Event.objects.all()
+        if e.id in logged
+        or e.competition.casefold() in comps
+        or teams.intersection(str(p).casefold() for p in e.participants)
+    ]
