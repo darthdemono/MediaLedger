@@ -14,6 +14,9 @@
 - Activity stream, side rail, phone bottom bar, list column picker and density.
 - Plan answers, votes, planned dates and calendar feeds; followed fixtures, spoiler folding, key moments.
 - Achievements, yearly rewind, taste profile, weekly catch-up digest, YouTube history import, Letterboxd, MAL and AniList exports.
+- Settings, Lists: choose which statuses list pages hide, show Wants in the sidebar, and decide whether guessed add-ons hide before you accept them.
+- Weekly catch-up: on or off, weekday, days back and ahead, and media kinds.
+- Calendar links with their own read-only key, created and revoked under API keys. Breaking: old feed links that use the account token stop working.
 
 ### Fixed
 
