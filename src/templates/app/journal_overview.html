@@ -18,11 +18,11 @@
   </div>
   <div class="grid lg:grid-cols-2 gap-4 mb-6">
     <section class="bg-[#2a2f35] rounded-xl p-4 ring-1 ring-white/5">
-      <h2 class="font-bold mb-3">{% trans "By medium" %}</h2>
+      <h2 class="font-bold mb-3">{% trans "Finished, by type" %}</h2>
       {% for row in by_medium %}
         <div class="mb-2">
-          <div class="flex justify-between text-sm"><span>{{ row.type|media_type_readable_plural }}</span><span class="text-gray-400">{{ row.completed }} {% trans "finished" %}, {{ row.added }} {% trans "added" %}</span></div>
-          <div class="h-1.5 rounded bg-white/10 overflow-hidden"><div class="h-full bg-indigo-500" style="width: {% widthratio row.completed|add:row.added max_medium 100 %}%"></div></div>
+          <div class="flex justify-between text-sm"><span>{{ row.type|media_type_readable_plural }}</span><span class="text-gray-400">{{ row.completed }} {% trans "finished" %} <span class="text-gray-500">&middot; {{ row.added }} {% trans "added" %}</span></span></div>
+          <div class="h-1.5 rounded bg-white/10 overflow-hidden"><div class="h-full bg-indigo-500" style="width: {% widthratio row.completed max_medium 100 %}%"></div></div>
         </div>
       {% empty %}<p class="text-sm text-gray-400">{% trans "Nothing in this period." %}</p>{% endfor %}
     </section>
@@ -33,12 +33,30 @@
           <li class="flex items-center gap-3">
             <img class="w-9 h-12 rounded object-cover bg-[#3e454d]" src="{{ g.item.image }}" alt="" loading="lazy">
             <a class="flex-1 min-w-0 truncate hover:text-indigo-400" href="{{ g.item|media_url }}">{{ g.item.title }}</a>
-            <span class="text-sm text-gray-400">{{ g|shown_progress:user }}</span>
+            <span class="text-sm text-gray-400 text-right">{% if all_time %}{{ g|shown_progress:user }}{% else %}+{{ g.period_minutes|played_time:user }} <span class="block text-xs text-gray-500">{{ g|shown_progress:user }} {% trans "total" %}</span>{% endif %}</span>
           </li>
         {% empty %}<li class="text-sm text-gray-400">{% trans "No play time in this period." %}</li>{% endfor %}
       </ol>
     </section>
   </div>
+  {% if top_rated and not public %}
+    <div class="grid md:grid-cols-3 gap-4 mb-6">
+      {% for type, rows in top_rated %}
+        <section class="bg-[#2a2f35] rounded-xl p-4 ring-1 ring-white/5">
+          <h2 class="font-bold mb-3">{% trans "Highest rated" %}: {{ type|media_type_readable_plural }}</h2>
+          <ol class="space-y-2">
+            {% for m in rows %}
+              <li class="flex items-center gap-3">
+                <img class="w-9 h-12 rounded object-cover bg-[#3e454d]" src="{{ m.item.image }}" alt="" loading="lazy">
+                <a class="flex-1 min-w-0 truncate hover:text-indigo-400" href="{{ m.item|media_url }}">{{ m.item.title }}</a>
+                <span class="text-sm text-amber-300">{{ m.score|score_text:user }}</span>
+              </li>
+            {% endfor %}
+          </ol>
+        </section>
+      {% endfor %}
+    </div>
+  {% endif %}
   <div class="grid md:grid-cols-3 gap-4">
     <section class="bg-[#2a2f35] rounded-xl p-4 ring-1 ring-white/5"><h2 class="font-bold mb-3">{% trans "Top artists" %}</h2><ol class="space-y-1">{% for a in artists %}<li class="flex justify-between"><span class="truncate">{{ a.artist }}</span><span class="text-gray-400">{{ a.n }}</span></li>{% endfor %}</ol></section>
     <section class="bg-[#2a2f35] rounded-xl p-4 ring-1 ring-white/5"><h2 class="font-bold mb-3">{% trans "Top tracks" %}</h2><ol class="space-y-1">{% for t in tracks %}<li class="flex justify-between"><span class="truncate">{{ t.track }} <span class="text-gray-400">{{ t.artist }}</span></span><span class="text-gray-400">{{ t.n }}</span></li>{% endfor %}</ol></section>

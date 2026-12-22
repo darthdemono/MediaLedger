@@ -758,6 +758,15 @@ def shown_progress(media, user):
 
 
 @register.filter
+def played_time(minutes, user):
+    """Return game play time in the user's unit, or as hours and minutes."""
+    unit = getattr(user, "time_unit", "")
+    if unit:
+        return formatters.duration(minutes, unit)
+    return helpers.minutes_to_hhmm(minutes)
+
+
+@register.filter
 def hours_for(hours, user):
     """Return a number of hours in the user's time unit."""
     unit = getattr(user, "time_unit", "")

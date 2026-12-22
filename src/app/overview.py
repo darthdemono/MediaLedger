@@ -3,7 +3,7 @@
 from datetime import timedelta
 
 from django.apps import apps
-from django.db.models import Count, Sum
+from django.db.models import Count
 from django.utils import timezone
 
 from app.models import MediaTypes, Status
@@ -18,6 +18,8 @@ PERIODS = [
 KEYS = {key for key, _label, _d in PERIODS}
 SKIP = {MediaTypes.SEASON.value, MediaTypes.EPISODE.value}
 TOP_GAMES = 8
+TOP_RATED = 5
+RATED = (MediaTypes.MOVIE.value, MediaTypes.TV.value, MediaTypes.ANIME.value)
 
 
 def start_of(period):
@@ -33,30 +35,80 @@ def _models(user, off):
             yield media_type, apps.get_model("app", media_type)
 
 
+def _finished_q(media_type, model, start):
+    """Return the filter for "watched or finished since start"."""
+    if not start:
+        return {}
+    if media_type == MediaTypes.TV.value:
+        return {"seasons__episodes__end_date__gte": start}
+    names = {f.name for f in model._meta.get_fields()}
+    date_field = "end_date" if "end_date" in names else "created_at"
+    return {f"{date_field}__gte": start}
+
+
+def _top_rated(user, start, off):
+    """Return [(media_type, [media])], the best scored titles watched in the period."""
+    out = []
+    for media_type, model in _models(user, off):
+        if media_type not in RATED:
+            continue
+        rows = (
+            model.objects.filter(user=user, score__isnull=False)
+            .filter(**_finished_q(media_type, model, start))
+            .select_related("item")
+            .order_by("-score", "item__title")
+            .distinct()[:TOP_RATED]
+        )
+        if rows:
+            out.append((media_type, list(rows)))
+    return out
+
+
 def _by_medium(user, start, off):
     """Return [{type, completed, added}] for every medium that has something."""
     rows = []
     for media_type, model in _models(user, off):
         mine = model.objects.filter(user=user)
         added = mine.filter(created_at__gte=start) if start else mine
-        done = mine.filter(status=Status.COMPLETED.value)
-        if start:
-            names = {f.name for f in model._meta.get_fields()}
-            date_field = "end_date" if "end_date" in names else "created_at"
-            done = done.filter(**{f"{date_field}__gte": start})
+        done = (
+            mine.filter(status=Status.COMPLETED.value)
+            .filter(**_finished_q(media_type, model, start))
+            .distinct()
+        )
         counts = {"type": media_type, "completed": done.count(), "added": added.count()}
         if counts["completed"] or counts["added"]:
             rows.append(counts)
     return sorted(rows, key=lambda r: (-r["completed"], -r["added"]))
 
 
-def _top_games(user, start):
-    """Most played games by tracked time, among those touched in the period."""
+def _played(user, start):
+    """Return games with play time in the period, most first.
+
+    Each row carries period_minutes: the total now minus the total at the start of
+    the period, read from history. A total imported in one go counts as nothing,
+    because when it was played is unknown.
+    """
     model = apps.get_model("app", MediaTypes.GAME.value)
     rows = model.objects.filter(user=user, progress__gt=0).select_related("item")
-    if start:
-        rows = rows.filter(progressed_at__gte=start)
-    return list(rows.order_by("-progress")[:TOP_GAMES])
+    if not start:
+        rows = list(rows)
+        for game in rows:
+            game.period_minutes = game.progress
+    else:
+        rows = list(rows.filter(progressed_at__gte=start))
+        before, first = {}, {}
+        history = model.history.filter(id__in=[g.id for g in rows]).order_by(
+            "history_date", "history_id"
+        )
+        for pk, when, total in history.values_list("id", "history_date", "progress"):
+            first.setdefault(pk, total)
+            if when < start:
+                before[pk] = total
+        for game in rows:
+            base = before.get(game.id, first.get(game.id, game.progress))
+            game.period_minutes = max(game.progress - base, 0)
+        rows = [g for g in rows if g.period_minutes]
+    return sorted(rows, key=lambda g: (-g.period_minutes, g.item.title))
 
 
 def build(user, period, off=frozenset()):
@@ -68,14 +120,8 @@ def build(user, period, off=frozenset()):
     qs = listen_stats.listens(user, start)
     if "music" in off:
         qs = qs.none()
-    games = [] if "game" in off else _top_games(user, start)
-    game_model = apps.get_model("app", MediaTypes.GAME.value)
-    played = game_model.objects.filter(user=user, progress__gt=0)
-    if start:
-        played = played.filter(progressed_at__gte=start)
-    if "game" in off:
-        played = played.none()
-    minutes = played.aggregate(total=Sum("progress"))["total"] or 0
+    games = [] if "game" in off else _played(user, start)
+    minutes = sum(g.period_minutes for g in games)
     by_medium = _by_medium(user, start, off)
     return {
         "period": period,
@@ -96,16 +142,18 @@ def build(user, period, off=frozenset()):
             (
                 round(minutes / 60),
                 "Hours of games",
-                "Tracked play time of games touched in this period",
+                "Play time recorded as played in this period",
             ),
-            (played.count(), "Games played", "Games with tracked play time"),
+            (len(games), "Games played", "Games whose play time grew"),
         ],
         "by_medium": by_medium,
-        "top_games": games,
+        "top_games": games[:TOP_GAMES],
+        "all_time": not start,
+        "top_rated": _top_rated(user, start, off),
         "artists": listen_stats.top_artists(qs, 8),
         "tracks": listen_stats.top_tracks(qs, 8),
         "releases": listen_stats.top_releases(qs, 8),
-        "max_medium": max((r["completed"] + r["added"] for r in by_medium), default=1),
+        "max_medium": max([r["completed"] for r in by_medium] + [1]),
     }
 
 
