@@ -37,6 +37,6 @@
     </div>
   {% endif %}
   {% if request.user == user and not preview %}<div class="ml-row-actions">{% include "app/components/media_card_actions.html" %}</div>{% endif %}
-  {% include "app/components/media_card_modals.html" %}
+  {% if request.user == target_user|default:user %}{% include "app/components/media_card_modals.html" %}{% endif %}
 </div>
 {% endwith %}

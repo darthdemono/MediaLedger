@@ -21,7 +21,7 @@
   {% if in_progress %}
     <section class="mb-8">
       <h2 class="text-2xl font-semibold mb-4">{% trans "In progress" %}</h2>
-      <div class="media-grid">
+      <div class="media-grid ml-journal-grid">
         {% for media in in_progress %}
           {% include "app/components/media_card.html" with media=media item=media.item title=media.item media_type=media.item.media_type from_grid=True %}
         {% endfor %}
@@ -31,7 +31,7 @@
     <section class="mb-8">
       <h2 class="text-2xl font-semibold mb-4">{% trans "Recently tracked" %}</h2>
       {% if not recent %}<p class="text-gray-400">{% trans "Nothing to show yet." %}</p>{% endif %}
-      <div class="media-grid">
+      <div class="media-grid ml-journal-grid">
         {% for media in recent %}
           {% include "app/components/media_card.html" with media=media item=media.item title=media.item media_type=media.item.media_type from_grid=True %}
         {% endfor %}
