@@ -6,6 +6,10 @@
 
 TV, anime and films line up as one Watch family.
 
+### Before you upgrade
+
+- Breaking: the old account token now works only in webhook addresses. Scripts, scrobblers, the game watcher and anything else that sent it need an API key with the matching scope (Settings, API keys), for example `listens:submit`. `ML_LEGACY_TOKEN=true` turns the old behaviour back on while you move them.
+
 ### Fixed
 
 - Searching no longer fails when a game result is one you already track, and `/serviceworker.js` no longer errors.
