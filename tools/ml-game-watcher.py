@@ -21,6 +21,7 @@ import struct
 import threading
 import time
 import urllib.request
+from datetime import datetime
 
 HEARTBEAT = 30
 
@@ -209,6 +210,72 @@ def heroic_titles():
     return found
 
 
+HEROIC_SESSIONS = (  # (launcher log, playtime store) for the Flatpak and native Heroic
+    (
+        "~/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/heroic.log",
+        "~/.var/app/com.heroicgameslauncher.hgl/config/heroic/store/timestamp.json",
+    ),
+    (
+        "~/.local/state/Heroic/logs/heroic.log",
+        "~/.config/heroic/store/timestamp.json",
+    ),
+)
+HEROIC_PROCESS = r"heroicgameslauncher|/heroic( |$)|Heroic/heroic"
+LAUNCH = re.compile(
+    r"^\((\d\d):(\d\d):(\d\d)\).*\bLaunching (.+) \(([^()\s]+)\)\s*$", re.M
+)
+
+
+def heroic_sessions(sessions=HEROIC_SESSIONS, now=None):
+    """Return {title: start time} for games Heroic launched and has not seen exit.
+
+    Heroic logs "Launching Title (app)" with a clock time, and writes lastPlayed
+    to its store only when the game closes.
+    """
+    now = now or time.time()
+    found = {}
+    for log_path, store_path in sessions:
+        try:
+            with open(os.path.expanduser(log_path), errors="replace") as f:
+                log = f.read()
+            with open(os.path.expanduser(store_path)) as f:
+                store = json.load(f)
+        except (OSError, ValueError):
+            continue
+        for hour, minute, second, title, app in LAUNCH.findall(log):
+            day = time.localtime(now)
+            start = time.mktime(
+                day[:3] + (int(hour), int(minute), int(second)) + day[6:8] + (-1,)
+            )
+            if start > now + 60:
+                start -= 86400
+            last = (store.get(app) or {}).get("lastPlayed", "")
+            try:
+                ended = datetime.fromisoformat(last.replace("Z", "+00:00")).timestamp()
+            except ValueError:
+                ended = 0
+            if ended < start - 5:
+                found[title] = start
+            else:
+                found.pop(title, None)
+    return found
+
+
+def merge_heroic(found, launched, titles):
+    """Add Heroic's running games to the process hits without listing one twice."""
+    for title, start in launched.items():
+        key = squash(short_title(title))
+        name = next((n for k, n in titles.items() if k in key), title)
+        if not any(squash(short_title(n)) == squash(short_title(name)) for n in found):
+            found[name] = start
+    return found
+
+
+def newest(found):
+    """The game started last: one source reports one game at a time."""
+    return dict([max(found.items(), key=lambda hit: hit[1])]) if found else {}
+
+
 def own_family():
     """This script's pid plus its parents, so the service that runs it is never a game."""
     pids, pid = set(), os.getpid()
@@ -263,7 +330,10 @@ def watch_auto(args):
             for key, name in heroic_titles().items():
                 titles.setdefault(key, name)  # tracked titles win over library names
             fetched = time.time()
-        now = detect(titles)
+        found = detect(titles)
+        if running(HEROIC_PROCESS):
+            merge_heroic(found, heroic_sessions(), titles)
+        now = newest(found)
         for name, start in now.items():
             live[name] = start
             body = {"title": name, "source": "This PC", "started_at": start}
@@ -271,8 +341,10 @@ def watch_auto(args):
             if text:
                 body["details"] = text
             post(args.url, args.token, body)
-        for name in set(live) - set(now):
+        gone = set(live) - set(now)
+        for name in gone:
             del live[name]
+        if gone and not now:  # a newer game replaces the old one on the server
             post(args.url, args.token, {"stopped": True, "source": "This PC"})
         time.sleep(HEARTBEAT / 2)
 
