@@ -228,11 +228,14 @@ def _attach_facts(user, media_type, page):
 
 
 def _hide_linked(user, media_type, queryset):
-    """Leave out what shows under a parent: anime seasons and game add-ons."""
+    """Leave out what shows under a parent: seasons, add-ons and editions.
+
+    A guessed game add-on hides at once; other editions only once accepted.
+    """
     if media_type == MediaTypes.GAME.value:
         return queryset.exclude(item__work__in=addons.addon_works())
     if media_type != MediaTypes.ANIME.value:
-        return queryset
+        return queryset.exclude(item__work__in=addons.addon_works(accepted_only=True))
     linked = AnimeLink.objects.filter(user=user).values("child_id")
     return queryset.exclude(item_id__in=linked)
 

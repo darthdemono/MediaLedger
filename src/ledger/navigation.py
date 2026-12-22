@@ -121,6 +121,7 @@ def build(user, path, enabled_types, kind=""):
         _item("Rip queue", reverse("ml_rip_queue"), path),
         _item("Catch up", reverse("ml_catch_up"), path),
         _item("Duplicates", reverse("ml_duplicates"), path),
+        _item("Review queue", reverse("ml_review"), path),
     ]
     groups["social"] += [
         _item("Friends and plans", reverse("ml_social"), path),

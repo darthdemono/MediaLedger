@@ -51,6 +51,10 @@ def work_detail(request, work_id):
         "relations": Relation.objects.filter(from_work=work)
         .exclude(status="rejected")
         .select_related("to_work"),
+        "addons": Relation.objects.filter(to_work=work, type=Relation.Type.ADDON)
+        .exclude(status="rejected")
+        .select_related("from_work")
+        .order_by("from_work__title"),
         "franchise_works": FranchiseMembership.objects.filter(
             franchise__in=franchise_ids
         )
