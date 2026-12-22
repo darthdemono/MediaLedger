@@ -6,6 +6,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from app.models import Item, MediaTypes, Movie, Sources, Status
+from app.public import _public_art
 from listens.ingest import record
 from listens.models import Take, Track
 
@@ -74,6 +75,13 @@ class ReadOnlyTests(TestCase):
         link = reverse("public_title", args=["joy", self.item.pk])
         self.assertIn(link, self.get("public_home"))
         self.assertIn("Film", self.get("public_title", self.item.pk))
+
+    def test_now_playing_art_is_loadable(self):
+        """A visitor gets the public cover address, never the signed-in one."""
+        items = [{"art": "/ml/now/art/cover/7"}, {"art": "/ml/now/art/nd/x"}]
+        _public_art(self.user, items)
+        self.assertEqual(items[0]["art"], reverse("ml_cover", args=["joy", 7]))
+        self.assertEqual(items[1]["art"], "")
 
     def test_sidebar_has_icons_and_marks_music(self):
         """The visitor sidebar is grouped like the owner's one."""

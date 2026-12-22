@@ -147,6 +147,8 @@ def home(request, username):
         for i in live.items(user)
         if privacy.publishes(user, sections.get(i["kind"], "media"), request.user)
     ]
+    if request.user != user:
+        _public_art(user, playing)
     return render(
         request,
         "app/public_home.html",
@@ -164,6 +166,17 @@ def home(request, username):
             "ld": _ld(user, music, recent, request.build_absolute_uri()),
         },
     )
+
+
+def _public_art(user, items):
+    """Point now-playing art where a visitor can load it, else show the letter."""
+    for item in items:
+        art = item.get("art") or ""
+        if art.startswith("/ml/now/art/cover/"):
+            release = art.rsplit("/", 1)[-1]
+            item["art"] = reverse("ml_cover", args=[user.username, release])
+        elif not art.startswith(("https://", "http://")):
+            item["art"] = ""
 
 
 def _line(text):
