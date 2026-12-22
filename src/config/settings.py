@@ -704,6 +704,10 @@ JOBS_SCHEDULE = {
         "task": "Send daily digest",
         "schedule": crontab(hour=DAILY_DIGEST_HOUR, minute=0),
     },
+    "catch_up_digest": {
+        "task": "Catch-up digest",
+        "schedule": crontab(hour=DAILY_DIGEST_HOUR, minute=5, day_of_week=1),
+    },
     "sync_ledger": {
         "task": "Sync ledger",
         "schedule": 60 * 60,  # hourly

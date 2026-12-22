@@ -3,6 +3,7 @@ from django.urls import path
 from gameplay import views
 
 urlpatterns = [
+    path("achievements/", views.achievement_table, name="gp_achievements"),
     path("<int:work_id>/mode", views.set_mode, name="gp_mode"),
     path("<int:work_id>/run", views.add_run, name="gp_run"),
     path("<int:work_id>/rank", views.add_rank, name="gp_rank"),

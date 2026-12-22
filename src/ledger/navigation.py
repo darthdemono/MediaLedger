@@ -108,6 +108,7 @@ def build(user, path, enabled_types, kind=""):
         if key in SHOWN
     ]
     groups["play"].append(_item("Game library", reverse("ml_library"), path))
+    groups["play"].append(_item("Achievements", reverse("gp_achievements"), path))
     groups["read"].append(_item("Browse by facet", reverse("ml_browse"), path))
     groups["listen"].append(_item("Music", reverse("ml_music", args=[name]), path))
     groups["events"] = [
@@ -120,6 +121,8 @@ def build(user, path, enabled_types, kind=""):
         _item("Lists", reverse("lists"), path),
         _item("Rip queue", reverse("ml_rip_queue"), path),
         _item("Catch up", reverse("ml_catch_up"), path),
+        _item("Rewind", reverse("ml_year_rewind"), path),
+        _item("Taste", reverse("ml_taste"), path),
         _item("Duplicates", reverse("ml_duplicates"), path),
         _item("Review queue", reverse("ml_review"), path),
     ]

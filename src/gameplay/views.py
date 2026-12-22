@@ -6,14 +6,22 @@ from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import get_object_or_404, redirect
+from django.core.paginator import Paginator
+from django.db.models import F
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from catalog import art
 from catalog.models import Kind, Work
 from gameplay import achievements, analyzer, warframe
-from gameplay.models import GameIdentity, PlayMode, RankSnapshot, Run
+from gameplay.models import (
+    Achievement,
+    GameIdentity,
+    PlayMode,
+    RankSnapshot,
+    Run,
+)
 
 MAX_UPLOAD = 20 * 1024 * 1024
 
@@ -21,6 +29,25 @@ MAX_UPLOAD = 20 * 1024 * 1024
 def _game(work_id):
     """Return the game work, or 404 for anything else."""
     return get_object_or_404(Work, pk=work_id, kind=Kind.GAME)
+
+
+@login_required
+def achievement_table(request):
+    """Every achievement you have recorded, unlocked first."""
+    rows = (
+        Achievement.objects.filter(user=request.user)
+        .select_related("work")
+        .order_by(F("unlocked_at").desc(nulls_last=True), "work__title", "name")
+    )
+    return render(
+        request,
+        "gameplay/achievements.html",
+        {
+            "page": Paginator(rows, 100).get_page(request.GET.get("page")),
+            "total": rows.count(),
+            "unlocked": rows.exclude(unlocked_at=None).count(),
+        },
+    )
 
 
 def _back(work):
