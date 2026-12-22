@@ -3,6 +3,7 @@ from django.views.generic import RedirectView
 
 from listens import (
     games_live,
+    lastfm_connect,
     views,
 )
 from listens import (
@@ -28,6 +29,7 @@ urlpatterns = [
     path("<str:username>/music", views.music, name="ml_music"),
     path("<str:username>/music/artist", views.artist, name="ml_artist"),
     path("<str:username>/music/rewind/<int:year>", views.rewind, name="ml_rewind"),
+    path("<str:username>/music/missing-art", views.missing_art, name="ml_missing_art"),
     path("<str:username>/music/import", views.import_music, name="ml_import_music"),
     path("<str:username>/music/add", views.add_listen, name="ml_add_listen"),
     path("<str:username>/music/artists", h.artists, name="ml_artists"),
@@ -77,6 +79,8 @@ urlpatterns = [
     path("<str:username>/music/now", t.now_page, name="ml_now"),
     path("<str:username>/music/now/card", t.now_card, name="ml_now_card"),
     path("<str:username>/connections", t.connections, name="ml_connections"),
+    path("ml/lastfm/connect", lastfm_connect.connect, name="ml_lastfm_connect"),
+    path("ml/lastfm/callback", lastfm_connect.callback, name="ml_lastfm_callback"),
     path(
         "<str:username>/music/connections",
         RedirectView.as_view(pattern_name="ml_connections"),

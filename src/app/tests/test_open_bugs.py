@@ -26,6 +26,8 @@ class OpenBugs(TestCase):
 
     def test_take_rating_is_typed_on_the_chosen_scale(self):
         """4 stars is stored as 8, and saving it again changes nothing."""
+        self.user.rating_scale = "5"
+        self.user.save()
         artist = Artist.objects.create(user=self.user, key="a", name="A")
         url = reverse("ml_take", args=["u", "artist", artist.pk])
         for _ in range(2):

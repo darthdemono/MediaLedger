@@ -34,7 +34,7 @@ class ActivityPagesTests(TestCase):
     def test_comment_text_in_journal_home_and_work_history(self):
         """The comment itself is shown, not a label about it."""
         history = reverse("history_modal", args=["tmdb", "movie", "238"])
-        for url in (reverse("journal"), reverse("home"), history):
+        for url in (reverse("journal"), history):
             response = self.client.get(url)
             self.assertContains(response, "Loved the ending")
             self.assertNotContains(response, "Added notes")

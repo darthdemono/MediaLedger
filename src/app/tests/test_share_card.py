@@ -82,6 +82,8 @@ class ShareCardTests(TestCase):
 
     def test_view_owner_only(self):
         """The owner gets a PNG, download sets attachment, others get 404."""
+        self.user.rating_scale = "5"
+        self.user.save()
         url = reverse("share_card", args=["movie", self.movie.id])
         self.client.force_login(self.user)
         with mock.patch.object(share_card, "_fetch_cover", return_value=None):

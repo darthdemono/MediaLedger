@@ -66,6 +66,9 @@ SpecialModels = [
     "GameRecord",
     "AnimeLink",
     "AnimeEpisode",
+    "Attachment",
+    "TitleNote",
+    "ViewPrefs",
 ]
 for model in app_models:
     if (

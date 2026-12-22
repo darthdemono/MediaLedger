@@ -69,6 +69,26 @@ def _browse(request, page, kind, qs, lookup, name_field):
     }
 
 
+def search(request, query):
+    """Answer the main search bar's Music choice: your artists, albums and songs."""
+    q = query.strip()
+    mine = {"user": request.user}
+
+    def found(model, field):
+        return model.objects.filter(**mine, **{f"{field}__icontains": q}).order_by(
+            field
+        )[:30]
+
+    context = {
+        "q": q,
+        "media_type": "music",
+        "artists": found(Artist, "name") if q else [],
+        "albums": found(Release, "title").prefetch_related("artists") if q else [],
+        "songs": found(Track, "title") if q else [],
+    }
+    return render(request, "listens/search.html", context)
+
+
 @login_not_required
 def artists(request, username):
     """Every artist you have heard."""

@@ -8,7 +8,7 @@ from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_POST
 
 from app import helpers
-from app.models import Item, MediaTypes
+from app.models import Attachment, Item, MediaTypes
 from catalog import merge as works
 from catalog.models import Work
 from lists.models import CustomListItem
@@ -100,6 +100,7 @@ def fold(user, source, target):
             keep.notes = "\n\n".join(filter(None, (keep.notes, row.notes)))
         keep.save()
         row.delete()
+    Attachment.objects.filter(user=user, item=source).update(item=target)
     listed = CustomListItem.objects.filter(
         item=source, custom_list__owner=user
     ).select_related("custom_list")

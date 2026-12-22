@@ -66,7 +66,15 @@ def top_tracks(qs, n=10):
         .annotate(n=Count("id"), artist=Max("artist"), track=Max("track"))
         .order_by("-n", "track")[:n]
     )
-    return [{"artist": r["artist"], "track": r["track"], "n": r["n"]} for r in rows]
+    return [
+        {
+            "artist": r["artist"],
+            "track": r["track"],
+            "n": r["n"],
+            "name_key": r["name_key"],
+        }
+        for r in rows
+    ]
 
 
 def top_releases(qs, n=10):
@@ -97,6 +105,15 @@ def year_range(year):
     return (
         datetime(year, 1, 1, tzinfo=tz),
         datetime(year + 1, 1, 1, tzinfo=tz),
+    )
+
+
+def month_range(year, month):
+    """Return (start, end) datetimes for one month."""
+    tz = timezone.get_current_timezone()
+    return (
+        datetime(year, month, 1, tzinfo=tz),
+        datetime(year + month // 12, month % 12 + 1, 1, tzinfo=tz),
     )
 
 

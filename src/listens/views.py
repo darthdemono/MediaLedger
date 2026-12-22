@@ -4,6 +4,7 @@ from datetime import timedelta
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_not_required, login_required
+from django.db.models import OuterRef, Subquery
 from django.http import Http404, JsonResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
@@ -16,7 +17,7 @@ from listens import entities, reader, stats
 from listens.api import _user
 from listens.importers import ADAPTERS, import_file
 from listens.ingest import record
-from listens.models import Artist, Track
+from listens.models import Artist, Listen, Release, Track
 from listens.reactions import REACTIONS
 from ownership.models import Entitlement
 
@@ -25,6 +26,32 @@ from ownership.models import Entitlement
 def legacy_music(request):
     """Send the old /ml/music/ address to the new one."""
     return redirect("ml_music", username=request.user.username)
+
+
+def cover_ids(owner, rows, kind):
+    """Give each top-list row the Release id whose cover stands for it (or None)."""
+    out = []
+    for r in rows:
+        if kind == "artist":
+            cover = Release.objects.filter(
+                user=owner, artists__key=fold_text(r["artist"])
+            )
+        elif kind == "album":
+            # A release key also holds the artist, so match the title itself.
+            cover = Release.objects.filter(user=owner, title__iexact=r["release"])
+            by_artist = cover.filter(artists__key=fold_text(r["artist"]))
+            cover = by_artist if by_artist.exists() else cover
+        else:
+            cover = Listen.objects.filter(
+                user=owner, name_key=r["name_key"], song__isnull=False
+            ).values("song__release_id")
+        if kind in ("artist", "album"):
+            cover = cover.order_by("-cover_url", "pk").values_list("pk", flat=True)
+        else:
+            cover = cover.values_list("song__release_id", flat=True)
+        title = r.get("track") or r.get("release") or r.get("artist")
+        out.append({**r, "title": title, "cover_id": cover.first()})
+    return out
 
 
 def _bars(rows):
@@ -48,6 +75,18 @@ def music(request, username):
     period = request.GET.get("period", "month")
     qs = reader.listens(request, page, stats.listens(owner, stats.since_period(period)))
     every = reader.listens(request, page, stats.listens(owner))
+    # the first listen of each song gets a badge (own page only: visitors see no badge)
+    first = (
+        Listen.objects.filter(user=owner, name_key=OuterRef("name_key"))
+        .order_by("listened_at", "pk")
+        .values("pk")[:1]
+    )
+    recent = every.annotate(
+        cover_id=Subquery(
+            Track.objects.filter(pk=OuterRef("song_id")).values("release_id")[:1]
+        ),
+        first_pk=Subquery(first),
+    )[:30]
     context = {
         **page,
         "period": period,
@@ -63,10 +102,15 @@ def music(request, username):
             (len(stats.artist_counts(qs)), "Artists"),
             (qs.values("name_key").distinct().count(), "Tracks"),
         ],
-        "artists": _bars(stats.top_artists(qs)),
-        "tracks": _bars(stats.top_tracks(qs)),
-        "releases": _bars(stats.top_releases(qs)),
-        "recent": every[:30],
+        "artists": _bars(cover_ids(owner, stats.top_artists(qs), "artist")),
+        "tracks": _bars(cover_ids(owner, stats.top_tracks(qs), "track")),
+        "releases": _bars(cover_ids(owner, stats.top_releases(qs), "album")),
+        "recent": recent,
+        "missing_art": Release.objects.filter(
+            user=owner, cover_url="", nav_id=""
+        ).count()
+        if not page["readonly"]
+        else 0,
         "reactions": REACTIONS,
         "section": "history",
         "tab": "overview",
@@ -76,6 +120,29 @@ def music(request, username):
         ),
     }
     return render(request, "listens/music.html", context)
+
+
+@login_required
+def missing_art(request, username):
+    """Albums with no cover found yet, so they can be fixed by hand."""
+    _own(request, username)
+    releases = (
+        Release.objects.filter(user=request.user, cover_url="", nav_id="")
+        .prefetch_related("artists")
+        .order_by("title", "pk")
+    )
+    return render(
+        request,
+        "listens/missing_art.html",
+        {
+            "releases": releases,
+            "tab": "overview",
+            "section": "history",
+            "owner": request.user,
+            "readonly": False,
+            "base": "base.html",
+        },
+    )
 
 
 @login_required

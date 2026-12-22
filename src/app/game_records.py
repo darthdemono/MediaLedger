@@ -156,7 +156,10 @@ def _from_json(user, item, body):
         ["Account name", _clean(result.get("DisplayName", ""))],
         ["Account level", result.get("PlayerLevel", "")],
         ["Mastery rank", stats.get("Rank", "")],
-        ["Time played", f"{stats.get('TimePlayedSec', 0) / 3600:.0f} h"],
+        [
+            "Time in missions (Warframe export)",
+            f"{stats.get('TimePlayedSec', 0) / 3600:.0f} h",
+        ],
         ["Missions completed", stats.get("MissionsCompleted", "")],
         ["Missions failed", stats.get("MissionsFailed", "")],
         ["Missions quit", stats.get("MissionsQuit", "")],

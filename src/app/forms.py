@@ -1,15 +1,18 @@
 import math
+from datetime import datetime
 from decimal import Decimal, InvalidOperation
 
 from django import forms
 from django.conf import settings
 from django.forms.models import model_to_dict
 from django.utils.text import format_lazy
+from django.utils.timezone import get_current_timezone
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
 from app import config, formatters
 from app.models import (
+    CHILD_TYPES,
     NO_END_STATUSES,
     TV,
     Anime,
@@ -189,7 +192,7 @@ class ManualItemForm(forms.ModelForm):
             cleaned_data["image"] = settings.IMG_NONE
 
         # Title not required for season/episode
-        if media_type in [MediaTypes.SEASON.value, MediaTypes.EPISODE.value]:
+        if media_type in CHILD_TYPES:
             if media_type == MediaTypes.SEASON.value:
                 parent = cleaned_data.get("parent_tv")
                 if not parent:
@@ -295,6 +298,8 @@ class MediaForm(forms.ModelForm):
             media_type = self.data.get("media_type")
         if user is None and getattr(self.instance, "user_id", None):
             user = self.instance.user
+        if "end_date" in self.fields:
+            self._add_precision()
         if media_type and "status" in self.fields:
             choices = config.statuses_for(media_type, user)
             if self.is_bound:
@@ -305,6 +310,43 @@ class MediaForm(forms.ModelForm):
             if current and current not in {value for value, _label in choices}:
                 choices = [*choices, (current, dict(Status.choices)[current])]
             self.fields["status"].choices = choices
+
+    def _add_precision(self):
+        """Offer "about a year" and "date unknown" next to the dates."""
+        self.fields["date_precision"] = forms.ChoiceField(
+            required=False,
+            label=_("How exact is the date"),
+            choices=self.instance._meta.get_field("date_precision").choices,
+        )
+        self.fields["about_year"] = forms.IntegerField(
+            required=False, min_value=1900, max_value=2100, label=_("About which year")
+        )
+        precision = self.instance.date_precision
+        self.initial["date_precision"] = precision
+        if precision == "year" and self.instance.end_date:
+            self.initial["about_year"] = self.instance.end_date.year
+
+    def _clean_precision(self, data):
+        """Turn "about 2023" and "date unknown" into stored values."""
+        end_date = data.get("end_date")
+        year = data.get("about_year")
+        if self.add_prefix("date_precision") not in self.data and not year:
+            if end_date != self.instance.end_date:
+                self.instance.date_precision = ""
+            return
+        precision = data.get("date_precision") or ("year" if year else "")
+        if precision == "unknown":
+            data["start_date"] = data["end_date"] = None
+        elif precision == "year":
+            year = year or (end_date and end_date.year)
+            if not year:
+                self.add_error("about_year", gettext("Give the year."))
+                return
+            data["end_date"] = datetime(year, 7, 1, 12, tzinfo=get_current_timezone())
+            start = data.get("start_date")
+            if start and start > data["end_date"]:
+                data["start_date"] = None
+        self.instance.date_precision = precision
 
     class Meta:
         """Define fields and input types."""
@@ -346,6 +388,8 @@ class MediaForm(forms.ModelForm):
     def clean(self):
         """Validate that the end date is not before the start date."""
         cleaned_data = super().clean()
+        if "date_precision" in self.fields:
+            self._clean_precision(cleaned_data)
         start_date = cleaned_data.get("start_date")
         end_date = cleaned_data.get("end_date")
         if cleaned_data.get("status") in NO_END_STATUSES:

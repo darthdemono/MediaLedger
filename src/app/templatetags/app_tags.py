@@ -8,15 +8,40 @@ from django.utils import formats, timezone
 from django.utils.dateparse import parse_date
 from django.utils.html import escape, format_html
 from django.utils.safestring import mark_safe
-from django.utils.translation import pgettext
+from django.utils.translation import gettext, pgettext
 from unidecode import unidecode
 
-from app import breakdown, config, formatters, helpers, overview
-from app.models import MediaTypes, Sources, Status
+from app import breakdown, config, formatters, helpers, overview, title_notes
+from app.models import CHILD_TYPES, MediaTypes, Sources, Status
 from ledger.richtext import _spoilers as richtext_spoilers
 from users.models import WATCH_PROVIDER_REGION_UNSET
 
 register = template.Library()
+
+
+@register.filter
+def rough_date(media):
+    """Return "About 2023" or "Date unknown", empty for an exact date."""
+    precision = getattr(media, "date_precision", "")
+    if precision == "unknown":
+        return gettext("Date unknown")
+    if precision == "year" and media.end_date:
+        year = timezone.localtime(media.end_date).year
+        return gettext("About %(year)s") % {"year": year}
+    return ""
+
+
+@register.simple_tag(takes_context=True)
+def shown_title(context, item, fallback):
+    """Return the title in the language this viewer chose."""
+    request = context.get("request")
+    return title_notes.shown_title(item, getattr(request, "user", None), fallback)
+
+
+@register.simple_tag
+def rating_choices(user):
+    """Return the rating steps labelled on this user's scale."""
+    return formatters.rating_choices(user.rating_scale)
 
 
 @register.simple_tag
@@ -272,6 +297,8 @@ def media_type_readable_plural(media_type):
         ),
     }
 
+    if media_type == "music":  # not a tracked media type, but searchable
+        return gettext("Music")
     return plural_translators[media_type]()
 
 
@@ -279,6 +306,12 @@ def media_type_readable_plural(media_type):
 def media_status_readable(media_status):
     """Return the readable media status."""
     return Status(media_status).label
+
+
+@register.filter
+def status_for(media_status, media_type):
+    """Return the status worded for a media type, such as Playing for a game."""
+    return config.status_labels(media_type).get(media_status, media_status)
 
 
 @register.filter
@@ -336,7 +369,7 @@ def get_search_media_types(user):
         }
         for media_type in enabled_types
         if media_type != MediaTypes.SEASON.value
-    ]
+    ] + [{"display": media_type_readable_plural("music"), "value": "music"}]
 
 
 @register.simple_tag
@@ -561,7 +594,7 @@ def media_url(media):
     media_id = media["media_id"] if is_dict else media.media_id
     title = media["title"] if is_dict else media.title
 
-    if media_type in [MediaTypes.SEASON.value, MediaTypes.EPISODE.value]:
+    if media_type in CHILD_TYPES:
         season_number = media["season_number"] if is_dict else media.season_number
         return reverse(
             "season_details",
@@ -746,6 +779,25 @@ def rating_display(score, user):
 def score_text(score, user):
     """Return a 0 to 10 score with its unit on the user's chosen rating scale."""
     return formatters.labelled(score, getattr(user, "rating_scale", None))
+
+
+@register.filter
+def show_progress(media):
+    """Return whether a card or row prints progress and total.
+
+    A finished manga, book or comic drops its page or chapter count.
+    """
+    # Search results you do not track have no entry at all.
+    if not media or not media.progress:
+        return False
+    kind = media.item.media_type
+    if kind == MediaTypes.MOVIE.value:
+        return False
+    return media.status != Status.COMPLETED.value or kind not in (
+        MediaTypes.MANGA.value,
+        MediaTypes.BOOK.value,
+        MediaTypes.COMIC.value,
+    )
 
 
 @register.filter

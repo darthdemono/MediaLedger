@@ -2,6 +2,7 @@
 
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 
 class Listen(models.Model):
@@ -37,6 +38,31 @@ class Listen(models.Model):
     def __str__(self):
         """Return artist and track."""
         return f"{self.artist} - {self.track}"
+
+
+class Outbound(models.Model):
+    """One listen waiting to be sent on to an outside service, or already sent."""
+
+    listen = models.ForeignKey(Listen, on_delete=models.CASCADE, related_name="+")
+    service = models.CharField(max_length=20)
+    tries = models.PositiveSmallIntegerField(default=0)
+    next_try = models.DateTimeField(default=timezone.now)
+    sent_at = models.DateTimeField(null=True, blank=True)
+    error = models.CharField(max_length=200, blank=True, default="")
+
+    class Meta:
+        """A listen goes to each service once."""
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["listen", "service"], name="listens_outbound_once"
+            )
+        ]
+        indexes = [models.Index(fields=["service", "sent_at", "next_try"])]
+
+    def __str__(self):
+        """Name the service and the listen."""
+        return f"{self.service}: {self.listen_id}"
 
 
 class ListenSource(models.Model):

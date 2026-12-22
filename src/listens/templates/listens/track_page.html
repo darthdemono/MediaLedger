@@ -26,7 +26,7 @@
       {% endfor %}
     </div>
   </section>{% endif %}
-  {% include "listens/_take.html" %}
+  <div id="take">{% include "listens/_take.html" %}</div>
   {% if not readonly %}<section class="mm-panel"><h2>Add a note</h2>
     {% include "listens/_react.html" with track_id=subject.pk listen_id="" %}
   </section>{% endif %}

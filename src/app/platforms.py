@@ -7,7 +7,9 @@ OS_CHOICES = [
     ("playstation", "PlayStation"),
     ("xbox", "Xbox"),
     ("nintendo", "Nintendo"),
-    ("mobile", "Mobile"),
+    ("android", "Android"),
+    ("ios", "iOS"),
+    ("mobile", "Mobile (other)"),
     ("web", "Web"),
 ]
 OS_LABEL = dict(OS_CHOICES)
@@ -18,7 +20,8 @@ _RULES = [
     ("playstation", ("playstation", "psp", "ps vita")),
     ("xbox", ("xbox",)),
     ("nintendo", ("nintendo", "switch", "wii", "game boy", "gamecube", "3ds")),
-    ("mobile", ("ios", "android", "iphone")),
+    ("android", ("android",)),
+    ("ios", ("ios", "iphone", "ipad")),
     ("web", ("web browser",)),
 ]
 
@@ -40,7 +43,7 @@ GROUPS = [
     ("xbox", "Xbox", ("xbox",)),
     ("playstation", "PlayStation", ("playstation",)),
     ("nintendo", "Nintendo", ("nintendo",)),
-    ("mobile", "Mobile", ("mobile",)),
+    ("mobile", "Mobile", ("mobile", "android", "ios")),
     ("web", "Web", ("web",)),
 ]
 GROUP_LABEL = {key: label for key, label, _systems in GROUPS}
@@ -57,7 +60,8 @@ def group_q(groups):
     """Return a Q that keeps games on any chosen group, or of unknown system."""
     from django.db.models import Q  # noqa: PLC0415
 
-    keep = Q(item__oses="")
+    # "" is unknown, "," is "none, on purpose": neither hides a game
+    keep = Q(item__oses="") | Q(item__oses=",")
     for key, _label, systems in GROUPS:
         if key in groups:
             for system in systems:

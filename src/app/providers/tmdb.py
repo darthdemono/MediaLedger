@@ -220,6 +220,7 @@ def movie(media_id):
             "source_url": f"https://www.themoviedb.org/movie/{media_id}",
             "media_type": MediaTypes.MOVIE.value,
             "title": response["title"],
+            "alt_titles": {"original": response.get("original_title")},
             "max_progress": 1,
             "image": get_image_url(response["poster_path"]),
             "backdrop": get_backdrop_url(response.get("backdrop_path")),
@@ -235,6 +236,14 @@ def movie(media_id):
                 "studios": get_companies(response["production_companies"]),
                 "country": get_country(response["production_countries"]),
                 "languages": get_languages(response["spoken_languages"]),
+                **get_makers(
+                    "director",
+                    (
+                        c
+                        for c in response.get("credits", {}).get("crew", [])
+                        if c.get("job") == "Director"
+                    ),
+                ),
             },
             "cast": filtered_cast,
             "total_cast_count": len(cast),
@@ -437,6 +446,7 @@ def process_tv(response):
         "source_url": f"https://www.themoviedb.org/tv/{response['id']}",
         "media_type": MediaTypes.TV.value,
         "title": response["name"],
+        "alt_titles": {"original": response.get("original_name")},
         "max_progress": num_episodes,
         "image": get_image_url(response["poster_path"]),
         "backdrop": get_backdrop_url(response.get("backdrop_path")),
@@ -455,6 +465,7 @@ def process_tv(response):
             "studios": get_companies(response["production_companies"]),
             "country": get_country(response["production_countries"]),
             "languages": get_languages(response["spoken_languages"]),
+            **get_makers("created_by", response.get("created_by", [])),
         },
         "related": {
             "seasons": get_related(
@@ -632,6 +643,12 @@ def get_languages(languages):
     if languages:
         return [language["english_name"] for language in languages]
     return None
+
+
+def get_makers(key, people):
+    """Return {key: names} for directors or creators, nothing when unknown."""
+    names = [person["name"] for person in people][:3]
+    return {key: names} if names else {}
 
 
 def get_companies(companies):
@@ -825,8 +842,10 @@ def watch_provider_regions():
                 url,
                 params=params,
             )
-        except requests.exceptions.HTTPError as error:
-            handle_error(error)
+        except requests.RequestException:
+            # a settings page must still open; nothing is cached, so it retries
+            logger.warning("TMDB watch regions unavailable")
+            return [("", _("Disabled"))]
 
         data = []
         regions = response.get("results", [])

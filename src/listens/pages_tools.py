@@ -10,7 +10,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.html import escape
 
-from listens import covers, live, reader
+from listens import covers, live, outbox, reader
+from listens.accounts import sync_user
 from listens.models import Listen, ListenSource, Release
 from listens.reactions import REACTIONS
 from listens.views import _own
@@ -142,6 +143,9 @@ def connections(request, username):
             "sources": sources,
             "endpoint": request.build_absolute_uri("/1/").rstrip("/"),
             "services": _services(sources, playing),
+            "outgoing": outbox.summary(request.user),
+            "can_connect_lastfm": request.user.is_superuser
+            or request.user == sync_user(),
             "playing": playing,
             "now": timezone.now(),
             "section": "connections",

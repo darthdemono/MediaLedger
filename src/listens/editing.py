@@ -9,7 +9,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from catalog.normalize import fold_text
-from listens import entities
+from listens import entities, outbox
 from listens.models import Artist, Listen, ListenSource, NowPlaying, Release, Track
 
 MAX_NAME = 500
@@ -151,6 +151,7 @@ def add_listen(track, when, client):
             song=track,
         )
         ListenSource.objects.create(listen=listen, source=WEB_SOURCE, source_ref=ref)
+        outbox.queue(listen, WEB_SOURCE)
 
 
 def delete_listen(user, track_id, when):

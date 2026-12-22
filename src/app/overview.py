@@ -4,9 +4,11 @@ from datetime import timedelta
 
 from django.apps import apps
 from django.db.models import Count
+from django.db.models.functions import ExtractHour
 from django.utils import timezone
 
 from app.models import MediaTypes, Status
+from gameplay.models import Run
 from listens import stats as listen_stats
 
 PERIODS = [
@@ -21,6 +23,8 @@ TOP_GAMES = 8
 WEEK, MONTH = 7, 30
 TOP_RATED = 5
 IMPORT_MINUTES = 24 * 60
+# history_change_reason values that say where a total came from
+LIVE, IMPORTED = "live", "import"
 RATED = (MediaTypes.MOVIE.value, MediaTypes.TV.value, MediaTypes.ANIME.value)
 
 
@@ -66,12 +70,43 @@ def _top_rated(user, start, off):
     return out
 
 
+BURST = 10
+
+
+def imported_ids(model, user, start):
+    """Return the entry ids since start that an import made, not the user.
+
+    New imports say so in history. Older ones are told apart by arriving in a
+    crowd: ten or more entries of one type created in the same minute.
+    """
+    mine = model.objects.filter(user=user)
+    if start:
+        mine = mine.filter(created_at__gte=start)
+    rows = list(mine.values_list("id", "created_at"))
+    out = set(
+        model.history.filter(
+            history_type="+",
+            history_change_reason=IMPORTED,
+            id__in=[pk for pk, _when in rows],
+        ).values_list("id", flat=True)
+    )
+    # ponytail: minute buckets; a burst across a minute boundary can slip through
+    minutes = {}
+    for pk, when in rows:
+        minutes.setdefault(when.replace(second=0, microsecond=0), []).append(pk)
+    for ids in minutes.values():
+        if len(ids) >= BURST:
+            out.update(ids)
+    return out
+
+
 def _by_medium(user, start, off):
     """Return [{type, completed, added}] for every medium that has something."""
     rows = []
     for media_type, model in _models(user, off):
         mine = model.objects.filter(user=user)
         added = mine.filter(created_at__gte=start) if start else mine
+        added = added.exclude(id__in=imported_ids(model, user, start))
         done = (
             mine.filter(status=Status.COMPLETED.value)
             .filter(**_finished_q(media_type, model, start))
@@ -96,17 +131,52 @@ def play_log(user, start=None, ids=None):
     history = model.history.filter(id__in=ids)
     out, last = [], {}
     rows = history.order_by("history_date", "history_id")
-    for pk, when, total in rows.values_list("id", "history_date", "progress"):
+    for pk, when, total, why in rows.values_list(
+        "id", "history_date", "progress", "history_change_reason"
+    ):
         previous, since = last.get(pk, (None, None))
         last[pk] = (total, when)
         if previous is None or total <= previous or (start and when < start):
             continue
         grown = total - previous
-        # ponytail: over a day of play is real only if that much time has passed
         elapsed = (when - since).total_seconds() / 60
-        if grown <= IMPORT_MINUTES or (previous and grown <= elapsed):
+        # the first total on an empty entry is a backfill unless it was a live tap,
+        # and an import counts only as much as the time that passed
+        if not previous and why != LIVE:
+            continue
+        if why == IMPORTED and grown > elapsed:
+            continue
+        # ponytail: over a day of play is real only if that much time has passed
+        if grown <= IMPORT_MINUTES or grown <= elapsed:
             out.append((timezone.localdate(when), pk, grown))
-    return out
+    return out + _marked_days(start, ids)
+
+
+def _marked_days(start, ids):
+    """Return play days entered by hand on a game page, as play_log rows."""
+    model = apps.get_model("app", MediaTypes.GAME.value)
+    games = {
+        (user, item): pk
+        for pk, user, item in model.objects.filter(id__in=ids).values_list(
+            "id", "user_id", "item_id"
+        )
+    }
+    runs = Run.objects.filter(
+        user_id__in={user for user, _item in games},
+        work__item_id__in={item for _user, item in games},
+        source__in=("manual", "grid"),
+        started_on__isnull=False,
+        hours__gt=0,
+    )
+    if start:
+        runs = runs.filter(started_on__gte=timezone.localdate(start))
+    # ponytail: a run spanning several days is a playthrough, not a play day
+    return [
+        (run.started_on, games[key], int(run.hours * 60))
+        for run in runs.select_related("work")
+        if run.ended_on in (None, run.started_on)
+        and (key := (run.user_id, run.work.item_id)) in games
+    ]
 
 
 def by_bucket(log, weekly):
@@ -148,13 +218,16 @@ def _played(user, start):
     return sorted(rows, key=lambda g: (-g.period_minutes, g.item.title)), log
 
 
-def build(user, period, off=frozenset()):
+def build(user, period, off=frozenset(), listens=None):
     """Return everything the overview shows for one user and period.
 
     off names what to leave out: "game", "media" (every other type) and "music".
+    listens narrows the listen query, for what a visitor may not see.
     """
     start = start_of(period)
     qs = listen_stats.listens(user, start)
+    if listens:
+        qs = listens(qs)
     if "music" in off:
         qs = qs.none()
     games, log = ([], []) if "game" in off else _played(user, start)
@@ -172,7 +245,7 @@ def build(user, period, off=frozenset()):
             (
                 sum(r["added"] for r in by_medium),
                 "Titles added",
-                "New entries on your lists, whatever their status",
+                "Entries you added yourself; imports are left out",
             ),
             (qs.count(), "Songs played", "Listens logged"),
             (listen_stats.hours(qs), "Hours of music", "Time spent listening"),
@@ -192,8 +265,34 @@ def build(user, period, off=frozenset()):
         "artists": listen_stats.top_artists(qs, 8),
         "tracks": listen_stats.top_tracks(qs, 8),
         "releases": listen_stats.top_releases(qs, 8),
+        "clock": listening_clock(qs),
         "max_medium": max([r["completed"] for r in by_medium] + [1]),
     }
+
+
+def goal_rows(user):
+    """Return [{type, done, target}] for this year's goals."""
+    done = {
+        row["type"]: row["completed"]
+        for row in _by_medium(user, start_of("year"), frozenset())
+    }
+    return [
+        {"type": media_type, "done": done.get(media_type, 0), "target": target}
+        for media_type, target in user.goals.items()
+    ]
+
+
+def listening_clock(qs):
+    """Return [(hour, plays, height %)] for a day, empty when nothing played."""
+    rows = qs.order_by().annotate(hour=ExtractHour("listened_at"))
+    counts = dict(rows.values_list("hour").annotate(n=Count("id")))
+    most = max(counts.values(), default=0)
+    if not most:
+        return []
+    return [
+        (hour, counts.get(hour, 0), round(100 * counts.get(hour, 0) / most))
+        for hour in range(24)
+    ]
 
 
 def recent_counts(user):

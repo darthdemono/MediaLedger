@@ -28,6 +28,10 @@ def _back(request, kind, pk):
     return redirect(URLS[kind], username=request.user.username, pk=pk)
 
 
+def _default(user):
+    return "public" if user.commentary_public else "private"
+
+
 def _audience(post, current="private"):
     """Return who may read it; a form without the choice keeps what it had."""
     value = post.get("visibility")
@@ -70,6 +74,8 @@ def take_save(request, username, kind, pk):
     }
     if post.get("visibility"):
         values["visibility"] = _audience(post)
+    elif not Take.objects.filter(**where).exists():
+        values["visibility"] = _default(request.user)
     if not (
         values["rating"] is not None
         or values["text"]
@@ -108,7 +114,7 @@ def note_add(request, username, pk):
         listen=listen,
         reaction=reaction,
         text=text,
-        visibility=_audience(request.POST),
+        visibility=_audience(request.POST, _default(request.user)),
     )
     messages.success(request, "Note added.")
     return _back(request, "song", pk)

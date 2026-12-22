@@ -5,6 +5,7 @@
   <div class="ml-now-main">
     <div class="ml-now-source"><span class="ml-now-dot {% if not item.playing %}paused{% endif %}"></span>{{ item.source }}{% if not item.playing %} &middot; paused{% endif %}</div>
     <div class="ml-now-title">{% if item.track_id %}<a href="{% url 'ml_track_page' owner.username|default:user.username item.track_id %}">{{ item.title }}</a>{% else %}{{ item.title }}{% endif %}</div>
+    {% if item.track_id and not readonly %}<a class="text-xs text-indigo-300 hover:underline" href="{% url 'ml_track_page' owner.username|default:user.username item.track_id %}#take">Comment</a>{% endif %}
     <div class="ml-now-sub">{% if item.artist %}{% artist_links item.artist %}{% if item.album %} - {{ item.album }}{% endif %}{% else %}{{ item.sub }}{% endif %}</div>
     {% if item.percent is not None %}
       <div class="mm-prog ml-now-bar"><div class="{% if item.playing and item.left %}mm-run{% endif %}" style="--from: {{ item.percent|stringformat:'.1f' }}%; --left: {{ item.left|default:0 }}s; width: {{ item.percent|stringformat:'.1f' }}%"></div></div>

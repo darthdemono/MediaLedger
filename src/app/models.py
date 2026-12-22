@@ -69,6 +69,10 @@ class MediaTypes(models.TextChoices):
     BOARDGAME = "boardgame", _("Boardgame")
 
 
+# Parts of a show rather than sections of their own.
+CHILD_TYPES = (MediaTypes.SEASON.value, MediaTypes.EPISODE.value)
+
+
 class Item(CalendarTriggerMixin, models.Model):
     """Model to store basic information about media items."""
 
@@ -87,12 +91,16 @@ class Item(CalendarTriggerMixin, models.Model):
     # A name the owner chose; it wins over whatever a sync or import brings.
     custom_title = models.TextField(blank=True, default="")
     image = models.URLField()  # if add default, custom media entry will show the value
+    # A cover the owner chose; like custom_title it wins over any sync.
+    custom_image = models.URLField(blank=True, default="")
     season_number = models.PositiveIntegerField(null=True, blank=True)
     episode_number = models.PositiveIntegerField(null=True, blank=True)
     # Games: the systems it runs on as ",windows,linux," (see app/platforms.py)
     oses = models.CharField(max_length=120, blank=True, default="")
     # Anime: provider format (Anime, Movie, OVA ...), see app/anime_format.py
     format = models.CharField(max_length=30, blank=True, default="")
+    # Titles in other languages from the provider: {"en": ..., "original": ...}
+    alt_titles = models.JSONField(blank=True, default=dict)
 
     class Meta:
         """Meta options for the model."""
@@ -180,12 +188,14 @@ class Item(CalendarTriggerMixin, models.Model):
         return name
 
     def save(self, *args, **kwargs):
-        """Keep a chosen name over the provider's."""
-        if self.custom_title and self.title != self.custom_title:
-            self.title = self.custom_title
-            fields = kwargs.get("update_fields")
-            if fields is not None:
-                kwargs["update_fields"] = {*fields, "title"}
+        """Keep a chosen name and cover over the provider's."""
+        for chosen, shown in (("custom_title", "title"), ("custom_image", "image")):
+            value = getattr(self, chosen)
+            if value and getattr(self, shown) != value:
+                setattr(self, shown, value)
+                fields = kwargs.get("update_fields")
+                if fields is not None:
+                    kwargs["update_fields"] = {*fields, shown}
         super().save(*args, **kwargs)
 
     @classmethod
@@ -1079,6 +1089,17 @@ class Media(models.Model):
     )
     start_date = models.DateTimeField(null=True, blank=True)
     end_date = models.DateTimeField(null=True, blank=True)
+    # "" is an exact date; "year" keeps 1 July of a remembered year in end_date
+    date_precision = models.CharField(
+        max_length=7,
+        blank=True,
+        default="",
+        choices=(
+            ("", _("Exact date")),
+            ("year", _("About (year only)")),
+            ("unknown", _("Date unknown")),
+        ),
+    )
     notes = models.TextField(blank=True, default="")
 
     class Meta:
@@ -1135,6 +1156,7 @@ class Media(models.Model):
 
                     now = timezone.now().replace(second=0, microsecond=0)
                     self.end_date = now
+                    self.date_precision = ""
 
     def process_status(self):
         """Update fields depending on the status of the media."""
@@ -1187,6 +1209,17 @@ class BasicMedia(Media):
 
 class TV(Media):
     """Model for TV shows."""
+
+    class Commentary(models.TextChoices):
+        """Which takes the show page lists under the show."""
+
+        OFF = "", _("Off")
+        SEASON = "season", _("Season commentary")
+        EPISODE = "episode", _("Season and episode commentary")
+
+    commentary_view = models.CharField(
+        max_length=8, blank=True, default="", choices=Commentary
+    )
 
     tracker = FieldTracker()
     show_parts = models.BooleanField(default=False)  # show per-part ratings
@@ -2160,6 +2193,7 @@ class Game(Media):
     def increase_progress(self):
         """Increase the progress of the media by 30 minutes."""
         self.progress += 30
+        self._change_reason = "live"
         self.save()
         logger.info("Changed playtime of %s to %s", self, self.formatted_progress)
 
@@ -2226,6 +2260,27 @@ class GameRecord(models.Model):
         return f"{self.kind}: {self.title or self.item}"
 
 
+class Attachment(models.Model):
+    """A quote or screenshot kept on a title; content_type is set for images."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    item = models.ForeignKey(Item, on_delete=models.CASCADE, related_name="+")
+    text = models.TextField(blank=True, default="")
+    # ponytail: in the database so backups carry it; files on disk if it grows large
+    image = models.BinaryField(null=True, blank=True)
+    content_type = models.CharField(max_length=20, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        """Oldest first, as added."""
+
+        ordering = ["created_at", "pk"]
+
+    def __str__(self):
+        """Return the text or the item."""
+        return self.text[:50] or str(self.item)
+
+
 class AnimeLink(models.Model):
     """One anime entry placed under another: as a season or as a special episode."""
 
@@ -2283,3 +2338,43 @@ class AnimeEpisode(models.Model):
     def __str__(self):
         """Name the episode."""
         return f"{self.item} E{self.number}"
+
+
+class TitleNote(models.Model):
+    """Your pace tag and content warnings for one title."""
+
+    PACES = (("slow", _("Slow")), ("medium", _("Medium")), ("fast", _("Fast")))
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    item = models.ForeignKey(Item, on_delete=models.CASCADE, related_name="+")
+    pace = models.CharField(max_length=6, blank=True, default="", choices=PACES)
+    warnings = models.CharField(max_length=300, blank=True, default="")
+
+    class Meta:
+        """One note per user and title."""
+
+        constraints = [
+            UniqueConstraint(fields=["user", "item"], name="title_note_unique"),
+        ]
+
+    def __str__(self):
+        """Return pace and warnings."""
+        return f"{self.pace} {self.warnings}".strip()
+
+
+class ViewPrefs(models.Model):
+    """Display choices that are off until you turn them on."""
+
+    LANGUAGES = (("", _("As tracked")), ("en", "English"), ("original", _("Original")))
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="view_prefs"
+    )
+    content_warnings = models.BooleanField(default=False)
+    title_language = models.CharField(
+        max_length=8, blank=True, default="", choices=LANGUAGES
+    )
+
+    def __str__(self):
+        """Return the owner."""
+        return str(self.user)

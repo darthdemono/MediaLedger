@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load app_tags ledger_tags %}
+{% load app_tags ledger_tags title_tags %}
 {% load humanize %}
 {% load i18n %}
 
@@ -36,7 +36,7 @@
                   hx-trigger="click"
                   @click="trackOpen = true">
             {% if user_medias %}
-              {{ current_instance.status|media_status_readable }}
+              {{ current_instance.status|status_for:media_type }}
             {% else %}
               {% trans "Add to tracker" %}
             {% endif %}
@@ -143,7 +143,7 @@
             </div>
           </div>
         {% else %}
-          <h1 class="text-3xl font-bold mb-4 text-center md:text-start">{{ media.title }}</h1>
+          <h1 class="text-3xl font-bold mb-4 text-center md:text-start">{% shown_title current_instance.item media.title %}</h1>
         {% endif %}
 
         {# Action bar and standing line #}
@@ -176,6 +176,10 @@
 
         </div>
 
+        {% if user.is_superuser and media.source == "tmdb" %}{% if media.media_type == "movie" or media.media_type == "tv" %}
+          <div class="mb-4" hx-get="{% url 'arr_status' media.media_type media.media_id %}" hx-trigger="load" hx-swap="outerHTML"></div>
+        {% endif %}{% endif %}
+
         {# Source score #}
         <div class="flex flex-wrap gap-4">
           {% if media.score_count is not None %}
@@ -197,6 +201,7 @@
 
           {# User score #}
           {% if user_medias %}
+            {% if current_instance.score is not None %}{% with src=current_instance|source_tag:"score" %}{% if src %}<span class="text-xs text-gray-400 self-center">{% trans "Rating source" %}: {{ src }}</span>{% endif %}{% endwith %}<span class="self-center">{% include "ledger/_why.html" with entry=current_instance field="score" %}</span>{% endif %}
             <div x-data="{ showRatingPopup: false, rating: {{ current_instance.score|default:'null' }}, hoverRating: null, isHovering: false, shown(r) { const s = '{{ user.rating_scale }}'; if (s === '5') return r / 2; if (s === '100') return Math.round(r * 10); if (s === 'thumbs') return r < 4 ? '-' : r < 8 ? '+' : '++'; return r; } }"
                  class="relative">
               <!-- Rating display -->
@@ -243,6 +248,16 @@
                     {% endfor %}
                   {% endwith %}
                 </div>
+                <input name="score"
+                       type="{% if user.rating_scale == 'thumbs' %}text{% else %}number{% endif %}"
+                       min="0" max="{{ user.rating_scale|score_top }}" step="0.1"
+                       placeholder="{{ user|rating_hint }}" aria-label="{% trans "Exact score" %}"
+                       class="mt-2 w-full rounded bg-[#39404b] px-2 py-1 text-sm text-white"
+                       hx-post="{% url 'update_media_score' media_type current_instance.id %}"
+                       hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+                       hx-vals='{"score_scale": "{{ user.rating_scale }}"}'
+                       hx-trigger="change" hx-swap="none"
+                       @htmx:after-request="if ($event.detail.successful) rating = JSON.parse($event.detail.xhr.responseText).score">
               </div>
             </div>
           {% endif %}
@@ -259,7 +274,7 @@
       {# Sidebar #}
       <div class="w-full md:w-1/4 md:max-w-62.5 mx-auto lg:mx-0">
         {# Your History #}
-        {% if current_instance.start_date or current_instance.end_date or current_instance.progress and media.media_type != MediaTypes.MOVIE.value %}
+        {% if current_instance.start_date or current_instance.end_date or current_instance|rough_date or current_instance.progress and media.media_type != MediaTypes.MOVIE.value %}
           <h2 class="text-xl font-bold mb-4">{% trans "Your History" %}</h2>
 
           <div class="bg-[#2a2f35] p-4 rounded-lg mb-6 text-center md:text-start">
@@ -271,7 +286,12 @@
                 </div>
               {% endif %}
 
-              {% if current_instance.end_date %}
+              {% if current_instance|rough_date %}
+                <div class="flex justify-between text-sm">
+                  <span class="text-gray-400">{% trans "Ended" %}:</span>
+                  <span class="text-gray-200">{{ current_instance|rough_date }}</span>
+                </div>
+              {% elif current_instance.end_date %}
                 <div class="flex @max-[210px]:flex-col justify-between text-sm">
                   <span class="text-gray-400">{% trans "Ended" %}:</span>
                   <span class="text-gray-200">{{ current_instance.end_date|datetime_format:user }}</span>
@@ -284,6 +304,8 @@
                   <span class="text-gray-200">
                     {{ current_instance|shown_progress:user }}
                     {% if current_instance.max_progress %}/ {{ current_instance.max_progress }}{% endif %}
+                    {% with src=current_instance|source_tag:"progress" %}{% if src %}<span class="text-xs text-gray-400">({{ src }})</span>{% endif %}{% endwith %}
+                    {% include "ledger/_why.html" with entry=current_instance field="progress" %}
                   </span>
                 </div>
               {% endif %}
@@ -411,6 +433,8 @@
         {# Section filter links (mobile: directly above the tab content) #}
         {% include "app/components/media_section_tabs.html" with extra_classes="md:hidden mb-6" %}
 
+        {% if current_instance.item %}{% title_extras current_instance.item user %}{% elif work.item %}{% title_extras work.item user %}{% endif %}
+
         {# Availability #}
         {% if ownership.chips %}<div class="mb-6">{% include "ledger/_holdings.html" %}</div>{% endif %}
         {# Streaming providers #}
@@ -520,6 +544,10 @@
           {% endfor %}
         {% endif %}
 
+        {% if media_type == MediaTypes.TV.value and current_instance %}
+          <div hx-get="{% url 'show_commentary' current_instance.id %}" hx-trigger="load" hx-swap="outerHTML"></div>
+        {% endif %}
+
         {# Repeats #}
         {% if media_type == MediaTypes.GAME.value and current_instance.item.work %}
           <p class="mb-3 text-sm"><a class="px-3 py-1 rounded-full bg-[#2a2f35] text-indigo-300 hover:text-white hover:bg-[#30363d]" href="{% url 'ml_work' current_instance.item.work.id %}">{% trans "Open in your library" %}</a></p>
@@ -555,7 +583,7 @@
                         <span class="text-gray-400">–</span>
                       {% endif %}
                       <span class="text-gray-500">·</span>
-                      <span class="text-gray-300 truncate">{{ user_media.status|media_status_readable }}</span>
+                      <span class="text-gray-300 truncate">{{ user_media.status|status_for:media_type }}</span>
                     </div>
 
                     <div x-data="{ trackOpen: false }" class="shrink-0">
@@ -589,7 +617,9 @@
                     </p>
                   {% endif %}
 
-                  {% if user_media.start_date or user_media.end_date %}
+                  {% if user_media|rough_date %}
+                    <p class="text-xs text-gray-400 mt-0.5">{{ user_media|rough_date }}</p>
+                  {% elif user_media.start_date or user_media.end_date %}
                     <p class="text-xs text-gray-400 mt-0.5">
                       {% if user_media.start_date and user_media.end_date %}
                         {{ user_media.start_date|datetime_format:user }} – {{ user_media.end_date|datetime_format:user }}

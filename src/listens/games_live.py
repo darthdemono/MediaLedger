@@ -8,7 +8,7 @@ a game that stops reporting disappears after 90 seconds.
 """
 
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_not_required
@@ -18,6 +18,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
 from app.models import Game
+from listens import playtime
 from listens.api import _error, _user
 from listens.models import NowPlaying
 
@@ -44,18 +45,27 @@ def playing(request):
     except (ValueError, KeyError, TypeError, AttributeError):
         return _error(400, "Invalid JSON: needs a title.")
     label = _label(body)
+    now = timezone.now()
+    # Sessions whose watcher went quiet count up to their last heartbeat.
+    ended = playtime.close_stale(user, label, now - timedelta(seconds=HEARTBEAT))
+    row = NowPlaying.objects.filter(user=user, source=label).first()
     if body.get("stopped"):
-        NowPlaying.objects.filter(user=user, source=label).delete()
+        if row:
+            playtime.close(row, now)
         return JsonResponse({"status": "ok"})
     if not title:
         return _error(400, "Invalid JSON: needs a title.")
-    started = timezone.now()
+    if row and row.track != title:
+        ended = playtime.close(row, now)
+        row = None
+    started = now
     stamp = body.get("started_at")
     if isinstance(stamp, int | float) and 0 < stamp < started.timestamp() + 60:
         started = datetime.fromtimestamp(stamp, tz=UTC)
-    row = NowPlaying.objects.filter(user=user, source=label).first()
-    if row and row.track == title and not stamp:
+    if row and not stamp:
         started = row.started_at  # same game, only a heartbeat
+    if ended:
+        started = max(started, ended)  # never count the same minutes twice
     details = " - ".join(
         str(body.get(k) or "") for k in ("details", "state") if body.get(k)
     )

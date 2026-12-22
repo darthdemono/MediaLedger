@@ -86,6 +86,11 @@ def labelled(score, scale=None):
     return f"{display(score, scale)}{unit(scale)}"
 
 
+def rating_choices(scale):
+    """Return (stored score, posted value, label) for every half-star step."""
+    return [(Decimal(n), str(n / 2), labelled(Decimal(n), scale)) for n in range(1, 11)]
+
+
 def converts(scale):
     """Return True when typed input on a scale differs from the stored 0 to 10."""
     return scale in (FIVE, HUNDRED, THUMBS)

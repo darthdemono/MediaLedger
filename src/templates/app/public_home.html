@@ -9,13 +9,48 @@
   <script type="application/ld+json">{{ ld|safe }}</script>
 {% endblock extra_head %}
 {% block content %}
-  <header class="mb-6">
-    <h1 class="text-3xl font-bold">{{ target_user.username }}</h1>
+  <header class="mb-6 flex items-start gap-4">
+    {% include "users/components/avatar.html" with who=target_user size="w-16 h-16" %}
+    <div class="min-w-0">
+      <h1 class="text-3xl font-bold">{{ target_user.username }}</h1>
+      <p><a class="text-sm text-indigo-400 hover:underline" href="{% url 'public_pick' target_user.username %}">{% trans "Recommend me something" %}</a> <a class="text-sm text-indigo-400 hover:underline ml-3" href="{% url 'public_wishlist' target_user.username %}">{% trans "Wishlist" %}</a></p>
+      {% if target_user.bio %}<p class="text-gray-300">{{ target_user.bio }}</p>{% endif %}
+      {% if links %}<p class="flex flex-wrap gap-3 text-sm">{% for name, link in links %}<a class="text-indigo-400 hover:underline" rel="me nofollow noopener" href="{{ link }}">{{ name|truncatechars:40 }}</a>{% endfor %}</p>{% endif %}
+      {% if handles %}<p class="flex flex-wrap gap-1 mt-1">{% for platform, handle in handles %}<span class="ml-os">{% if platform %}{{ platform }}: {% endif %}{{ handle }}</span>{% endfor %}</p>{% endif %}
+    </div>
   </header>
   {% if playing %}
     <section class="ml-now">
       <h2 class="ml-now-heading"><span class="ml-now-pulse"></span>{% trans "Playing now" %}</h2>
       <div class="ml-now-grid">{% for item in playing %}{% include "listens/_now_item.html" with hero=forloop.first user=target_user %}{% endfor %}</div>
+    </section>
+  {% endif %}
+  {% if latest_takes %}
+    <section class="mb-8">
+      <h2 class="text-2xl font-semibold mb-4">{% trans "Latest reviews" %}</h2>
+      <div class="media-grid ml-journal-grid">
+        {% for media in latest_takes %}
+          {% include "app/components/media_card.html" with media=media item=media.item title=media.item media_type=media.item.media_type from_grid=True %}
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+  {% if favourites %}
+    <section class="mb-8">
+      <h2 class="text-2xl font-semibold mb-4">{% trans "Favourites" %}</h2>
+      <div class="flex gap-3 overflow-x-auto">
+        {% for item in favourites %}<a class="w-24 shrink-0" href="{% url 'public_title' target_user.username item.id %}"><img class="rounded-md aspect-2/3 object-cover" src="{{ item.image }}" alt="{{ item.title }}" loading="lazy"></a>{% endfor %}
+      </div>
+    </section>
+  {% endif %}
+  {% if best %}
+    <section class="mb-8">
+      <h2 class="text-2xl font-semibold mb-4">{% trans "Start here" %}</h2>
+      <div class="media-grid ml-journal-grid">
+        {% for media in best %}
+          {% include "app/components/media_card.html" with media=media item=media.item title=media.item media_type=media.item.media_type from_grid=True %}
+        {% endfor %}
+      </div>
     </section>
   {% endif %}
   {% if in_progress %}
@@ -28,15 +63,6 @@
       </div>
     </section>
   {% endif %}
-    <section class="mb-8">
-      <h2 class="text-2xl font-semibold mb-4">{% trans "Recently tracked" %}</h2>
-      {% if not recent %}<p class="text-gray-400">{% trans "Nothing to show yet." %}</p>{% endif %}
-      <div class="media-grid ml-journal-grid">
-        {% for media in recent %}
-          {% include "app/components/media_card.html" with media=media item=media.item title=media.item media_type=media.item.media_type from_grid=True %}
-        {% endfor %}
-      </div>
-    </section>
   {% if show_music and music.listens %}
     <section class="mb-8">
       <h2 class="text-2xl font-semibold mb-1">{% trans "Music, last 30 days" %}</h2>
@@ -48,4 +74,14 @@
       </div>
     </section>
   {% endif %}
+    {% include "gameplay/_public_ranks.html" %}
+    <section class="mb-8">
+      <h2 class="text-2xl font-semibold mb-4">{% trans "Recently tracked" %}</h2>
+      {% if not recent %}<p class="text-gray-400">{% trans "Nothing to show yet." %}</p>{% endif %}
+      <div class="media-grid ml-journal-grid">
+        {% for media in recent %}
+          {% include "app/components/media_card.html" with media=media item=media.item title=media.item media_type=media.item.media_type from_grid=True %}
+        {% endfor %}
+      </div>
+    </section>
 {% endblock content %}

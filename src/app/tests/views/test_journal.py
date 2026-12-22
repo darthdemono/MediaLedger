@@ -24,7 +24,9 @@ class JournalViewTests(TestCase):
     def setUp(self):
         """Create a user with some tracked media and history."""
         self.credentials = {"username": "test", "password": "12345"}
-        self.user = get_user_model().objects.create_user(**self.credentials)
+        self.user = get_user_model().objects.create_user(
+            **self.credentials, rating_scale="5"
+        )
         self.client.login(**self.credentials)
 
         self.movie_item = Item.objects.create(

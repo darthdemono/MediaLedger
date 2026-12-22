@@ -1,6 +1,5 @@
 import json
 import logging
-from decimal import Decimal
 from pathlib import Path
 from urllib.parse import urlencode
 
@@ -30,14 +29,19 @@ from app import (
     history_processor,
     overview,
     platforms,
+    public,
     sync,
+    title_fields,
+    title_notes,
     tracking,
+    upnext,
 )
 from app import home as home_helpers
 from app import share_card as share_card_png
 from app import statistics as stats
 from app.forms import EpisodeForm, get_form_class, stored_score, use_scale
 from app.models import (
+    CHILD_TYPES,
     TV,
     Anime,
     AnimeLink,
@@ -52,11 +56,13 @@ from app.models import (
 )
 from app.providers import manual, services, tmdb
 from app.templatetags import app_tags
+from catalog import credits as credit_rows
 from catalog import facets
 from catalog.backfill import KIND, work_for_item
 from events.models import Event
 from ledger import work_page
 from ledger.models import SavedView
+from listens import pages_history
 from listens import stats as listen_stats
 from ownership import addons, standing
 from social import privacy
@@ -127,6 +133,9 @@ def home(request):
         "sort_choices": HomeSortChoices.choices,
         "hide_unreleased": hide_unreleased,
         "items_limit": items_limit,
+        "up_next": upnext.up_next(request.user),
+        "airing": upnext.airing(request.user),
+        "elsewhere": public.elsewhere(request.user),
         "recent_days": history_processor.build_journal_days(
             activity.recent(request.user), request.user
         ),
@@ -246,9 +255,10 @@ def _attach_private(request, target_user, visitor, page):
 
 
 def _attach_held(viewer, user, page):
-    """Put what the owner holds on each entry. Private: nobody else sees it."""
+    """Put what the owner holds, tagged and warned about. Nobody else sees it."""
     if viewer != user:
         return
+    title_notes.attach(user, page.object_list)
     held = standing.held_by_item(user, [m.item_id for m in page.object_list])
     for m in page.object_list:
         m.held = held.get(m.item_id, [])
@@ -318,26 +328,30 @@ def _list_loader(request, target_user, media_type, sort_filter, search):
             queryset = queryset.filter(item__title__icontains=search)
         queryset, found["os"] = _by_system(request, target_user, media_type, queryset)
         queryset, found["facets"] = facets.apply(media_type, request.GET, queryset)
+        if request.user == target_user:
+            queryset, mine = title_notes.filter_list(target_user, request.GET, queryset)
+            found["facets"].update(mine)
         return queryset.exclude(status__in=target_user.hidden_statuses_for(media_type))
 
     return load, found
 
 
-def _facet_rows(media_type, active, keep):
+def _facet_rows(media_type, active, keep, extra=()):
     """Return the facet pill rows of a list: [{label, pills}] with their links."""
 
     def href(values):
         return "?" + urlencode({**keep, **values})
 
     rows = []
-    for facet in facets.declared(media_type):
-        rest = {k: v for k, v in active.items() if k != facet.key}
-        pills = [(_("All"), href(rest), facet.key not in active)]
+    declared = [(f.key, f.label, f.choices) for f in facets.declared(media_type)]
+    for key, label, choices in [*declared, *extra]:
+        rest = {k: v for k, v in active.items() if k != key}
+        pills = [(_("All"), href(rest), key not in active)]
         pills += [
-            (label, href({**rest, facet.key: value}), active.get(facet.key) == value)
-            for value, label in facet.choices
+            (name, href({**rest, key: value}), active.get(key) == value)
+            for value, name in choices
         ]
-        rows.append({"label": facet.label, "pills": pills})
+        rows.append({"label": label, "pills": pills})
     return rows
 
 
@@ -508,6 +522,7 @@ def media_list(request, username, media_type):
                 "layout": layout,
                 **({"os": ",".join(os_filter)} if os_filter else {}),
             },
+            title_notes.choices(target_user) if request.user == target_user else (),
         ),
         "anime_movies": _anime_movie_count(target_user, media_type),
         **_list_tools(request, target_user, media_type),
@@ -543,17 +558,14 @@ def _list_tools(request, target_user, media_type):
     if (
         request.user != target_user
         or request.GET.get("preview") == "1"
-        or media_type in (MediaTypes.SEASON.value, MediaTypes.EPISODE.value)
+        or media_type in CHILD_TYPES
     ):
         return {"can_select": False}
     scale = request.user.rating_scale
     return {
         "can_select": True,
         "cell_statuses": config.statuses_for(media_type),
-        "cell_ratings": [
-            (Decimal(n), str(n / 2), formatters.labelled(Decimal(n), scale))
-            for n in range(1, 11)
-        ],
+        "cell_ratings": formatters.rating_choices(scale),
         "saved_views": SavedView.objects.filter(
             user=request.user, media_type=media_type
         ),
@@ -589,6 +601,8 @@ def media_search(request):
     """Return the media search page."""
     if "q" not in request.GET or "media_type" not in request.GET:
         return redirect("home")
+    if request.GET["media_type"] == "music":
+        return pages_history.search(request, request.GET["q"])
     media_type = request.user.update_preference(
         "last_search_type",
         request.GET["media_type"],
@@ -607,7 +621,13 @@ def media_search(request):
             for s in config.get_source_order(media_type, request.user.default_sources)
         ]
     )
-    data, source = _search_in_order(request.user, media_type, query, page, order)
+    try:
+        data, source = _search_in_order(request.user, media_type, query, page, order)
+    except (services.ProviderAPIError, requests.RequestException):
+        messages.error(
+            request, _("No search provider could be reached. Try again soon.")
+        )
+        data, source = {"results": [], "total_results": 0}, order[0]
 
     # Enrich search results with user tracking data
     if data.get("results"):
@@ -666,6 +686,9 @@ def media_details(request, source, media_type, media_id, title):  # noqa: ARG001
         source,
     )
     current_instance = user_medias[0] if user_medias else None
+    title_notes.remember_titles(source, media_type, media_id, media_metadata)
+    if current_instance:
+        current_instance.item.refresh_from_db(fields=["alt_titles"])
 
     # Enrich related items with user tracking data
     if media_metadata.get("related"):
@@ -684,6 +707,26 @@ def media_details(request, source, media_type, media_id, title):  # noqa: ARG001
     else:
         watch_providers = None
 
+    work_context = _work_context(
+        request.user, source, media_type, media_id, None, current_instance
+    )
+    if work_context:
+        credit_rows.record(work_context["work"], media_metadata.get("details"))
+
+    chosen = current_instance.item.oses if current_instance else ""
+    provider = media_metadata.get("details") or {}
+    # your platforms win over the provider's when they disagree
+    if (
+        media_type == MediaTypes.GAME.value
+        and chosen
+        and "platforms" in provider
+        and platforms.pack(platforms.buckets(provider["platforms"] or [])) != chosen
+    ):
+        media_metadata["details"] = {
+            **provider,
+            "platforms": platforms.labels(chosen) or None,
+        }
+
     context = {
         "media": media_metadata,
         "media_type": media_type,
@@ -694,9 +737,7 @@ def media_details(request, source, media_type, media_id, title):  # noqa: ARG001
         ),
         "watch_providers": watch_providers,
         "watch_provider_region": request.user.watch_provider_region,
-        **_work_context(
-            request.user, source, media_type, media_id, None, current_instance
-        ),
+        **work_context,
     }
     return render(request, "app/media_details.html", context)
 
@@ -773,7 +814,12 @@ def update_media_score(request, media_type, instance_id):
     """Update the user's score for a media item."""
     media = helpers.get_owned_media_or_404(request, media_type, instance_id)
 
-    score = float(request.POST.get("score"))
+    try:  # a typed score arrives on the user's scale, a star as 0 to 10
+        score = float(stored_score(request.POST)["score"])
+    except (KeyError, ValueError):
+        return HttpResponseBadRequest("Invalid score")
+    if not 0 <= score <= 10:  # noqa: PLR2004
+        return HttpResponseBadRequest("Invalid score")
     media.score = score
     media.save()
     logger.info(
@@ -810,6 +856,13 @@ def sync_metadata(request, source, media_type, media_id, season_number=None):
         messages.error(request, msg)
         logger.warning(msg)
     else:
+        if media_type != MediaTypes.SEASON.value:
+            title_notes.remember_titles(
+                source,
+                media_type,
+                media_id,
+                services.get_media_metadata(media_type, media_id, source),
+            )
         title = item.title
         if season_number:
             title += f" - Season {season_number}"
@@ -867,17 +920,34 @@ def track_modal(
         "instance_id": instance_id,
     }
 
+    platform_names = []
     if media:
         title = media.item
+        item = media.item
         if media_type == MediaTypes.GAME.value:
             initial_data["progress"] = helpers.minutes_to_hhmm(media.progress)
+            if not item.oses and source == Sources.IGDB.value:
+                try:
+                    platform_names = services.get_media_metadata(
+                        media_type, media_id, source
+                    )["details"].get("platforms")
+                except (services.ProviderAPIError, requests.RequestException, KeyError):
+                    logger.info("No platforms for item %s", item.pk, exc_info=True)
     else:
-        title = services.get_media_metadata(
+        metadata = services.get_media_metadata(
             media_type,
             media_id,
             source,
             [season_number],
-        )["title"]
+        )
+        title = metadata["title"]
+        item = Item.objects.filter(
+            media_id=media_id,
+            source=source,
+            media_type=media_type,
+            season_number=season_number,
+        ).first()
+        platform_names = (metadata.get("details") or {}).get("platforms")
         if media_type == MediaTypes.SEASON.value:
             title += f" S{season_number}"
 
@@ -891,6 +961,9 @@ def track_modal(
         "app/components/fill_track.html",
         {
             "duplicates": entry_edit.candidates(media) if media else [],
+            "extras": title_fields.context(
+                request.user, item, media_type, platform_names
+            ),
             "title": title,
             "form": form,
             "media": media,
@@ -910,7 +983,7 @@ def media_save(request):
 
     if not instance_id:
         try:
-            tracking.track_media(
+            media = tracking.track_media(
                 request.user,
                 media_type,
                 media_id,
@@ -918,6 +991,7 @@ def media_save(request):
                 stored_score(request.POST),
                 season_number,
             )
+            title_fields.apply(request, media.item)
         except tracking.InvalidFormError as error:
             logger.warning(error.form.errors.as_json())
             helpers.form_error_messages(error.form, request)
@@ -933,6 +1007,7 @@ def media_save(request):
     form = get_form_class(media_type)(data, instance=instance)
     if form.is_valid():
         form.save()
+        title_fields.apply(request, form.instance.item)
         logger.info("%s saved successfully.", form.instance)
         messages.success(request, _("Saved."))
     else:
@@ -977,9 +1052,12 @@ def mark_user_messages_shown(request):
 def episode_save(request):
     """Handle the creation, deletion, and updating of episodes for a season."""
     media_id = request.POST["media_id"]
-    season_number = int(request.POST["season_number"])
-    episode_number = int(request.POST["episode_number"])
     source = request.POST["source"]
+    try:
+        season_number = int(request.POST["season_number"])
+        episode_number = int(request.POST["episode_number"])
+    except ValueError:
+        return HttpResponseBadRequest(_("Invalid form data"))
 
     form = EpisodeForm(stored_score(request.POST))
     if not form.is_valid():
@@ -1006,10 +1084,17 @@ def create_entry(request):
     """Return the form for manually adding media items."""
     if request.method == "GET":
         media_types = MediaTypes.values
-        return render(request, "app/create_entry.html", {"media_types": media_types})
+        return render(
+            request,
+            "app/create_entry.html",
+            {
+                "media_types": media_types,
+                "os_choices": platforms.OS_CHOICES,
+            },
+        )
 
     try:
-        media = tracking.track_manual_media(request.user, request.POST)
+        media = tracking.track_manual_media(request.user, stored_score(request.POST))
     except tracking.InvalidFormError as error:
         logger.warning(error.form.errors.as_json())
         helpers.form_error_messages(error.form, request)
@@ -1030,6 +1115,7 @@ def create_entry(request):
             % {"media_name": media_name},
         )
     else:
+        title_fields.apply(request, media.item)
         msg = _("%(item)s added successfully.") % {"item": media.item}
         messages.success(request, msg)
         logger.info(msg)
@@ -1249,6 +1335,7 @@ def journal_overview(request):
         request.user, period if period in overview.KEYS else "month"
     )
     context["target_user"] = request.user
+    context["goals"] = overview.goal_rows(request.user)
     return render(request, "app/journal_overview.html", context)
 
 

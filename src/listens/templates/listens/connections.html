@@ -13,6 +13,24 @@
       {% endfor %}
     </div>
   </section>
+  <section class="mm-panel"><h2>Sending plays on</h2>
+    <div class="ml-conn-grid">
+      {% for o in outgoing %}
+        <div class="ml-conn-card">
+          <div class="ml-conn-name"><span class="ml-now-dot {% if not o.on %}paused{% endif %}"></span>{{ o.name }}</div>
+          <div class="ml-conn-state">{% if o.on %}Scrobbling{% else %}Off{% endif %}</div>
+          <div class="ml-conn-detail">{{ o.sent }} sent, {{ o.waiting }} waiting, {{ o.failed }} given up{% if o.error %}. Last problem: {{ o.error }}{% endif %}</div>
+        </div>
+      {% endfor %}
+    </div>
+    <p class="text-xs text-gray-500 mt-2">Only new plays are sent. Players that already scrobble a service themselves are skipped for that service.</p>
+    {% if can_connect_lastfm %}
+      <form method="post" action="{% url 'ml_lastfm_connect' %}" class="mt-2">
+        {% csrf_token %}
+        <button type="submit" class="px-3 py-1 rounded bg-indigo-600 text-sm">Connect Last.fm</button>
+      </form>
+    {% endif %}
+  </section>
   <section class="mm-panel"><h2>Playing now</h2>
     {% for p in playing %}<p class="text-sm">{{ p.title }} <span class="text-gray-400">{{ p.source }}{% if not p.playing %}, paused{% endif %}</span></p>{% empty %}<p class="text-sm text-gray-500">Nothing reported.</p>{% endfor %}
   </section>
@@ -23,6 +41,18 @@
       {% empty %}<tr><td colspan="3" class="text-gray-500">Nothing yet.</td></tr>{% endfor %}
     </table>
     <p class="text-xs text-gray-500 mt-2">The same listen seen by two sources is stored once and counted under both.</p>
+  </section>
+  <section class="mm-panel"><h2>Other ways in and out</h2>
+    <ul class="text-sm space-y-1">
+      <li><a class="text-indigo-300 hover:underline" href="{% url 'import_data' %}">Import data</a>: history from another site or a file, once or on a schedule.</li>
+      <li><a class="text-indigo-300 hover:underline" href="{% url 'integrations' %}">Integrations</a>: media server webhooks that report what you play.</li>
+      <li><a class="text-indigo-300 hover:underline" href="{% url 'apikeys_settings' %}">API keys</a>: keys this server uses to ask providers, and tokens apps use to reach you.</li>
+      <li><a class="text-indigo-300 hover:underline" href="{% url 'notifications' %}">Notifications</a>: alerts and webhooks sent out.</li>
+    </ul>
+  </section>
+  <section class="mm-panel"><h2>Feeds for other apps</h2>
+    <p class="text-sm text-gray-300">Make a calendar feed key on the API keys page, then give it to:</p>
+    <p class="text-sm mt-1">Radarr custom list <code class="mm-chip">/feeds/KEY/radarr.json</code>, Sonarr <code class="mm-chip">/feeds/KEY/sonarr.json</code>, Stremio <code class="mm-chip">/feeds/KEY/stremio/manifest.json</code>.</p>
   </section>
   <section class="mm-panel"><h2>Add a source</h2>
     <p class="text-sm text-gray-300 mb-2">Point a player at this server as its ListenBrainz endpoint. Use your API token from Settings.</p>

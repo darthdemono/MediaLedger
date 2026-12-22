@@ -74,14 +74,14 @@ def _tracks(post):
     ]
 
 
-def _listenbrainz(track, stamp=None):
+def _listenbrainz(track):
     """Shape a track as a ListenBrainz listen, for now playing and the relay."""
     info = {}
     if track["duration"].isdigit():
         info["duration"] = int(track["duration"])
     if track["mbid"]:
         info["recording_mbid"] = track["mbid"]
-    item = {
+    return {
         "track_metadata": {
             "artist_name": track["artist"],
             "track_name": track["track"],
@@ -89,9 +89,6 @@ def _listenbrainz(track, stamp=None):
             "additional_info": info,
         }
     }
-    if stamp is not None:
-        item["listened_at"] = stamp
-    return item
 
 
 def _parse(track):
@@ -117,12 +114,12 @@ def _scrobble(request, user, client):
     tracks = _tracks(request.POST)
     if len(tracks) > MAX_BATCH:
         return _error(request, INVALID, f"At most {MAX_BATCH} scrobbles per request.")
-    accepted, results = [], []
+    accepted, results = 0, []
     for track in tracks:
         row = _parse(track)
         if row:
             record(user, f"submit:{client}", **row, client=client)
-            accepted.append(_listenbrainz(track, int(row["listened_at"].timestamp())))
+            accepted += 1
         results.append(
             {
                 "artist": track["artist"],
@@ -131,11 +128,7 @@ def _scrobble(request, user, client):
                 "ignoredMessage": {"@attr": {"code": 0 if row else 1}},
             }
         )
-    if accepted:
-        relay.forward(
-            json.dumps({"listen_type": "import", "payload": accepted}).encode()
-        )
-    counts = {"accepted": len(accepted), "ignored": len(tracks) - len(accepted)}
+    counts = {"accepted": accepted, "ignored": len(tracks) - accepted}
     return _reply(request, {"scrobbles": {"@attr": counts, "scrobble": results}})
 
 
@@ -169,7 +162,8 @@ def api(request):  # noqa: PLR0911
     if now.store(caller.user, [item], client) is None:
         return _error(request, INVALID, "Needs artist and track.")
     relay.forward(
-        json.dumps({"listen_type": "playing_now", "payload": [item]}).encode()
+        caller.user,
+        json.dumps({"listen_type": "playing_now", "payload": [item]}).encode(),
     )
     playing = {"artist": track["artist"], "track": track["track"]}
     return _reply(request, {"nowplaying": playing})

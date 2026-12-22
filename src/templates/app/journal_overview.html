@@ -2,6 +2,7 @@
 {% load app_tags i18n %}
 {% block title %}{% trans "Journal" %} - MediaLedger{% endblock title %}
 {% block content %}
+  {% include "app/components/activity_tabs.html" %}
   <header class="mb-6">
     <h1 class="text-3xl font-bold">{% trans "Journal" %}{% if public %} <span class="text-gray-400 text-xl">{{ target_user.username }}</span>{% endif %}</h1>
     <p class="text-gray-400">{% trans "An overview of what you watched, played, read and heard." %}</p>
@@ -9,6 +10,7 @@
       {% for key, label in periods %}
         <a href="?period={{ key }}" class="px-3 py-1 rounded-full {% if key == period %}bg-indigo-600 text-white{% else %}bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]{% endif %}">{{ label }}</a>
       {% endfor %}
+      <button type="button" onclick="window.print()" class="px-3 py-1 rounded-full bg-[#2a2f35] text-gray-300 hover:bg-[#30363d] cursor-pointer print:hidden">{% trans "Print or save as PDF" %}</button>
     </nav>
   </header>
   <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 mb-6">
@@ -16,15 +18,26 @@
       <div class="bg-[#2a2f35] rounded-xl p-4 ring-1 ring-white/5" title="{{ hint }}"><div class="text-2xl font-bold">{{ value }}</div><div class="text-sm text-gray-200">{{ label }}</div><div class="text-[11px] leading-tight text-gray-500 mt-1">{{ hint }}</div></div>
     {% endfor %}
   </div>
+  {% if goals %}
+    <section class="bg-[#2a2f35] rounded-xl p-4 ring-1 ring-white/5 mb-6">
+      <h2 class="font-bold mb-3">{% trans "This year's goals" %}</h2>
+      {% for row in goals %}
+        <div class="mb-2">
+          <div class="flex justify-between text-sm"><span>{{ row.type|media_type_readable_plural }}</span><span class="text-gray-400">{{ row.done }} / {{ row.target }}</span></div>
+          <div class="h-1.5 rounded bg-white/10 overflow-hidden"><div class="h-full bg-indigo-500" style="width: {% widthratio row.done row.target 100 %}%"></div></div>
+        </div>
+      {% endfor %}
+    </section>
+  {% endif %}
   <div class="grid lg:grid-cols-2 gap-4 mb-6">
     <section class="bg-[#2a2f35] rounded-xl p-4 ring-1 ring-white/5">
       <h2 class="font-bold mb-3">{% trans "Finished, by type" %}</h2>
-      {% for row in by_medium %}
+      {% for row in by_medium %}{% if row.completed %}
         <div class="mb-2">
-          <div class="flex justify-between text-sm"><span>{{ row.type|media_type_readable_plural }}</span><span class="text-gray-400">{{ row.completed }} {% trans "finished" %} <span class="text-gray-500">&middot; {{ row.added }} {% trans "added" %}</span></span></div>
+          <div class="flex justify-between text-sm"><span>{{ row.type|media_type_readable_plural }}</span><span class="text-gray-400">{{ row.completed }} {% trans "finished" %}</span></div>
           <div class="h-1.5 rounded bg-white/10 overflow-hidden"><div class="h-full bg-indigo-500" style="width: {% widthratio row.completed max_medium 100 %}%"></div></div>
         </div>
-      {% empty %}<p class="text-sm text-gray-400">{% trans "Nothing in this period." %}</p>{% endfor %}
+      {% endif %}{% empty %}<p class="text-sm text-gray-400">{% trans "Nothing in this period." %}</p>{% endfor %}
     </section>
     <section class="bg-[#2a2f35] rounded-xl p-4 ring-1 ring-white/5">
       <h2 class="font-bold mb-3">{% trans "Most played games" %}</h2>
@@ -50,6 +63,15 @@
           <span class="w-24 text-right">{{ b.minutes|played_time:user }}</span>
         </div>
       {% endfor %}
+    </section>
+  {% endif %}
+  {% if clock %}
+    <section class="bg-[#2a2f35] rounded-xl p-4 ring-1 ring-white/5 mb-6">
+      <h2 class="font-bold mb-3">{% trans "Listening clock" %}</h2>
+      <div class="flex items-end gap-1 h-24">
+        {% for hour, plays, height in clock %}<div class="flex-1 rounded-t bg-indigo-500" style="height: {{ height }}%" title="{{ hour }}:00, {{ plays }}"></div>{% endfor %}
+      </div>
+      <div class="flex justify-between text-[11px] text-gray-500 mt-1"><span>00:00</span><span>12:00</span><span>23:00</span></div>
     </section>
   {% endif %}
   {% if top_rated and not public %}

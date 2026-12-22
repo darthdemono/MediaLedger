@@ -6,27 +6,112 @@ and fields the owner switched off (social.privacy.publishes).
 """
 
 import json
+import logging
 from itertools import chain
+from urllib.parse import urlencode
 
+import requests
 from django.apps import apps
 from django.conf import settings
 from django.contrib.auth.decorators import login_not_required
+from django.core.paginator import Paginator
 from django.db.models import Count
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
-from django.views.decorators.http import require_GET
+from django.utils.html import escape
+from django.views.decorators.http import require_safe
 
 from app import overview, platforms
-from app.models import BasicMedia, GameRecord, Item, MediaTypes, Status
+from app.models import (
+    CHILD_TYPES,
+    BasicMedia,
+    GameRecord,
+    Item,
+    MediaTypes,
+    Season,
+    Sources,
+    Status,
+)
+from app.providers import services
+from catalog.models import Kind
+from catalog.normalize import normalize_title
+from gameplay.models import GameIdentity
+from gameplay.panel import shown_ranks
 from listens import live
 from listens import stats as listen_stats
-from listens.views import _bars
-from ownership.models import Entitlement
+from listens.views import _bars, cover_ids
+from lists.models import CustomList
+from ownership.models import Entitlement, Possession
+from relations.models import Franchise
+from relations.views import DONE, _mine
 from social import privacy
 from users.models import User
 
 RECENT = 12
+REVIEWS = 6
+FAVOURITES_EACH = 4
+LIBRARY_PAGE = 120
+
+logger = logging.getLogger(__name__)
+
+
+def _facts(item):
+    """Synopsis, genres and year from the provider; empty when it cannot be asked."""
+    if item.source == Sources.MANUAL.value:
+        return {}
+    number = item.season_number
+    try:
+        data = services.get_media_metadata(
+            item.media_type,
+            item.media_id,
+            item.source,
+            None if number is None else [number],
+        )
+        details = data.get("details") or {}
+        released = details.get("release_date") or details.get("first_air_date")
+        return {
+            "synopsis": data.get("synopsis") or "",
+            "genres": data.get("genres") or [],
+            "year": str(released or "")[:4],
+        }
+    except (services.ProviderAPIError, requests.RequestException, KeyError):
+        # the page stands without them
+        logger.info("No facts for item %s", item.pk, exc_info=True)
+        return {}
+
+
+def _extras(request, user, item):
+    """Seasons, holdings and franchises of a public title, as this viewer may see."""
+    work = getattr(item, "work", None)
+    extras = {"facts": _facts(item), "franchises": [], "holdings": [], "seasons": []}
+    if work:
+        extras["franchises"] = [
+            m.franchise for m in work.franchises.select_related("franchise")
+        ]
+        if privacy.publishes(user, "holdings", request.user) and (
+            work.pk not in privacy.hidden_works(user, request.user, "holding")
+        ):
+            forms = Possession.objects.filter(
+                user=user, work=work, disposed_on=None
+            ).values_list("form", flat=True)
+            stores = Entitlement.objects.filter(
+                user=user,
+                work=work,
+                hidden=False,
+                status=Entitlement.Status.ACTIVE,
+            ).values_list("store", flat=True)
+            extras["holdings"] = sorted({*forms, *stores})
+    if item.media_type == MediaTypes.TV.value:
+        seasons = list(
+            Season.objects.filter(user=user, related_tv__item=item)
+            .exclude(privacy.item_q(privacy.hidden_works(user, request.user)))
+            .select_related("item")
+            .order_by("item__season_number")
+        )
+        privacy.blank_words(user, request.user, seasons)
+        extras["seasons"] = seasons
+    return extras
 
 
 def _profile(request, username, section):
@@ -38,12 +123,19 @@ def _profile(request, username, section):
     return user
 
 
-def _recent(user, viewer, status=None, limit=RECENT):
-    """Return the newest tracked items across the enabled media types."""
+def _recent(user, viewer, status=None, limit=RECENT, only=None, words=None):
+    """Return the newest tracked items across the enabled media types.
+
+    words="new" keeps only entries with a comment; words="best" orders those by
+    score instead.
+    """
+    order = ("-score", "-created_at") if words == "best" else ("-created_at",)
     hidden = privacy.item_q(privacy.hidden_works(user, viewer))
     rows = []
     for media_type in user.get_enabled_media_types():
-        if media_type in (MediaTypes.SEASON.value, MediaTypes.EPISODE.value):
+        if media_type in CHILD_TYPES:
+            continue
+        if only and media_type != only:
             continue
         section = "game" if media_type == MediaTypes.GAME.value else "media"
         if not privacy.publishes(user, section, viewer):
@@ -55,13 +147,135 @@ def _recent(user, viewer, status=None, limit=RECENT):
         mine = mine.exclude(hidden)
         if status:
             mine = mine.filter(status=status)
-        found = list(mine.select_related("item").order_by("-created_at")[:limit])
+        if words:
+            mine = mine.exclude(notes="")
+        if words == "best":
+            mine = mine.exclude(score=None)
+        found = list(mine.select_related("item").order_by(*order)[:limit])
         BasicMedia.objects.annotate_max_progress(found, media_type)
         rows.append(found)
-    merged = sorted(chain(*rows), key=lambda m: m.created_at, reverse=True)
+    key = (
+        (lambda m: (m.score, m.created_at))
+        if words == "best"
+        else (lambda m: m.created_at)
+    )
+    merged = sorted(chain(*rows), key=key, reverse=True)
     merged = merged[:limit]
     privacy.blank_words(user, viewer, merged)
+    if words:
+        merged = [m for m in merged if m.notes]
     return merged
+
+
+@login_not_required
+@require_safe
+def franchise(request, username, franchise_id):
+    """Show a franchise with this person's progress through it."""
+    user = _profile(request, username, "home")
+    if not privacy.publishes(user, "media", request.user):
+        raise Http404
+    node = get_object_or_404(Franchise, pk=franchise_id)
+    hidden = privacy.hidden_works(user, request.user)
+    mine = {
+        work_id: status
+        for work_id, status in _mine(user).items()
+        if work_id not in hidden
+    }
+    works = [
+        member.work
+        for member in node.members.select_related("work__item")
+        if member.work_id not in hidden
+        and (
+            member.work.kind != Kind.GAME
+            or privacy.publishes(user, "game", request.user)
+        )
+    ]
+    rows = [
+        {"work": work, "status": mine.get(work.pk, "")}
+        for work in sorted(works, key=lambda w: w.title.casefold())
+    ]
+    done = sum(row["status"] in DONE for row in rows)
+    context = {"target_user": user, "franchise": node, "rows": rows, "done": done}
+    return render(request, "app/public_franchise.html", context)
+
+
+def _spoiler(viewer, owner, item):
+    """Say whether a signed in viewer may be spoiled by the owner's words."""
+    if not viewer.is_authenticated or viewer == owner:
+        return False
+    model = apps.get_model("app", item.media_type)
+    return not model.objects.filter(
+        user=viewer,
+        item__source=item.source,
+        item__media_id=item.media_id,
+        status=Status.COMPLETED.value,
+    ).exists()
+
+
+def _guest_link(request, owner, item_id):
+    """Return the rating link for guests, for the owner only."""
+    if request.user != owner:
+        return ""
+    from social import guest  # noqa: PLC0415 - guest builds on this module
+
+    return guest.rating_link(request, owner, item_id)
+
+
+def _favourites(user, viewer):
+    """Return up to four titles per medium from the list named Favourites."""
+    found = CustomList.objects.filter(owner=user, name__iexact="Favourites").first()
+    if not found:
+        return []
+    hidden = privacy.item_q(privacy.hidden_works(user, viewer), prefix="")
+    items = found.items.exclude(hidden)
+    if not privacy.publishes(user, "game", viewer):
+        items = items.exclude(media_type=MediaTypes.GAME.value)
+    if not privacy.publishes(user, "media", viewer):
+        items = items.filter(media_type=MediaTypes.GAME.value)
+    allowed = set(items.values_list("id", flat=True))
+    groups = {}
+    for row in found.customlistitem_set.select_related("item").order_by("date_added"):
+        group = groups.setdefault(row.item.media_type, [])
+        if row.item_id in allowed and len(group) < FAVOURITES_EACH:
+            group.append(row.item)
+    return [item for group in groups.values() for item in group]
+
+
+def elsewhere(user):
+    """Read the profile links, one "Name https://address" or address a line."""
+    links = []
+    for line in user.profile_links.splitlines():
+        *words, url = line.split() or [""]
+        if url.startswith(("https://", "http://")):
+            host = url.split("//", 1)[1].split("/", 1)[0]
+            links.append((" ".join(words) or host, url))
+    return links[:8]
+
+
+def _header(user, viewer):
+    """Bio, links and game handles for the top of the public home."""
+    handles = []
+    if privacy.publishes(user, "game", viewer):
+        handles = sorted(
+            set(
+                GameIdentity.objects.filter(user=user)
+                .exclude(handle="")
+                .values_list("platform", "handle")
+            )
+        )
+    return {"links": elsewhere(user), "handles": handles[:8]}
+
+
+def _ranks(user, viewer, work=None):
+    """Multiplayer names and ranks of every game, as far as this viewer may see."""
+    if not (
+        privacy.publishes(user, "game", viewer)
+        and privacy.publishes(user, "holdings", viewer)
+    ):
+        return {}
+    return shown_ranks(
+        user, privacy.hidden_works(user, viewer), work.pk if work else None
+    )
 
 
 def _preview(request, recent):
@@ -81,9 +295,9 @@ def _music(user, viewer):
     return {
         "listens": qs.count(),
         "hours": listen_stats.hours(qs),
-        "artists": _bars(listen_stats.top_artists(qs, 5)),
-        "tracks": _bars(listen_stats.top_tracks(qs, 5)),
-        "releases": _bars(listen_stats.top_releases(qs, 5)),
+        "artists": _bars(cover_ids(user, listen_stats.top_artists(qs, 5), "artist")),
+        "tracks": _bars(cover_ids(user, listen_stats.top_tracks(qs, 5), "track")),
+        "releases": _bars(cover_ids(user, listen_stats.top_releases(qs, 5), "album")),
     }
 
 
@@ -132,7 +346,7 @@ def _ld(user, music, recent, url):
 
 
 @login_not_required
-@require_GET
+@require_safe
 def home(request, username):
     """Public home: playing now, recent activity, music this month and the lists."""
     user = _profile(request, username, "home")
@@ -160,6 +374,11 @@ def home(request, username):
             "preview": _preview(request, recent),
             "recent": recent,
             "in_progress": _recent(user, request.user, Status.IN_PROGRESS.value),
+            "best": _recent(user, request.user, limit=3, words="best"),
+            "latest_takes": _recent(user, request.user, limit=REVIEWS, words="new"),
+            "favourites": _favourites(user, request.user),
+            **_header(user, request.user),
+            "ranks": _ranks(user, request.user),
             "owner": user,
             "music": music,
             "media_types": types,
@@ -185,7 +404,49 @@ def _line(text):
 
 
 @login_not_required
-@require_GET
+@require_safe
+def robots_txt(request):
+    """Let crawlers in to the public pages and point them at the sitemap."""
+    sitemap = request.build_absolute_uri(reverse("sitemap"))
+    lines = [
+        "User-agent: *",
+        "Allow: /u/",
+        "Disallow: /ml/",
+        "Disallow: /settings/",
+        "Disallow: /import/",
+        "Disallow: /webhook/",
+        f"Sitemap: {sitemap}",
+    ]
+    return HttpResponse("\n".join(lines) + "\n", content_type="text/plain")
+
+
+@login_not_required
+@require_safe
+def sitemap_xml(request):
+    """List the public pages of every public profile."""
+    pages = [
+        ("public_home", "home"),
+        ("public_journal", "journal"),
+        ("public_library", "library"),
+        ("public_music", "music"),
+    ]
+    urls = [
+        request.build_absolute_uri(reverse(name, args=[user.username]))
+        for user in User.objects.filter(profile_private=False, is_active=True)
+        for name, section in pages
+        if privacy.publishes(user, section)
+        and (section != "library" or privacy.publishes(user, "holdings"))
+    ]
+    body = "".join(f"<url><loc>{escape(u)}</loc></url>" for u in urls)
+    return HttpResponse(
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>',
+        content_type="application/xml",
+    )
+
+
+@login_not_required
+@require_safe
 def llms_txt(request, username):
     """llms.txt for a public profile: the same data the public home prints."""
     user = _profile(request, username, "llms")
@@ -235,7 +496,7 @@ def llms_txt(request, username):
 
 
 @login_not_required
-@require_GET
+@require_safe
 def journal(request, username):
     """Public Journal: the same overview, for a public profile."""
     user = _profile(request, username, "journal")
@@ -248,6 +509,7 @@ def journal(request, username):
             for key in ("game", "media", "music")
             if not privacy.publishes(user, key, request.user)
         },
+        listens=lambda qs: privacy.public_listens(user, request.user, qs),
     )
     hidden = set(
         Item.objects.filter(
@@ -263,7 +525,7 @@ def journal(request, username):
 
 
 @login_not_required
-@require_GET
+@require_safe
 def library(request, username):
     """Public library: what is owned, minus the entries and stores you hid."""
     user = _profile(request, username, "library")
@@ -275,38 +537,72 @@ def library(request, username):
         .select_related("work")
     )
     store = request.GET.get("store", "")
+    q = request.GET.get("q", "").strip()
+    kind = request.GET.get("kind", "")
     chips = sorted(
         dict(
             rows.values_list("store").annotate(n=Count("id")).order_by("store")
         ).items()
     )
-    total = sum(n for _s, n in chips)
+    total = len(one_per_title(rows))
     if store:
         rows = rows.filter(store=store)
+    if q:
+        rows = rows.filter(work__title__icontains=q)
+    kinds = sorted(set(rows.values_list("work__kind", flat=True)))
+    if kind:
+        rows = rows.filter(work__kind=kind)
+    page = Paginator(one_per_title(rows), LIBRARY_PAGE).get_page(
+        request.GET.get("page")
+    )
+    query = urlencode(
+        {k: v for k, v in (("store", store), ("q", q), ("kind", kind)) if v}
+    )
     return render(
         request,
         "ledger/library.html",
         {
-            "rows": rows.order_by("work__title"),
+            "rows": page.object_list,
+            "page": page,
+            "qs": query,
             "chips": chips,
             "total": total,
             "store": store,
             "public": True,
             "target_user": user,
-            "kinds": [],
-            "q": "",
+            "kinds": kinds,
+            "q": q,
             "mode": "",
-            "kind": "",
+            "kind": kind,
             "n_addons": 0,
         },
     )
+
+
+def title_key(work):
+    """Return what makes two entries the same title, whatever store sold them."""
+    return (work.kind, normalize_title(work.title) or work.title)
+
+
+def one_per_title(rows):
+    """Return one entry per title, with every store that has a copy on e.stores."""
+    kept = {}
+    for e in rows.order_by("work__title", "id"):
+        first = kept.setdefault(title_key(e.work), e)
+        if first is e:
+            e.store_set = set()
+        first.store_set.add(e.store)
+    for e in kept.values():
+        e.store_list = sorted(e.store_set)
+        e.stores = ", ".join(e.store_list)
+    return list(kept.values())
 
 
 PUBLIC_KINDS = ["playthrough", "review", "system", "account"]
 
 
 @login_not_required
-@require_GET
+@require_safe
 def game(request, username, item_id):
     """One public title: your status, notes and, for a game, every public record."""
     item = get_object_or_404(Item, pk=item_id)
@@ -323,9 +619,10 @@ def game(request, username, item_id):
     if is_game and request.user != user:
         rows = rows.filter(hidden=False)
     rows = rows.exclude(privacy.item_q(privacy.hidden_works(user, request.user)))
-    entry = rows.order_by("-created_at").first()
-    if entry is None:
+    entries = list(rows.order_by("-created_at"))
+    if not entries:
         raise Http404
+    entry = entries[0]
     records = GameRecord.objects.filter(
         user=user, item_id=item_id, kind__in=PUBLIC_KINDS
     )
@@ -337,7 +634,11 @@ def game(request, username, item_id):
         or Item.objects.filter(privacy.item_q(words, prefix=""), pk=item_id).exists()
     ):
         records = records.none()
-    privacy.blank_words(user, request.user, [entry])
+    privacy.blank_words(user, request.user, entries)
+    extras = _extras(request, user, item)
+    released = getattr(getattr(item, "work", None), "first_release_date", None)
+    if released:
+        extras["facts"]["year"] = str(released.year)
     oses = [
         platforms.OS_LABEL[k]
         for k in entry.item.oses.strip(",").split(",")
@@ -359,10 +660,17 @@ def game(request, username, item_id):
         {
             "target_user": user,
             "entry": entry,
+            "entries": entries,
             "records": records,
             "oses": oses,
             "ld": ld,
             "show_dates": privacy.publishes(user, "dates", request.user),
             "media_type": item.media_type,
+            "guest_link": _guest_link(request, user, item_id),
+            "ranks": _ranks(user, request.user, getattr(item, "work", None))
+            if is_game and getattr(item, "work", None)
+            else {},
+            "spoiler": _spoiler(request.user, user, item),
+            **extras,
         },
     )

@@ -31,6 +31,28 @@ def split_artists(text):
     return out
 
 
+def credit_artists(user, text):
+    """Split a credit, breaking on commas only when every part is a known artist.
+
+    "A, B" is two people once both have been heard alone; "Earth, Wind & Fire"
+    stays whole.
+    """
+    out = []
+    for name in split_artists(text) or [text]:
+        parts = [p.strip() for p in name.split(",") if p.strip()]
+        known = len(parts) > 1 and all(
+            find(Artist, user, fold_text(p)[:300]) for p in parts
+        )
+        out += parts if known else [name]
+    return list(dict.fromkeys(out))
+
+
+def artist_keys(text):
+    """Return every name a credit could mean, for telling whether two overlap."""
+    names = split_artists(text) or [text]
+    return {fold_text(p) for n in names for p in [n, *n.split(",")] if p.strip()}
+
+
 def find(model, user, key):
     """Return the user's row matching a key, also through aliases and merges."""
     row = model.objects.filter(user=user, key=key).first()
@@ -71,7 +93,7 @@ def attach(listen):
     user = listen.user
     track = find(Track, user, listen.name_key)
     if track is None:
-        names = split_artists(listen.artist) or [listen.artist]
+        names = credit_artists(user, listen.artist)
         artists = [artist_for(user, n) for n in names]
         track = Track.objects.create(
             user=user,

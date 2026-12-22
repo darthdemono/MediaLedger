@@ -66,7 +66,7 @@ def submit_listens(request):  # noqa: PLR0911
         return _error(400, "Invalid JSON: needs listen_type and payload.")
     if kind == "playing_now":
         now.store(user, payload, request.headers.get("User-Agent", "")[:60])
-        relay.forward(request.body)
+        relay.forward(user, request.body)
         return JsonResponse({"status": "ok"})
     if len(payload) > MAX_LISTENS:
         return _error(400, f"At most {MAX_LISTENS} listens per request.")
@@ -81,7 +81,6 @@ def submit_listens(request):  # noqa: PLR0911
     for row in rows:
         client = row["client"] or request.headers.get("User-Agent", "")[:60]
         record(user, f"submit:{client}", **{**row, "client": client})
-    relay.forward(request.body)
     return JsonResponse({"status": "ok"})
 
 

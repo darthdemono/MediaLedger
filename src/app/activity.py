@@ -5,10 +5,13 @@ from datetime import datetime, time, timedelta
 from django.utils import timezone
 
 from app import history_processor
+from app.models import MediaTypes, Status
 from ledger import events_feed
 from listens import journal as music_journal
 
 HOME_DAYS = 30
+HOME_SCAN = 200  # history rows read to find real activity among the edits
+CONSUMED_EVENTS = ("Logged", "Watched together")
 
 
 def _day_start(moment):
@@ -33,12 +36,42 @@ def feed(user, start=None, end=None, limit=20, cursor=None):
     return music_journal.merge(entries, user, lower, upper), rows, has_next
 
 
+def _consumed(entry, change):
+    """Return whether a change means you watched, played or read something.
+
+    Ratings, comments, date fixes, plans and imported totals are edits, not activity.
+    A change without "old" belongs to a newly added entry.
+    """
+    field = change["field"]
+    if entry["media_type"] == MediaTypes.EPISODE.value:
+        return field == "end_date"
+    new = change.get("new")
+    if field == "progress":
+        return "old" in change and (new or 0) > (change["old"] or 0)
+    if field == "status":
+        return new == Status.IN_PROGRESS.value or (
+            new == Status.COMPLETED.value and "old" in change
+        )
+    if field in ("start_date", "end_date") and new:
+        # Backdating an old finish is bookkeeping; a date of about now is not.
+        return abs(entry["date"] - new) <= timedelta(days=2)
+    return False
+
+
 def recent(user, limit=5):
-    """Return the latest entries for Home (listens from the last month only)."""
-    rows, _ = history_processor.get_journal_page(user, limit=limit)
-    entries = history_processor.build_journal_entries(rows, user)
+    """Return what you actually watched, played, read or heard lately, for Home."""
+    rows, _ = history_processor.get_journal_page(user, limit=HOME_SCAN)
+    entries = []
+    for entry in history_processor.build_journal_entries(rows, user):
+        entry["changes"] = [c for c in entry["changes"] if _consumed(entry, c)]
+        if entry["changes"]:
+            entries.append(entry)
     since = _day_start(timezone.now() - timedelta(days=HOME_DAYS))
-    entries += events_feed.entries(user, since)
+    entries += [
+        e
+        for e in events_feed.entries(user, since)
+        if e["event"]["text"] in CONSUMED_EVENTS
+    ]
     return music_journal.merge(entries, user, since)[:limit]
 
 

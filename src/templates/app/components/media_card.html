@@ -1,6 +1,6 @@
 {% load app_tags i18n humanize %}
 {# A copy of the Journal card: same markup and classes. Only the type label is dropped. #}
-{% with user=target_user|default:user %}
+{% with user=target_user|default:user %}{% shown_title item title as title %}
 <article class="group relative flex gap-4 bg-[#2a2f35] rounded-xl p-3 ring-1 ring-white/5 hover:ring-indigo-500/40 hover:bg-[#30363d] transition-all duration-200"
          x-data="{ trackOpen: false, listsOpen: false, historyOpen: false, shareOpen: false, showSpoilers: false, story: false }">
   <a href="{% entry_url item %}" class="relative shrink-0 self-start">
@@ -18,15 +18,19 @@
       {% if request.user == user and not preview %}{% include "app/components/media_card_actions.html" %}{% endif %}
     </div>
     <span class="mt-1 inline-flex items-center gap-2 text-xs font-medium {{ media.status|status_color }}">
-      <span class="inline-flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-current"></span>{{ media.status }}</span>
+      <span class="inline-flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-current"></span>{{ media.status|status_for:item.media_type }}</span>
       {% if item.release_year %}<span class="text-gray-400">{{ item.release_year }}</span>{% endif %}
-      {% if media.held %}<span class="text-gray-400 ml-held">Held: {{ media.held|join:", " }}</span>{% endif %}
     </span>
+    {% if media.held %}<span class="mt-1.5 block text-xs text-gray-400 ml-held">Held: {{ media.held|join:", " }}</span>{% endif %}
     {% include "app/components/media_facts.html" %}
     {% if media.facts %}<dl class="ml-rec-fields mt-1">{% for name, value in media.facts %}<div><dt>{{ name }}</dt><dd>{% field_display name value %}</dd></div>{% endfor %}</dl>{% endif %}
     {% include "app/components/media_snippet.html" %}
-    {% if media.hide_dates %}{% elif media.end_date or media.start_date %}
-      <time class="mt-auto self-end pt-2 text-xs text-gray-500">{% if media.end_date is not None %}{{ media.end_date|date_format:user }}{% else %}{{ media.start_date|date_format:user }}{% endif %}</time>
+    {% if media.tags %}<p class="mt-1 flex flex-wrap gap-1">{% for tag in media.tags %}<span class="ml-os">{{ tag }}</span>{% endfor %}</p>{% endif %}
+    {% if media.warnings %}<p class="mt-1 text-xs text-amber-400">{% trans "Warnings" %}: {{ media.warnings }}</p>{% endif %}
+    {% if media.hide_dates %}{% elif media|rough_date %}
+      <time class="mt-auto self-end pt-2 text-xs text-gray-500">{{ media|rough_date }}</time>
+    {% elif media.end_date or media.start_date %}
+      <time class="mt-auto self-end pt-2 text-xs text-gray-500">{% if media.end_date is not None %}{% trans "Finished" %} {{ media.end_date|date_format:user }}{% else %}{% trans "Started" %} {{ media.start_date|date_format:user }}{% endif %}</time>
     {% endif %}
   </div>
   {% if request.user == user %}{% include "app/components/media_card_modals.html" %}{% endif %}

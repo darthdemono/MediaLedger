@@ -8,6 +8,7 @@
 {% endblock title %}
 
 {% block content %}
+  {% include "app/components/activity_tabs.html" %}
   <div class="mb-8">
     <h1 class="text-3xl font-bold mb-2">{% trans "Statistics" %}</h1>
     <p class="text-gray-400">{% trans "Track your media consumption habits" %}</p>
@@ -256,7 +257,7 @@
     {% if episode_ratings %}
       <div class="bg-[#2a2f35] rounded-lg p-6 mb-6">
         <h2 class="text-xl font-semibold mb-1">{% trans "Episode ratings" %}</h2>
-        <p class="text-sm text-gray-400 mb-4">{{ episode_ratings.count }} {% trans "episodes rated, average" %} {{ episode_ratings.average }} / 10</p>
+        <p class="text-sm text-gray-400 mb-4">{{ episode_ratings.count }} {% trans "episodes rated, average" %} {{ episode_ratings.average|score_text:user }}</p>
         <ul class="text-sm space-y-1">
           {% for e in episode_ratings.best %}<li><span class="text-amber-300">{{ e.score|floatformat:"-1"|score_text:user }}</span> {{ e.title }}</li>{% endfor %}
         </ul>

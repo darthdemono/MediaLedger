@@ -71,6 +71,8 @@ class ReportedBugs(TestCase):
 
     def test_detail_page_shows_the_chosen_scale(self):
         """The game page shows stars out of 5, not out of 10."""
+        self.user.rating_scale = "5"
+        self.user.save()
         item = self.game.item
         response = self.client.get(
             reverse(

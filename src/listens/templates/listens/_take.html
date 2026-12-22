@@ -22,7 +22,7 @@
       </label>
       <label><input type="checkbox" name="loved" {% if take.loved %}checked{% endif %}> Loved</label>
       <label>Tags <input name="tags" value="{{ take.tags|join:', ' }}" placeholder="mood, place, era"></label>
-      <label>Who can read it <select name="visibility" title="Who can read this" aria-label="Who can read this"><option value="private">Only me</option><option value="public"{% if take.visibility == "public" %} selected{% endif %}>Public</option></select></label>
+      <label>Who can read it <select name="visibility" title="Who can read this" aria-label="Who can read this"><option value="private">Only me</option><option value="public"{% if take.visibility == "public" or not take and user.commentary_public %} selected{% endif %}>Public</option></select></label>
     </div>
     <textarea name="text" placeholder="What do you think of it?">{{ take.text }}</textarea>
     <div class="flex gap-2"><button class="mm-btn">Save</button>{% if take %}<button name="delete" value="1" class="mm-btn mm-ghost" onclick="return confirm('Remove this take?')">Remove</button>{% endif %}</div>
