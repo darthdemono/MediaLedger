@@ -54,6 +54,7 @@ Read endpoints for Koito-style clients. Every one answers 401 without credential
 | GET | `/apis/web/v1/health` | none | `{"status":"ok"}` |
 | GET | `/apis/web/v1/listens` | `listens:read` | `page`, `limit`, `from`, `to` (unix seconds) |
 | GET | `/apis/web/v1/now-playing` | `listens:read` | none |
+| GET | `/apis/web/v1/export` | `listens:read` | none; every listen in Koito's export format, version 1 |
 | GET | `/apis/web/v1/top/tracks` | `listens:read` | `period`, `page`, `limit` |
 | GET | `/apis/web/v1/top/albums` | `listens:read` | `period`, `page`, `limit` |
 | GET | `/apis/web/v1/top/artists` | `listens:read` | `period`, `page`, `limit` |

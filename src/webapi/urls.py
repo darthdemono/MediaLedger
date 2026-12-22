@@ -2,7 +2,14 @@
 
 from django.urls import path
 
-from webapi import auth_views, listens_views, search_views, stats_views, top_views
+from webapi import (
+    auth_views,
+    export_views,
+    listens_views,
+    search_views,
+    stats_views,
+    top_views,
+)
 
 urlpatterns = [
     path("login", auth_views.login_view, name="webapi_login"),
@@ -10,6 +17,7 @@ urlpatterns = [
     path("config", auth_views.config, name="webapi_config"),
     path("health", auth_views.health, name="webapi_health"),
     path("listens", listens_views.listens, name="webapi_listens"),
+    path("export", export_views.export, name="webapi_export"),
     path("now-playing", listens_views.now_playing, name="webapi_now_playing"),
     path("top/tracks", top_views.top_tracks, name="webapi_top_tracks"),
     path("top/albums", top_views.top_albums, name="webapi_top_albums"),
