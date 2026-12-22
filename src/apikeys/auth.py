@@ -21,7 +21,12 @@ def credential(request):
 def resolve(request):
     """Return the Caller for valid credentials on request, or None."""
     raw = credential(request)
-    if raw is None:
+    return resolve_key(raw) if raw else None
+
+
+def resolve_key(raw):
+    """Return the Caller for a raw credential string, or None."""
+    if not raw:
         return None
     if raw.startswith(KEY_PREFIX):
         key = ApiKey.verify(raw)

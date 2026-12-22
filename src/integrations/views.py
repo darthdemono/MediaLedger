@@ -9,7 +9,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_not_required
 from django.core.exceptions import ObjectDoesNotExist
-from django.http import HttpResponse, StreamingHttpResponse
+from django.http import Http404, HttpResponse, StreamingHttpResponse
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils import timezone
@@ -20,7 +20,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 import users
 from app import helpers as app_helpers
-from integrations import exports, tasks
+from integrations import exports, exports_services, tasks
 from integrations.imports import anilist, helpers, simkl, trakt
 from integrations.webhooks import emby, jellyfin, plex
 
@@ -523,6 +523,24 @@ def export_csv(request):
     )
     logger.info("User %s started CSV export", request.user.username)
     return response
+
+
+@require_GET
+def export_service(request, service):
+    """Download a file another service can import."""
+    if service == "letterboxd":
+        body = exports_services.letterboxd_csv(request.user)
+        name, kind = "letterboxd.csv", "text/csv"
+    elif service in ("mal-anime", "mal-manga"):
+        body = exports_services.mal_xml(request.user, service.removeprefix("mal-"))
+        name, kind = f"{service}.xml", "application/xml"
+    else:
+        raise Http404
+    return HttpResponse(
+        body,
+        content_type=kind,
+        headers={"Content-Disposition": f'attachment; filename="{name}"'},
+    )
 
 
 @login_not_required

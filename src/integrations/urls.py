@@ -38,6 +38,7 @@ urlpatterns = [
     path("import/imdb", views.import_imdb, name="import_imdb"),
     path("import/goodreads", views.import_goodreads, name="import_goodreads"),
     path("export/csv", views.export_csv, name="export_csv"),
+    path("export/<str:service>", views.export_service, name="export_service"),
     path(
         "webhook/jellyfin/<str:token>",
         views.jellyfin_webhook,

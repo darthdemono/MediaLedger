@@ -18,6 +18,7 @@ from django.views.i18n import JavaScriptCatalog
 from health_check.views import HealthCheckView
 from redis.asyncio import Redis as RedisClient
 
+from listens import lastfm as listens_lastfm
 from listens import views as listens_views
 from webapi import entity_views
 
@@ -36,6 +37,7 @@ urlpatterns = [
     path("1/", include("listens.urls")),
     path("apis/listenbrainz/1/", include("listens.urls")),
     path("apis/listenbrainz/", include("listens.urls")),
+    path("2.0/", listens_lastfm.api, name="lastfm_api"),
     path("apis/web/v1/user/", include("apikeys.urls")),
     path("apis/web/v1/", include("webapi.urls")),
     path("image/<str:image_id>/<str:filename>", entity_views.image),
