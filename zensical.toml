@@ -26,6 +26,7 @@ nav = [
   { "Code reference (Doxygen)" = "https://medialedger.darthdemono.com/reference/" },
   { "Localization" = "localization.md" },
   { "Environment Variables" = "env-variables.md" },
+  { "Provider keys" = "configuration.md" },
   { "Media Imports" = "media-imports.md" },
   { "Social Auth" = "social-auth.md" },
   { "Administration" = "administration.md" },
