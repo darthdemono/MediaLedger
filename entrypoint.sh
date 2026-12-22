@@ -29,8 +29,12 @@ PGID=${PGID:-1000}
 
 # Only rewrite /etc/passwd when the ids differ, so a read-only root works with
 # the image's own ids.
-[ "$(id -g abc)" = "$PGID" ] || groupmod -o -g "$PGID" abc
-[ "$(id -u abc)" = "$PUID" ] || usermod -o -u "$PUID" abc
+if [ -w /etc/passwd ]; then
+    [ "$(id -g abc)" = "$PGID" ] || groupmod -o -g "$PGID" abc
+    [ "$(id -u abc)" = "$PUID" ] || usermod -o -u "$PUID" abc
+elif [ "$(id -u abc)" != "$PUID" ] || [ "$(id -g abc)" != "$PGID" ]; then
+    echo "Read-only root: PUID and PGID stay at the image's own ids" >&2
+fi
 
 # The port is written into copies under /tmp; /etc may be read-only.
 for conf in nginx.conf nginx.ipv6.conf; do
@@ -43,7 +47,7 @@ done
 [ ! -w /medialedger ] || chown abc:abc /medialedger
 chown -R abc:abc db
 [ ! -w staticfiles ] || chown -R abc:abc staticfiles
-chown -R abc:abc /var/log/nginx
-chown -R abc:abc /var/lib/nginx
+[ ! -w /var/log/nginx ] || chown -R abc:abc /var/log/nginx
+[ ! -w /var/lib/nginx ] || chown -R abc:abc /var/lib/nginx
 
 exec supervisord -c /etc/supervisord.conf

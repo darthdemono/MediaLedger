@@ -13,8 +13,8 @@ Status words: **done** (shipped and tested), **partial** (shipped with a named g
 | Steam achievements | done | Per game, needs the server's `STEAM_API_KEY` and a SteamID64 |
 | RetroAchievements | done | Per game, user's own web API key, entered per request and not stored |
 | SteamGridDB art | done | `STEAMGRIDDB_API_KEY`; never replaces an image you chose |
-| OMDb and IMDb dataset lookups | open | IMDb has no API; the ratings CSV import exists. OMDb adds nothing TMDB lacks |
-| Provider priority order per media type | partial | Each user picks the source tried first (Preferences); there is no automatic fallback down a list |
+| OMDb and IMDb dataset lookups | partial | OMDb ratings with an optional key; IMDb has no API, the ratings CSV import exists |
+| Provider priority order per media type | done | The chosen source first, then the rest when it fails or finds nothing |
 | UnENVerse connector (secrets backend) | partial | Phase 7c, see below. The research itself says one-click approval needs a new endpoint in unv-server, a change in that repository. Env and `*_FILE` secrets work today |
 
 ## Stores and servers
@@ -26,7 +26,7 @@ Status words: **done** (shipped and tested), **partial** (shipped with a named g
 | Physical media | done | Possessions on any work |
 | Jellyfin mirror | done | Plus "Available, not planned" listing (`ML_JELLYFIN_LISTS`) |
 | Navidrome mirror | done | Albums as available, API key (`NAVIDROME_URL`, `NAVIDROME_API_KEY`) |
-| Plex, Emby, Audiobookshelf, Komga mirrors | open | The research marks them "later" |
+| Plex, Emby, Audiobookshelf, Komga mirrors | partial | Built from the official API docs with mocked tests; not tried against a real server |
 | Homepage endpoint | done | `/api/v1/homepage/summary` |
 
 ## Listening (replacing Koito)
@@ -59,7 +59,8 @@ Status words: **done** (shipped and tested), **partial** (shipped with a named g
 | Warframe profile import | done | |
 | save-file-analyzer adapter | done | Summary JSON upload, or a command (`ML_SAVE_ANALYZER_CMD`) |
 | Third-party game plugins | partial | The isolated host exists (Phase 9); no game plugin is shipped or distributed |
-| RecompAchievements | open | The player read endpoints were not found in the research; it needs the maintainers |
+| RecompAchievements | open | The player read endpoint needs an internal key; keys for community tools are not offered yet |
+| Xbox, PSN, Guild Wars 2, Blizzard achievements | open | No public personal API (Xbox, PSN) or official docs that could be verified (the others). Steam and RetroAchievements work |
 | Relation editing, review queue, franchise pages | done | |
 | Comic facets and book details, browse | done | |
 | Soundtrack links with listen counts | done | |
@@ -80,7 +81,7 @@ Status words: **done** (shipped and tested), **partial** (shipped with a named g
 |---|---|---|
 | Configurable backups | done | TOML jobs: parts, folder, keep, schedule, mount check, checksum |
 | Restore tests | done | Run after every backup and on demand |
-| Backup targets over rclone, restic or borg, encryption, bandwidth limits, notifications | partial | A second folder (`copy_to`, checksum-checked) is built in; an `after` command covers rclone, restic or borg if installed in the container. No built-in remote targets, encryption or bandwidth limits |
+| Backup targets over rclone, restic or borg, encryption, bandwidth limits, notifications | partial | A second folder (`copy_to`, checksum-checked) is built in; an `after` command covers rclone, restic or borg if installed in the container. Built-in encryption and WebDAV upload; no bandwidth limits or other remote targets |
 | Profiling against targets | done | `bench_library`; it found and fixed a failing JSONL export and a slow vault export at 20,000 works |
 | CI performance gate | open | Needs a workflow change, which must be its own change |
 | Health checks | done | `/health/` and `/ml/status` |
@@ -95,9 +96,9 @@ Status words: **done** (shipped and tested), **partial** (shipped with a named g
 | Friends, shared plans, threaded comments | done | One query layer (`social/access.py`) with tests for strangers, replies and membership |
 | Public profiles, cross-instance following | open | Out of plan (cross-instance); public profiles not built |
 | Sports and other events | done | Event and attendance, by hand; followed competitions and teams get fixtures from TheSportsDB and a next-day alert |
-| Online video | partial | YouTube videos, playlists and channels (public feeds, latest 15); other sites open |
+| Online video | partial | YouTube videos, playlists and channels; Vimeo, Twitch (with the Twitch app keys) and other sites through your own yt-dlp. No Nebula |
 | MCP server | done | stdio, five tools, approval required for writes; no network transport |
-| Isolated plugins | partial | bubblewrap sandbox, approvals, audit log, limits, catalogue page, sample plugin; network-using plugins refused, no signing or install from URL, not usable in a default Docker container |
+| Isolated plugins | partial | bubblewrap sandbox, approvals, audit log, limits, catalogue page, sample plugin, signatures, install from an https zip, server side fetch from allowed hosts; not usable in a default Docker container |
 
 ## Not in 0.7.0
 
@@ -107,10 +108,10 @@ See the open rows above and the table below.
 
 | Phase | Done | Not built, and why |
 |---|---|---|
-| 12 sports and video | Follows with fixtures, alerts, .ics, classic shelf, key moments; videos, playlists, channels, Takeout history | football-data.org and YouTube Data API (need keys), OpenF1 and Cricsheet sources, Twitch, Vimeo, Nebula, podcast RSS, yt-dlp plugin |
-| 13 coverage | Preferred search source, audiobook facet, courses page | Plex, Emby, Audiobookshelf, Komga mirrors (need servers), OMDb (key), visual novel and board-game facets, subscription tracker, cost per hour |
-| 14 insight | Rewind with a static page, taste, what next (by medium and ownership), parity report, Letterboxd, MAL, AniList and Goodreads exports | What next by mood or length (no such data), RecompAchievements, Xbox and PSN (no route), rank auto-fetch |
-| 15 platform | Plugin catalogue and sample, second backup folder, read-only root in the entrypoint, llms.txt and JSON-LD | Signed manifests, network plugins, ActivityPub (out of plan), arm64 hardware run, CI performance gate, remote encrypted backups, UnENVerse one-click (needs unv-server) |
+| 12 sports and video | Follows with fixtures, alerts, .ics, classic shelf, key moments; videos, playlists, channels, Takeout history | football-data.org and YouTube Data API (need keys), OpenF1 and Cricsheet sources, Nebula, podcast RSS |
+| 13 coverage | Source order with fallback, audiobook facet, courses page, Plex, Emby, Audiobookshelf and Komga mirrors, OMDb, visual novel and board game details, subscriptions, cost per hour | The mirrors are untested against real servers |
+| 14 insight | Rewind with a static page, taste, what next (by medium and ownership), parity report, Letterboxd, MAL, AniList and Goodreads exports, what next by mood and length, Steam rarity | RecompAchievements, Xbox and PSN (no route), rank auto-fetch |
+| 15 platform | Plugin catalogue and sample, second backup folder, read-only root in the entrypoint, llms.txt and JSON-LD, signed plugins, install from URL, allowlisted plugin fetches, encrypted and WebDAV backups, DOI, arXiv and ISBN lookups, the REST API roadmap | ActivityPub (out of plan), arm64 hardware run, CI performance gate, UnENVerse one-click (needs unv-server), a read-only root run in a container |
 
 ## TV, anime and films (0.11.0)
 

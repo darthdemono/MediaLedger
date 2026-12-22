@@ -662,6 +662,34 @@ ML_JELLYFIN_USER = config("ML_JELLYFIN_USER", default="")
 # Put server titles you do not track on the lists as "Available, not planned".
 ML_JELLYFIN_LISTS = config("ML_JELLYFIN_LISTS", default=True, cast=bool)
 
+# More server mirrors (Availability only). Each needs its address and its key.
+PLEX_URL = config("PLEX_URL", default="")
+PLEX_TOKEN = config("PLEX_TOKEN", default=secret("PLEX_TOKEN_FILE", ""))
+EMBY_URL = config("EMBY_URL", default="")
+EMBY_API_KEY = config("EMBY_API_KEY", default=secret("EMBY_API_KEY_FILE", ""))
+AUDIOBOOKSHELF_URL = config("AUDIOBOOKSHELF_URL", default="")
+AUDIOBOOKSHELF_TOKEN = config(
+    "AUDIOBOOKSHELF_TOKEN", default=secret("AUDIOBOOKSHELF_TOKEN_FILE", "")
+)
+KOMGA_URL = config("KOMGA_URL", default="")
+KOMGA_API_KEY = config("KOMGA_API_KEY", default=secret("KOMGA_API_KEY_FILE", ""))
+# Optional OMDb key: IMDb, Rotten Tomatoes and Metacritic ratings on work pages.
+OMDB_API_KEY = config("OMDB_API_KEY", default=secret("OMDB_API_KEY_FILE", ""))
+# Path of a yt-dlp program you installed, for video sites without an open API.
+ML_YTDLP_CMD = config("ML_YTDLP_CMD", default="")
+# Plugins: trusted Ed25519 public keys (base64, comma separated) and the hosts a
+# plugin may reach. With keys set, unsigned plugins are refused.
+ML_PLUGIN_KEYS = config("ML_PLUGIN_KEYS", default="", cast=Csv())
+ML_PLUGIN_NETWORK = config("ML_PLUGIN_NETWORK", default="", cast=Csv())
+# Passphrase for encrypted backups and password of the upload target.
+ML_BACKUP_PASSPHRASE = config(
+    "ML_BACKUP_PASSPHRASE", default=secret("ML_BACKUP_PASSPHRASE_FILE", "")
+)
+ML_BACKUP_UPLOAD_PASSWORD = config(
+    "ML_BACKUP_UPLOAD_PASSWORD",
+    default=secret("ML_BACKUP_UPLOAD_PASSWORD_FILE", ""),
+)
+
 # Backups: set ML_BACKUP_DIR to enable the daily "Backup" job.
 ML_BACKUP_DIR = config("ML_BACKUP_DIR", default="")
 ML_BACKUP_KEEP = config("ML_BACKUP_KEEP", default=7, cast=int)
@@ -751,6 +779,14 @@ if ML_BACKUP_DIR or ML_BACKUP_POLICY:
 # Jobs that run only while every listed setting has a value. Keys can arrive
 # from the admin panel while the app runs, so config.jobs checks these live.
 OPTIONAL_JOBS = {
+    "mirror_plex": (("PLEX_URL", "PLEX_TOKEN"), "Mirror Plex", 60 * 60 * 6),
+    "mirror_emby": (("EMBY_URL", "EMBY_API_KEY"), "Mirror Emby", 60 * 60 * 6),
+    "mirror_audiobookshelf": (
+        ("AUDIOBOOKSHELF_URL", "AUDIOBOOKSHELF_TOKEN"),
+        "Mirror Audiobookshelf",
+        60 * 60 * 6,
+    ),
+    "mirror_komga": (("KOMGA_URL", "KOMGA_API_KEY"), "Mirror Komga", 60 * 60 * 6),
     "mirror_jellyfin": (
         ("JELLYFIN_URL", "JELLYFIN_API_KEY"),
         "Mirror Jellyfin",

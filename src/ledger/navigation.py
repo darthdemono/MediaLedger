@@ -117,7 +117,15 @@ def _sport_entries(user):
 
 # Sub-groups of the Collection drawer: key, label, (label, route).
 DRAWERS = (
-    ("library", "Library", (("Franchises", "ml_franchises"), ("Lists", "lists"))),
+    (
+        "library",
+        "Library",
+        (
+            ("Franchises", "ml_franchises"),
+            ("Lists", "lists"),
+            ("Media servers", "ml_servers"),
+        ),
+    ),
     (
         "insights",
         "Insights",
@@ -125,6 +133,8 @@ DRAWERS = (
             ("Catch up", "ml_catch_up"),
             ("Rewind", "ml_year_rewind"),
             ("Taste", "ml_taste"),
+            ("Subscriptions", "ml_subscriptions"),
+            ("Cost per hour", "ml_costs"),
             ("What next", "ml_what_next"),
         ),
     ),
@@ -133,6 +143,7 @@ DRAWERS = (
         "Tools",
         (
             ("Bulk edit", "ml_bulk"),
+            ("Add by identifier", "ml_lookup"),
             ("Rip queue", "ml_rip_queue"),
             ("Duplicates", "ml_duplicates"),
             ("Review queue", "ml_review"),

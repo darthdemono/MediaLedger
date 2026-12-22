@@ -11,6 +11,11 @@
 - Settings, Public pages: switch off public sections (home, journal, library, music, games, other lists, shared entries, feeds, llms.txt) and fields (ratings, dates, notes, holdings). Everything that was public stays public until you untick it.
 - Exports: a Yamtrack compatible CSV, a full zip of your own data, and a Simkl CSV.
 - Imports: Letterboxd diary or reviews CSV, and StoryGraph library CSV.
+- Plex, Emby, Audiobookshelf and Komga mirrors (not yet tried against real servers), OMDb ratings, visual novel and board game details, subscriptions and cost per hour.
+- What next can filter by mood and length. Vimeo, Twitch and yt-dlp video links.
+- Signed plugins, install from an https zip, and server side fetching for network plugins from an allowlist.
+- Encrypted backups and WebDAV upload. Add a book or paper by DOI, arXiv id or ISBN.
+- REST: the remaining routes of the API roadmap, including listens, takes, notes, game runs, plans, profiles, imports and preferences.
 - Public profiles have an `llms.txt`, and their JSON-LD names each entry by medium (movie, series, game, book, music recording). Both are served only when the profile is public.
 - Sharing: copies and wants have their own audience, entries and lists can be shared with anyone who has the link, and comments can be for a friend group or public.
 - Friends feed, reactions, notifications, a compare page, plan reminders, readable list addresses, preview images and a read-only `shared.json`. Shared lists show each member's status and rating as far as they share it.

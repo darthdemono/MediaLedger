@@ -469,6 +469,15 @@ def get_default_source_name(media_type, preferred=None):
     return get_property(media_type, "default_source")
 
 
+def get_source_order(media_type, preferred=None):
+    """Return every source of a type in the order to try them."""
+    sources = get_sources(media_type)
+    wanted = [get_default_source_name(media_type, preferred)]
+    second = (preferred or {}).get(f"{media_type}_then")
+    wanted += [s for s in sources if s.value == second]
+    return list(dict.fromkeys([*wanted, *sources]))
+
+
 def get_sample_query(media_type):
     """Get the sample search query."""
     return get_property(media_type, "sample_query")

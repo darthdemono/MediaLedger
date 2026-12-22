@@ -54,6 +54,8 @@
         {% thread work %}
       </section>
 
+      {% include "ledger/_fit.html" %}
+
       {% include "social/_visibility.html" %}
 
       {# Connections #}
@@ -103,6 +105,7 @@
 
       <section class="rounded-lg bg-[#2c3136] p-4" id="details">
         <h2 class="font-medium mb-2">Details</h2>
+        {% if omdb %}<form method="post" action="{% url 'ml_omdb' work.id %}">{% csrf_token %}<button class="text-sm text-indigo-400">Fetch ratings from OMDb</button></form>{% endif %}
         <p class="text-sm text-gray-400">{% for i in ids %}{{ i }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
         <ul class="text-sm">{% for c in claims %}<li>{% if c.user_locked %}&#128274; {% endif %}{{ c.field }}: {{ c.value }} <span class="text-gray-500">({{ c.source }})</span></li>{% endfor %}</ul>
       </section>

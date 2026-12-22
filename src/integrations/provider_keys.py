@@ -48,6 +48,11 @@ KEYS = {
     "NAVIDROME_PASSWORD": "Navidrome password",
     "JELLYFIN_API_KEY": "Jellyfin API key",
     "JELLYFIN_NOW_KEY": "Jellyfin now-playing key",
+    "PLEX_TOKEN": "Plex token",
+    "EMBY_API_KEY": "Emby API key",
+    "AUDIOBOOKSHELF_TOKEN": "Audiobookshelf token",
+    "KOMGA_API_KEY": "Komga API key",
+    "OMDB_API_KEY": "OMDb API key",
 }
 
 # Login tokens the providers cache; they belong to the key that fetched them.

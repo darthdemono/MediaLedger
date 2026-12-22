@@ -4,6 +4,7 @@ from decimal import Decimal
 from pathlib import Path
 from urllib.parse import urlencode
 
+import requests
 from django.apps import apps
 from django.conf import settings
 from django.contrib import messages
@@ -555,6 +556,30 @@ def _list_tools(request, target_user, media_type):
     }
 
 
+def _search_in_order(user, media_type, query, page, order):
+    """Try each source while one fails or finds nothing; return (data, source)."""
+    failure = empty = None
+    for source in order:
+        try:
+            data = services.search(
+                media_type,
+                query,
+                page,
+                source,
+                show_adult_titles=user.show_adult_titles,
+            )
+        except (services.ProviderAPIError, requests.RequestException) as e:
+            logger.warning("Search on %s failed, trying the next source", source)
+            failure = failure or e
+            continue
+        if data.get("results"):
+            return data, source
+        empty = empty or (data, source)
+    if empty:
+        return empty
+    raise failure
+
+
 @require_GET
 def media_search(request):
     """Return the media search page."""
@@ -569,18 +594,16 @@ def media_search(request):
     layout = request.GET.get("layout", "grid")
 
     # only receives source when searching with secondary source
-    source = request.GET.get(
-        "source",
-        config.get_default_source_name(media_type, request.user.default_sources).value,
+    chosen = request.GET.get("source")
+    order = (
+        [chosen]
+        if chosen
+        else [
+            s.value
+            for s in config.get_source_order(media_type, request.user.default_sources)
+        ]
     )
-
-    data = services.search(
-        media_type,
-        query,
-        page,
-        source,
-        show_adult_titles=request.user.show_adult_titles,
-    )
+    data, source = _search_in_order(request.user, media_type, query, page, order)
 
     # Enrich search results with user tracking data
     if data.get("results"):

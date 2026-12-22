@@ -2,18 +2,36 @@
 
 from catalog.models import Kind, Work
 from ledger import insight
-from ledger.models import Experience, Progress
+from ledger.models import Experience, Fit, Progress
 from ownership.models import Entitlement, Possession
 from social import wants
 
 TOP = 30
+MINUTES_PER_PAGE = 1.5
+# value -> (label, lowest minutes, highest minutes)
+LENGTHS = {
+    "short": ("Under 3 hours", 1, 180),
+    "medium": ("3 to 15 hours", 181, 900),
+    "long": ("Over 15 hours", 901, 10**9),
+}
 
 
-def what_next(user, kind="", *, owned_only=False):
-    """Rank unstarted works by how you rate their medium and facets.
+def minutes_of(work, fit=None):
+    """Return how long a work takes: your own figure, else what is known of it."""
+    if fit and fit.minutes:
+        return fit.minutes
+    for name in ("visual_novel", "boardgame"):
+        detail = getattr(work, name, None)
+        if detail and detail.minutes:
+            return detail.minutes
+    book = getattr(work, "book", None)
+    if book and book.pages:
+        return int(book.pages * MINUTES_PER_PAGE)
+    return None
 
-    No streaks or nagging: a wanted work sorts above a merely owned one.
-    """
+
+def _candidates(user, *, owned_only):
+    """Return (wanted, planned, owned, unstarted pool) work ids."""
     wanted = set(wants.wanted(user).values_list("work_id", flat=True))
     planned = set(
         Progress.objects.filter(
@@ -41,15 +59,43 @@ def what_next(user, kind="", *, owned_only=False):
     pool = (wanted | planned | owned) - started
     if owned_only:
         pool &= owned
-    works = Work.objects.filter(pk__in=pool).select_related("item")
+    return wanted, planned, owned, pool
+
+
+def _fits_filter(minutes, fit, mood, length):
+    """Return whether a work passes the mood and length choices."""
+    if mood and mood not in (fit.moods if fit else []):
+        return False
+    if length not in LENGTHS:
+        return True
+    _, low, high = LENGTHS[length]
+    return minutes is not None and low <= minutes <= high
+
+
+def what_next(user, kind="", *, owned_only=False, mood="", length=""):
+    """Rank unstarted works by how you rate their medium and facets.
+
+    mood and length narrow the list to works you (or their details) marked so.
+
+    No streaks or nagging: a wanted work sorts above a merely owned one.
+    """
+    wanted, planned, owned, pool = _candidates(user, owned_only=owned_only)
+    works = Work.objects.filter(pk__in=pool).select_related(
+        "item", "book", "boardgame", "visual_novel"
+    )
     if kind in Kind.values:
         works = works.filter(kind=kind)
+    fits = {f.work_id: f for f in Fit.objects.filter(user=user, work__in=pool)}
     averages = {
         group["name"]: {row["label"]: row["average"] for row in group["rows"]}
         for group in insight.taste(user)
     }
     rows = []
     for work in works:
+        fit = fits.get(work.pk)
+        minutes = minutes_of(work, fit)
+        if not _fits_filter(minutes, fit, mood, length):
+            continue
         label = work.get_kind_display()
         scores = [averages.get("Facets", {}).get(str(f)) for f in work.facets or []] + [
             averages.get("Media", {}).get(label)
@@ -62,6 +108,10 @@ def what_next(user, kind="", *, owned_only=False):
             why.append("planned")
         if work.pk in owned:
             why.append("owned")
+        if minutes:
+            why.append(f"about {max(1, round(minutes / 60))} h")
+        if fit and fit.moods:
+            why.append(", ".join(fit.moods))
         score = sum(scores) / len(scores) if scores else 0
         if scores:
             why.append(f"you rate this kind {score:.1f} of 5")
