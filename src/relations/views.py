@@ -65,7 +65,15 @@ def review(request):
     waiting = Relation.objects.filter(
         status__in=[Relation.Status.HARVESTED, Relation.Status.SUGGESTED]
     ).select_related("from_work", "to_work")
-    return render(request, "relations/review.html", {"waiting": waiting[:200]})
+    guesses = waiting.filter(type=Relation.Type.ADDON)
+    return render(
+        request,
+        "relations/review.html",
+        {
+            "guesses": guesses[:200],
+            "waiting": waiting.exclude(type=Relation.Type.ADDON)[:200],
+        },
+    )
 
 
 @login_required

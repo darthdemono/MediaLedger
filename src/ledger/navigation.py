@@ -104,6 +104,8 @@ def build(user, path, enabled_types, params=None):
             groups[key].append(item)
         groups[key] += subs
     # Wants and Diary are switched off for now. Add a name to SHOWN to bring one back.
+    # A user can turn Wants back on for themselves in the list settings.
+    shown = SHOWN | ({"wants"} if user.show_wants_in_menu else set())
     pages = {
         "wants": ("Wants", "ml_wants"),
         "diary": ("Diary", "ml_diary"),
@@ -112,7 +114,7 @@ def build(user, path, enabled_types, params=None):
     groups["diary"] += [
         _item(label, reverse(route), path)
         for key, (label, route) in pages.items()
-        if key in SHOWN
+        if key in shown
     ]
     groups["play"].append(_item("Game library", reverse("ml_library"), path))
     groups["play"].append(_item("Achievements", reverse("gp_achievements"), path))

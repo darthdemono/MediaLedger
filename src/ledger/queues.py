@@ -26,15 +26,22 @@ def rip_queue(user):
     return list(rows)
 
 
-def catch_up(user, *, days_back=14, days_ahead=30, today=None):
-    """Return unseen works released lately or soon in franchises you follow."""
+def catch_up(user, *, today=None):
+    """Return unseen works released lately or soon in franchises you follow.
+
+    The window and media kinds are the user's catch-up choices.
+    """
     today = today or timezone.localdate()
+    days_back, days_ahead = user.catch_up_days_back, user.catch_up_days_ahead
     followed = FranchiseMembership.objects.filter(work__progress__user=user).values(
         "franchise"
     )
     known = Progress.objects.filter(user=user).values("work_id")
+    works = Work.objects.all()
+    if user.catch_up_kinds:
+        works = works.filter(kind__in=user.catch_up_kinds)
     return list(
-        Work.objects.filter(
+        works.filter(
             franchises__franchise__in=followed,
             first_release_date__gte=today - timedelta(days=days_back),
             first_release_date__lte=today + timedelta(days=days_ahead),

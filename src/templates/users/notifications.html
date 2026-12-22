@@ -136,6 +136,24 @@
       </form>
     </div>
 
+    <div class="bg-[#2a2f35] rounded-lg p-6" id="catch-up">
+      <h2 class="text-xl font-semibold mb-2">{% trans "Weekly catch-up" %}</h2>
+      <p class="text-sm text-gray-400 mb-3">
+        {% trans "New and coming releases in franchises you follow, sent to the addresses above. The same choices shape the Catch up page." %}
+      </p>
+      <form method="post" action="{% url 'catch_up_settings' %}" class="space-y-3 text-sm">
+        {% csrf_token %}
+        {% for field in catch_up_form %}
+          <div class="flex flex-wrap items-center gap-3">
+            {{ field.label_tag }} {{ field }}
+          </div>
+        {% endfor %}
+        <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 cursor-pointer">
+          {% trans "Save catch-up" %}
+        </button>
+      </form>
+    </div>
+
     {# Excluded Media Items #}
     <div class="bg-[#2a2f35] rounded-lg p-6">
       <div class="flex items-center mb-5">

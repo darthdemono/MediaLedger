@@ -208,7 +208,11 @@ def library(request):
     if mode == "addons":
         rows = rows.filter(addon_q)
     else:
-        rows = rows.exclude(work__in=addons.addon_works())
+        rows = rows.exclude(
+            work__in=addons.addon_works(
+                accepted_only=not request.user.hide_guessed_addons
+            )
+        )
     if kind:
         rows = rows.filter(work__kind=kind)
     if mode == "subscription":

@@ -16,12 +16,17 @@ def run_backup():
 
 @shared_task(name="Catch-up digest")
 def catch_up_digest():
-    """Send the weekly catch-up list to users who keep digests on."""
+    """Send the catch-up list to users whose chosen weekday is today."""
     from django.contrib.auth import get_user_model  # noqa: PLC0415
+    from django.utils import timezone  # noqa: PLC0415
 
     from ledger import insight  # noqa: PLC0415
 
-    users = get_user_model().objects.filter(daily_digest_enabled=True, is_active=True)
+    users = get_user_model().objects.filter(
+        catch_up_enabled=True,
+        catch_up_weekday=timezone.localdate().weekday(),
+        is_active=True,
+    )
     return insight.send_catch_up_digest(users.exclude(notification_urls=""))
 
 
