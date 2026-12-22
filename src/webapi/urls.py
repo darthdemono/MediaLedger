@@ -5,6 +5,7 @@ from django.urls import path
 from webapi import (
     activity_views,
     auth_views,
+    entity_views,
     export_views,
     listens_views,
     search_views,
@@ -31,3 +32,13 @@ urlpatterns = [
     ),
     path("search", search_views.search, name="webapi_search"),
 ]
+
+for kind in ("artists", "albums", "tracks"):
+    views = [("", entity_views.detail), ("/aliases", entity_views.aliases)]
+    views.append(("/interest", entity_views.interest))
+    if kind != "artists":
+        views.append(("/artists", entity_views.artists))
+    urlpatterns += [
+        path(f"{kind[:-1]}/<int:pk>{suffix}", view, {"kind": kind})
+        for suffix, view in views
+    ]

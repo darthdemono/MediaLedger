@@ -19,6 +19,7 @@ from health_check.views import HealthCheckView
 from redis.asyncio import Redis as RedisClient
 
 from listens import views as listens_views
+from webapi import entity_views
 
 last_modified_date = timezone.now()
 
@@ -37,6 +38,7 @@ urlpatterns = [
     path("apis/listenbrainz/", include("listens.urls")),
     path("apis/web/v1/user/", include("apikeys.urls")),
     path("apis/web/v1/", include("webapi.urls")),
+    path("image/<str:image_id>/<str:filename>", entity_views.image),
     path("settings/api-keys/", include("apikeys.web_urls")),
     path("", include("listens.web_urls")),
     path("api/v1/homepage/summary", listens_views.homepage_summary),
