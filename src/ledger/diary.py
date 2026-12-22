@@ -2,6 +2,8 @@
 
 from collections import OrderedDict
 
+from django.db.models import Count
+
 from catalog.models import Kind
 from ledger.models import Experience, Opinion, Progress
 from relations.models import Relation
@@ -60,6 +62,24 @@ def diary(user, limit=PAGE * 2):
             {"exp": row, "when": when, "opinion": opinion}
         )
     return months
+
+
+def podcasts(user):
+    """Return the user's podcasts with status and how often each was logged."""
+    rows = list(
+        Progress.objects.filter(user=user, work__kind=Kind.PODCAST)
+        .select_related("work")
+        .order_by("work__title")
+    )
+    logged = dict(
+        Experience.objects.filter(user=user, work__kind=Kind.PODCAST)
+        .values_list("work_id")
+        .annotate(n=Count("id"))
+        .order_by()
+    )
+    for row in rows:
+        row.logs = logged.get(row.work_id, 0)
+    return rows
 
 
 def videos(user):

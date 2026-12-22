@@ -17,6 +17,7 @@ from django_celery_beat.models import PeriodicTask
 from app import config
 from app.models import Item, MediaTypes, Status
 from app.providers import tmdb
+from ledger import navigation
 from users.forms import (
     CatchUpForm,
     NotificationSettingsForm,
@@ -351,6 +352,25 @@ def export_data(request):
 
 
 @require_http_methods(["GET", "POST"])
+def nav_settings(request):
+    """Hide, rename and reorder the sidebar groups and entries."""
+    user = request.user
+    nodes = navigation.tree(user, user.get_enabled_media_types())
+    if request.method == "POST":
+        if user.is_demo:
+            messages.error(request, _("This section is view-only for demo accounts."))
+        else:
+            user.nav_prefs = navigation.read_prefs(nodes, request.POST, user.nav_prefs)
+            user.save(update_fields=["nav_prefs"])
+            messages.success(request, _("Settings updated."))
+        return redirect("nav_settings")
+    shown = navigation.apply_prefs(nodes, user.nav_prefs, keep_hidden=True)
+    return render(
+        request, "users/nav_settings.html", {"rows": list(navigation.flat(shown))}
+    )
+
+
+@require_http_methods(["GET", "POST"])
 def list_settings(request):
     """Choose what list pages hide, globally or per media type."""
     user = request.user
@@ -371,11 +391,22 @@ def list_settings(request):
             else:
                 hidden.pop(media_type, None)
         user.hidden_statuses = hidden
+        offered = dict(user.offered_statuses)
+        for media_type in media_types:
+            posted = request.POST.getlist(f"offer_{media_type}")
+            picked = [s for s in posted if s in valid]
+            default = [value for value, _label in config.statuses_for(media_type)]
+            if picked and set(picked) != set(default):
+                offered[media_type] = picked
+            else:
+                offered.pop(media_type, None)
+        user.offered_statuses = offered
         user.show_wants_in_menu = "show_wants_in_menu" in request.POST
         user.hide_guessed_addons = "hide_guessed_addons" in request.POST
         user.save(
             update_fields=[
                 "hidden_statuses",
+                "offered_statuses",
                 "show_wants_in_menu",
                 "hide_guessed_addons",
             ]
@@ -395,7 +426,16 @@ def list_settings(request):
                     "label": MediaTypes(media_type).label,
                     "own": media_type in user.hidden_statuses,
                     "hidden": user.hidden_statuses.get(media_type, []),
-                    "statuses": config.statuses_for(media_type),
+                    "statuses": config.statuses_for(media_type, user),
+                    "offerable": [
+                        (value, label)
+                        for value, label in config.status_labels(media_type).items()
+                        # holdings, not statuses
+                        if value not in (Status.OWNED, Status.AVAILABLE)
+                    ],
+                    "offered": [
+                        value for value, _l in config.statuses_for(media_type, user)
+                    ],
                 }
                 for media_type in media_types
             ],

@@ -26,6 +26,13 @@
               <span>{% trans "Preferences" %}</span>
             </a>
 
+            {% url 'nav_settings' as nav_settings_url %}
+            <a href="{{ nav_settings_url }}"
+               class="w-full flex items-center space-x-3 px-2 py-2 rounded-md transition-colors text-left border-l-2 cursor-pointer text-sm {% if request.path == nav_settings_url %}bg-[#39404b] text-white border-indigo-500{% else %}text-gray-400 border-transparent hover:bg-[#313842] hover:text-white{% endif %}">
+              {% include "app/icons/list.svg" with classes="w-5 h-5" %}
+              <span>{% trans "Sidebar" %}</span>
+            </a>
+
             {% url 'list_settings' as list_settings_url %}
             <a href="{{ list_settings_url }}"
                class="w-full flex items-center space-x-3 px-2 py-2 rounded-md transition-colors text-left border-l-2 cursor-pointer text-sm {% if request.path == list_settings_url %}bg-[#39404b] text-white border-indigo-500{% else %}text-gray-400 border-transparent hover:bg-[#313842] hover:text-white{% endif %}">

@@ -21,7 +21,7 @@ from django.db.models import (
     UniqueConstraint,
     Window,
 )
-from django.db.models.functions import Coalesce, Lower, RowNumber
+from django.db.models.functions import Cast, Coalesce, Lower, RowNumber
 from django.utils import timezone, translation
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext_lazy
@@ -225,6 +225,24 @@ class Item(CalendarTriggerMixin, models.Model):
             events.tasks.reload_calendar(items_to_process=items_to_process)
 
 
+def _released(model):
+    """Release date of an entry: the work's own, else its first calendar event."""
+    kind = model.__name__.lower()
+    rows = events.models.Event.objects.filter(
+        item__source=OuterRef("item__source"),
+        item__media_id=OuterRef("item__media_id"),
+        item__media_type="season" if kind == "tv" else kind,
+        datetime__year__lt=9999,  # the "date unknown" sentinel
+    )
+    if kind == "season":
+        rows = rows.filter(item__season_number=OuterRef("item__season_number"))
+    first = rows.order_by("datetime").values("datetime")[:1]
+    return Coalesce(
+        "item__work__first_release_date",
+        Cast(Subquery(first), models.DateField()),
+    )
+
+
 class MediaManager(models.Manager):
     """Custom manager for media models."""
 
@@ -300,6 +318,12 @@ class MediaManager(models.Manager):
 
     def _sort_media_list(self, queryset, sort_filter, media_type=None):
         """Sort media list using SQL sorting with annotations for calculated fields."""
+        if sort_filter in ("date_added", "release_date"):
+            newest = F("created_at")
+            if sort_filter == "release_date":
+                queryset = queryset.annotate(released=_released(queryset.model))
+                newest = F("released")
+            return queryset.order_by(newest.desc(nulls_last=True), Lower("item__title"))
         if media_type == MediaTypes.TV.value:
             return self._sort_tv_media_list(queryset, sort_filter)
         if media_type == MediaTypes.SEASON.value:

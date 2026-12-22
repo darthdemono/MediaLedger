@@ -342,7 +342,7 @@ def _status_tabs(user, media_type, current):
     ]
     tabs += [
         (value, label, counts[value], current == value)
-        for value, label in config.statuses_for(media_type)
+        for value, label in config.statuses_for(media_type, user)
         if counts.get(value)
     ]
     return tabs
@@ -455,7 +455,7 @@ def media_list(request, username, media_type):
             (MediaStatusChoices.ALL.value, MediaStatusChoices.ALL.label),
             *[
                 choice
-                for choice in config.statuses_for(media_type)
+                for choice in config.statuses_for(media_type, target_user)
                 if choice[0] not in hidden_statuses
             ],
         ],
@@ -785,7 +785,9 @@ def track_modal(
         if media_type == MediaTypes.SEASON.value:
             title += f" S{season_number}"
 
-    form = get_form_class(media_type)(instance=media, initial=initial_data)
+    form = get_form_class(media_type)(
+        instance=media, initial=initial_data, user=request.user
+    )
     use_scale(form, request.user.rating_scale)
 
     return render(

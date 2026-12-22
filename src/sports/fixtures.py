@@ -68,6 +68,13 @@ def _store(follow, row):
         "starts_at": starts,
         "participants": people,
     }
+    sport = (row.get("strSport") or "")[:40]
+    if sport:
+        fields["sport"] = sport
+        # the follow learns its sport from its first fixture, never overwritten
+        Follow.objects.filter(
+            kind=follow.kind, sportsdb_id=follow.sportsdb_id, sport=""
+        ).update(sport=sport)
     home, away = row.get("intHomeScore"), row.get("intAwayScore")
     if home not in (None, "") and away not in (None, ""):
         fields["result"] = f"{home}-{away}"

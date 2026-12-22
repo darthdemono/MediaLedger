@@ -2,10 +2,12 @@
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from catalog import merge, taxonomy
+from app.models import BasicMedia, Status
+from catalog import facets, merge, taxonomy
 from catalog.models import BookDetail, ComicDetail, Kind, Work
 
 
@@ -73,6 +75,65 @@ def edit_facets(request, work_id):
     return redirect("ml_work", work_id=work.id)
 
 
+VISUAL = {
+    "comics": ("Comics", ("western", "bd", "other")),
+    "manga": ("Manga", ("manga",)),
+    "manhwa": ("Manhwa", ("manhwa",)),
+    "manhua": ("Manhua", ("manhua",)),
+}
+VISUAL_SORTS = {
+    "title": "Title",
+    "date_added": "Date added",
+    "release_date": "Release date",
+    "score": "Rating",
+}
+
+
+@login_required
+def visual(request, shelf):
+    """One origin across the manga and comic types, from the user's own lists."""
+    if shelf not in VISUAL:
+        raise Http404
+    label, origins = VISUAL[shelf]
+    user = request.user
+    enabled = user.get_enabled_media_types()
+    sort = request.GET.get("sort", "")
+    sort = sort if sort in VISUAL_SORTS else "title"
+    status = request.GET.get("status", "")
+    status = status if status in Status.values else "All"
+    rows = []
+    # ponytail: two tables merged in memory, unpaginated; page it past a few thousand
+    for media_type in ("manga", "comic"):
+        if media_type not in enabled:
+            continue
+        found = (
+            BasicMedia.objects.get_media_list(user, media_type, status, "")
+            .filter(facets.origin_q(media_type, origins))
+            .exclude(status__in=user.hidden_statuses_for(media_type))
+        )
+        if sort == "release_date":
+            found = BasicMedia.objects._sort_media_list(found, sort, media_type)
+        rows += list(found)
+
+    keys = {
+        "title": lambda m: m.item.title.casefold(),
+        "date_added": lambda m: -m.created_at.timestamp(),
+        "release_date": lambda m: -m.released.toordinal() if m.released else 0,
+        "score": lambda m: -(m.score if m.score is not None else -1),
+    }
+    rows.sort(key=lambda m: (keys[sort](m), m.item.title.casefold()))
+    context = {
+        "label": label,
+        "shelf": shelf,
+        "rows": rows,
+        "sort": sort,
+        "sorts": VISUAL_SORTS.items(),
+        "status": status,
+        "statuses": Status.choices,
+    }
+    return render(request, "catalog/visual.html", context)
+
+
 @login_required
 def browse(request):
     """Browse comics or books by their facets."""
@@ -92,7 +153,9 @@ def browse(request):
         for name in COMIC_FIELDS:
             field = ComicDetail._meta.get_field(name)
             value = request.GET.get(name, "")
-            if value:
+            if value and name == "origin":
+                works = works.filter(facets.work_origin_q(value))
+            elif value:
                 works = works.filter(**{f"comic__{name}": value})
             filters.append((name, field.verbose_name.title(), field.choices, value))
     return render(

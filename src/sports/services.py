@@ -69,6 +69,28 @@ def followed_events(user):
     ]
 
 
+def of_sport(user, events, sport):
+    """Narrow events to one sport: by its own field, else by a follow of that sport."""
+    wanted = sport.casefold()
+    follows = [
+        f for f in Follow.objects.filter(user=user) if f.sport.casefold() == wanted
+    ]
+    comps = {f.name.casefold() for f in follows if f.kind == Follow.Kind.COMPETITION}
+    teams = {f.name.casefold() for f in follows if f.kind == Follow.Kind.TEAM}
+    return [
+        e
+        for e in events
+        if e.sport.casefold() == wanted
+        or (
+            not e.sport
+            and (
+                e.competition.casefold() in comps
+                or teams.intersection(str(p).casefold() for p in e.participants)
+            )
+        )
+    ]
+
+
 def send_fixture_alerts(users, now=None):
     """Push the followed fixtures of the next 24 hours, without scores."""
     now = now or timezone.now()

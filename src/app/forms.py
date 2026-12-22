@@ -287,14 +287,20 @@ class MediaForm(forms.ModelForm):
     source = forms.CharField(widget=forms.HiddenInput(), required=True)
     media_id = forms.CharField(widget=forms.HiddenInput(), required=True)
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, user=None, **kwargs):
         """Offer only the statuses that make sense for this media type."""
         super().__init__(*args, **kwargs)
         media_type = getattr(getattr(self.instance, "item", None), "media_type", None)
         if media_type is None and self.data:
             media_type = self.data.get("media_type")
+        if user is None and getattr(self.instance, "user_id", None):
+            user = self.instance.user
         if media_type and "status" in self.fields:
-            choices = config.statuses_for(media_type)
+            choices = config.statuses_for(media_type, user)
+            if self.is_bound:
+                # a narrowed menu must not break imports or API writes
+                defaults = config.statuses_for(media_type)
+                choices = [*choices, *(c for c in defaults if c not in choices)]
             current = self.instance.status if self.instance.pk else None
             if current and current not in {value for value, _label in choices}:
                 choices = [*choices, (current, dict(Status.choices)[current])]

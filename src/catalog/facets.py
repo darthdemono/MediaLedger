@@ -35,8 +35,55 @@ def _comic(name, sidebar=""):
     )
 
 
+def origin_q(media_type, values):
+    """Comic works of these origins. An unset manga row is manga, a comic western."""
+    q = Q(item__work__comic__origin__in=values)
+    default = "manga" if media_type == "manga" else "western"
+    if default in values:
+        q |= Q(item__work__comic__isnull=True) | Q(item__work__comic__origin="")
+    return q
+
+
+def work_origin_q(value):
+    """origin_q for catalogue works, which are not tied to one media type."""
+    unset = Q(comic__isnull=True) | Q(comic__origin="")
+    q = Q(comic__origin=value)
+    if value == "manga":
+        q |= unset & Q(item__media_type="manga")
+    elif value == "western":
+        q |= unset & ~Q(item__media_type="manga")
+    return q
+
+
+def _origin(media_type):
+    base = _comic("origin")
+    return Facet(
+        base.key,
+        base.label,
+        base.choices,
+        lambda value: origin_q(media_type, (value,)),
+    )
+
+
+SHELVES = (
+    ("academic", "Academic and research papers"),
+    ("fanfic", "Fanfic"),
+    ("other", "Other"),
+)
+
+
+def _shelf_q(value):
+    if value == "academic":
+        return Q(item__work__book__category__in=taxonomy.ACADEMIC)
+    if value == "fanfic":
+        return Q(item__work__book__category="Fanfic")
+    # Other also holds every book nobody has sorted yet.
+    return Q(item__work__book__isnull=True) | Q(
+        item__work__book__category__in=("", taxonomy.OTHER)
+    )
+
+
 _COMICS = (
-    _comic("origin", sidebar="{}"),
     _comic("format"),
     _comic("demographic"),
     _comic("publication_status"),
@@ -54,9 +101,10 @@ DECLARED = {
             "Anime {}",
         ),
     ),
-    "comic": _COMICS,
-    "manga": _COMICS[1:],  # origin is manga by definition
+    "comic": (_origin("comic"), *_COMICS),
+    "manga": (_origin("manga"), *_COMICS),
     "book": (
+        Facet("shelf", "Shelf", SHELVES, _shelf_q),
         Facet(
             "category",
             "Category",

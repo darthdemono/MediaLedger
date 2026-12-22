@@ -33,11 +33,15 @@ def event_list(request):
         events = events.filter(
             attendances__user=request.user, attendances__classic=True
         )
+    sport = request.GET.get("sport", "").strip()[:40]
+    if sport:
+        events = services.of_sport(request.user, events, sport)
     rows = [(e, mine.get(e.id, "")) for e in events[:500]]
     context = {
         "rows": rows,
         "types": Event.Type.choices,
         "classic": classic,
+        "sport": sport,
         "follows": Follow.objects.filter(user=request.user),
         "follow_kinds": Follow.Kind.choices,
     }
@@ -56,11 +60,12 @@ def follow_add(request):
     elif ident and not (ident.isdecimal() and len(ident) <= 12):  # noqa: PLR2004
         messages.error(request, "The TheSportsDB id is a number")
     else:
+        defaults = {"sportsdb_id": ident}
+        sport = request.POST.get("sport", "").strip()[:40]
+        if sport:  # following again must not forget a sport already learned
+            defaults["sport"] = sport
         Follow.objects.update_or_create(
-            user=request.user,
-            kind=kind,
-            name=name,
-            defaults={"sportsdb_id": ident},
+            user=request.user, kind=kind, name=name, defaults=defaults
         )
         if ident:
             tasks.sync_fixtures.delay()
@@ -114,6 +119,7 @@ def event_add(request):
     event = services.add_event(
         title=post["title"][:200],
         type=post.get("type", "match"),
+        sport=post.get("sport", "").strip()[:40],
         competition=post.get("competition", "")[:120],
         season=post.get("season", "")[:40],
         venue=post.get("venue", "")[:200],

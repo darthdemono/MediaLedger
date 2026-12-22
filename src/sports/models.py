@@ -18,6 +18,7 @@ class Event(models.Model):
 
     type = models.CharField(max_length=10, choices=Type.choices, default=Type.MATCH)
     title = models.CharField(max_length=200)
+    sport = models.CharField(max_length=40, blank=True, default="")
     competition = models.CharField(max_length=120, blank=True, default="")
     season = models.CharField(max_length=40, blank=True, default="")
     venue = models.CharField(max_length=200, blank=True, default="")
@@ -86,6 +87,7 @@ class Follow(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     kind = models.CharField(max_length=12, choices=Kind.choices)
     name = models.CharField(max_length=120)
+    sport = models.CharField(max_length=40, blank=True, default="")
     sportsdb_id = models.CharField(max_length=12, blank=True, default="")
 
     class Meta:

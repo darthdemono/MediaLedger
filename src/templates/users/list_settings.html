@@ -43,6 +43,26 @@
       {% endfor %}
     </div>
 
+    <div class="bg-[#2a2f35] rounded-lg p-6">
+      <h2 class="text-xl font-semibold mb-2">{% trans "Statuses offered per media type" %}</h2>
+      <p class="text-gray-400 mb-4 text-sm">
+        {% trans "Ticked statuses can be picked when you track something. A status already on one of your entries stays available." %}
+      </p>
+      {% for type in types %}
+        <fieldset class="border-t border-[#39404b] py-3">
+          <legend class="text-sm font-medium">{{ type.label }}</legend>
+          <div class="flex flex-wrap gap-4 text-sm text-gray-300">
+            {% for value, label in type.offerable %}
+              <label class="flex items-center gap-2">
+                <input type="checkbox" name="offer_{{ type.value }}" value="{{ value }}"{% if value in type.offered %} checked{% endif %}>
+                {{ label }}
+              </label>
+            {% endfor %}
+          </div>
+        </fieldset>
+      {% endfor %}
+    </div>
+
     <div class="bg-[#2a2f35] rounded-lg p-6 space-y-3 text-sm">
       <h2 class="text-xl font-semibold">{% trans "Wants" %}</h2>
       <p><a class="text-indigo-400 hover:underline" href="{% url 'ml_wants' %}">{% trans "Open your wants" %}</a>: {% trans "things you mean to get to, with a button to start each one." %}</p>

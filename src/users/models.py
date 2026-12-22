@@ -43,6 +43,8 @@ class MediaSortChoices(models.TextChoices):
     PROGRESS = "progress", _("Progress")
     START_DATE = "start_date", _("Start Date")
     END_DATE = "end_date", _("End Date")
+    DATE_ADDED = "date_added", _("Date Added")
+    RELEASE_DATE = "release_date", _("Release Date")
 
 
 class MediaStatusChoices(models.TextChoices):
@@ -494,6 +496,10 @@ class User(AbstractUser):
     # What list pages hide: {"*": [status, ...], media_type: [status, ...]}
     hidden_statuses = models.JSONField(default=dict, blank=True)
     show_wants_in_menu = models.BooleanField(default=False)
+    # Statuses offered per media type, empty means the default set
+    offered_statuses = models.JSONField(default=dict, blank=True)
+    # Sidebar changes: {node key: {"hidden": bool, "label": str, "order": int}}
+    nav_prefs = models.JSONField(default=dict, blank=True)
     hide_guessed_addons = models.BooleanField(default=True)
 
     # Weekly catch-up digest

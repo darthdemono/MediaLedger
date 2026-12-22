@@ -102,9 +102,7 @@
                       <svg class="w-3 h-3 text-gray-500 transition-transform group-open/nav:rotate-90" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m9 6 6 6-6 6"/></svg>
                     </summary>
                     <ul class="ml-5 pl-4 border-l border-[#2c3136] space-y-0.5 mt-1">
-                      {% for item in g.items %}
-                        <li><a href="{{ item.url }}" class="block px-3 py-1.5 rounded-md text-sm transition-colors duration-200 {% if item.active %}text-white bg-[#2c3136]{% else %}text-gray-400 hover:text-white hover:bg-[#23272b]{% endif %}">{{ item.label }}</a></li>
-                      {% endfor %}
+                      {% include "app/components/nav_items.html" with items=g.children %}
                     </ul>
                   </details>
                 {% endfor %}
