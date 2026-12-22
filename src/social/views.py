@@ -3,7 +3,9 @@
 import json
 
 from django.contrib import messages
+from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import AnonymousUser
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -13,8 +15,8 @@ from django.views.decorators.http import require_POST
 
 from catalog.models import Work
 from ownership import standing
-from social import access, wants
-from social.models import Comment, Friendship, PlanRsvp, SharedPlan
+from social import access, privacy, wants
+from social.models import Comment, FriendGroup, Friendship, PlanRsvp, SharedPlan
 
 
 def _try(request, call, *args, **kwargs):
@@ -36,6 +38,11 @@ def home(request):
         "friends": friends.select_related("from_user", "to_user"),
         "incoming": Friendship.objects.filter(to_user=user, status="pending"),
         "plans": access.plans_for(user),
+        "has_feed": bool(privacy.visible_fields(user, AnonymousUser())),
+        "groups": FriendGroup.objects.filter(owner=user).prefetch_related("members"),
+        "others": get_user_model()
+        .objects.filter(pk__in=access.friend_ids(user))
+        .order_by("username"),
     }
     return render(request, "social/home.html", context)
 
@@ -144,6 +151,18 @@ def plan_vote(request, plan_id):
     item_id = request.POST.get("item", "")
     if item_id.isdigit():
         _try(request, access.toggle_vote, request.user, plan_id, item_id)
+    return redirect("ml_plan", plan_id)
+
+
+@login_required
+@require_POST
+def plan_together(request, plan_id):
+    """Log the work for everyone who is in."""
+    item_id = request.POST.get("item", "")
+    if item_id.isdigit():
+        count = _try(request, access.log_together, request.user, plan_id, item_id)
+        if count:
+            messages.success(request, f"Logged for {count} people.")
     return redirect("ml_plan", plan_id)
 
 

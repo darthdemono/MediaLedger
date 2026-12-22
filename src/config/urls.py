@@ -45,6 +45,7 @@ urlpatterns = [
     path("", include("listens.web_urls")),
     path("api/v1/homepage/summary", listens_views.homepage_summary),
     path("ml/social/", include("social.urls")),
+    path("", include("social.public_urls")),
     path("ml/events/", include("sports.urls")),
     path("ml/", include("ledger.urls")),
     path("ml/", include("relations.urls")),

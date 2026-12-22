@@ -2,7 +2,9 @@
 
 from django.contrib.auth import get_user_model
 from django.db.models import Count, Q
+from django.utils import timezone
 
+from ledger.models import Experience
 from social.models import (
     Comment,
     Friendship,
@@ -117,6 +119,34 @@ def toggle_vote(user, plan_id, item_id):
     vote, created = PlanVote.objects.get_or_create(item=item, user=user)
     if not created:
         vote.delete()
+
+
+def log_together(user, plan_id, item_id):
+    """Log one diary entry for everyone who answered "in" to a plan.
+
+    Only somebody who is in may press it, and only those who are in get an entry:
+    the answer is their consent. Pressing twice logs nothing new.
+    """
+    plan = get_plan(user, plan_id)
+    item = plan.items.filter(pk=item_id).select_related("work").first()
+    going = plan.rsvps.filter(answer=PlanRsvp.Answer.IN).filter(
+        Q(user_id=plan.owner_id) | Q(user__in=plan.members.values("user"))
+    )
+    ids = set(going.values_list("user_id", flat=True))
+    if item is None or user.id not in ids:
+        msg = 'Answer "In" first'
+        raise Denied(msg)
+    now = timezone.now()
+    for user_id in ids:
+        Experience.objects.get_or_create(
+            user_id=user_id,
+            source="plan",
+            source_ref=f"planitem:{item.pk}",
+            defaults={"work": item.work, "started_at": now, "ended_at": now},
+        )
+    item.done = True
+    item.save(update_fields=["done"])
+    return len(ids)
 
 
 def dated_items(user):

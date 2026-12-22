@@ -127,6 +127,76 @@ class PlanVote(models.Model):
         ]
 
 
+class Audience(models.TextChoices):
+    """Who may see a shared entry or list. No row at all means private."""
+
+    PRIVATE = "private", "Only me"
+    FRIENDS = "friends", "Friends"
+    GROUP = "group", "A friend group"
+    PUBLIC = "public", "Public"
+
+
+class FriendGroup(models.Model):
+    """A named set of friends of one owner."""
+
+    owner = models.ForeignKey(USER, on_delete=models.CASCADE, related_name="+")
+    name = models.CharField(max_length=60)
+    members = models.ManyToManyField(USER, blank=True, related_name="+")
+
+    class Meta:
+        """Model options."""
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["owner", "name"], name="social_friendgroup_unique"
+            )
+        ]
+
+    def __str__(self):
+        """Return the name."""
+        return self.name
+
+
+class EntryShare(models.Model):
+    """Who may see one user's entry on a work, or one field of it."""
+
+    class Field(models.TextChoices):
+        """The whole entry, or a field that can be narrower than the entry."""
+
+        ENTRY = "entry", "Entry"
+        RATING = "rating", "Rating"
+        REVIEW = "review", "Words"
+
+    user = models.ForeignKey(USER, on_delete=models.CASCADE, related_name="+")
+    work = models.ForeignKey("catalog.Work", on_delete=models.CASCADE, related_name="+")
+    field = models.CharField(max_length=8, choices=Field.choices, default=Field.ENTRY)
+    audience = models.CharField(max_length=8, choices=Audience.choices)
+    group = models.ForeignKey(
+        FriendGroup, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    class Meta:
+        """Model options."""
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "work", "field"], name="social_entryshare_unique"
+            )
+        ]
+
+
+class ListShare(models.Model):
+    """Who may read a custom list besides its owner and collaborators."""
+
+    custom_list = models.OneToOneField(
+        "lists.CustomList", on_delete=models.CASCADE, related_name="share"
+    )
+    audience = models.CharField(max_length=8, choices=Audience.choices)
+    group = models.ForeignKey(
+        FriendGroup, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+
 class Comment(models.Model):
     """A threaded comment on a work, private or visible to friends."""
 

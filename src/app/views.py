@@ -48,10 +48,12 @@ from app.models import (
 from app.providers import manual, services, tmdb
 from app.templatetags import app_tags
 from catalog import facets
+from catalog.backfill import KIND, work_for_item
 from events.models import Event
 from ledger import work_page
 from listens import stats as listen_stats
 from ownership import addons, standing
+from social import privacy
 from users.models import (
     DateFormatChoices,
     HomeSortChoices,
@@ -203,7 +205,23 @@ def _for_visitors(request, target_user, media_type, queryset):
     visitor = request.user != target_user or request.GET.get("preview") == "1"
     if visitor and media_type == MediaTypes.GAME.value:
         queryset = queryset.filter(hidden=False)
+    if visitor:
+        queryset = queryset.exclude(
+            privacy.item_q(privacy.hidden_works(target_user, _as_viewer(request)))
+        )
     return visitor, _hide_linked(target_user, media_type, queryset)
+
+
+def _as_viewer(request):
+    """Who is looking; a preview of my own page shows what a stranger gets."""
+    return None if request.GET.get("preview") == "1" else request.user
+
+
+def _attach_private(request, target_user, visitor, page):
+    """Blank the words a visitor may not read, and show holdings to the owner."""
+    if visitor:
+        privacy.blank_words(target_user, _as_viewer(request), page.object_list)
+    _attach_held(request.user, target_user, page)
 
 
 def _attach_held(viewer, user, page):
@@ -416,7 +434,7 @@ def media_list(request, username, media_type):
     )
 
     _attach_facts(target_user, media_type, media_page)
-    _attach_held(request.user, target_user, media_page)
+    _attach_private(request, target_user, visitor, media_page)
 
     context = {
         "visitor": visitor,
@@ -521,9 +539,17 @@ def media_search(request):
     return render(request, "app/search.html", context)
 
 
-def _work_context(user, source, media_type, media_id, season_number=None):
-    """Return what the catalog knows about this media, empty when it is unknown."""
+def _work_context(
+    user, source, media_type, media_id, season_number=None, instance=None
+):
+    """Return what the catalog knows about this media, empty when it is unknown.
+
+    A tracked title gets its catalog row here, so every medium has a work page.
+    """
     work = work_page.for_item(source, media_type, media_id, season_number)
+    item = getattr(instance, "item", None)
+    if work is None and item is not None and item.media_type in KIND:
+        work = work_for_item(item)
     return work_page.context(user, work) if work else {}
 
 
@@ -564,7 +590,9 @@ def media_details(request, source, media_type, media_id, title):  # noqa: ARG001
         "current_instance": current_instance,
         "watch_providers": watch_providers,
         "watch_provider_region": request.user.watch_provider_region,
-        **_work_context(request.user, source, media_type, media_id),
+        **_work_context(
+            request.user, source, media_type, media_id, None, current_instance
+        ),
     }
     return render(request, "app/media_details.html", context)
 

@@ -10,7 +10,13 @@
     </div>
   {% endif %}
   {% for entry in day.entries %}
-    {% if entry.music %}
+    {% if entry.event %}
+      <article class="bg-[#2a2f35] rounded-xl p-3 ring-1 ring-white/5 text-sm">
+        <a href="{{ entry.event.url }}" class="font-semibold text-white hover:text-indigo-400">{{ entry.event.title }}</a>
+        <p class="text-gray-400">{{ entry.event.text }}</p>
+        {% if entry.event.words %}<p class="mt-1 text-gray-200">{{ entry.event.words }}</p>{% endif %}
+      </article>
+    {% elif entry.music %}
       {% include "app/components/journal_music.html" %}
     {% else %}
     <article id="journal-{{ entry.media_type }}-{{ entry.id }}"

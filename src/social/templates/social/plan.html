@@ -13,6 +13,7 @@
       <li class="py-1"><a class="hover:underline" href="{% url 'ml_work' i.work.id %}">{{ i.work.title }}</a>
         {% if i.note %}<span class="text-gray-400">{{ i.note }}</span>{% endif %} added by {{ i.added_by.username }}{% if i.planned_for %}, {{ i.planned_for }}{% endif %}
         <form method="post" action="{% url 'ml_plan_vote' plan.id %}" class="inline">{% csrf_token %}<input type="hidden" name="item" value="{{ i.id }}"><button class="text-indigo-400">Vote ({{ i.vote_count }})</button></form>
+        {% if not i.done %}<form method="post" action="{% url 'ml_plan_together' plan.id %}" class="inline">{% csrf_token %}<input type="hidden" name="item" value="{{ i.id }}"><button class="text-indigo-400" title="Logs a diary entry for everyone who is in">Watched together</button></form>{% endif %}
         {% if i.done %}(done){% else %}<form method="post" action="{% url 'ml_plan_item' plan.id %}" class="inline">{% csrf_token %}<input type="hidden" name="done" value="{{ i.id }}"><button class="text-indigo-400">Done</button></form>{% endif %}</li>
     {% empty %}<li class="text-gray-400">Nothing yet.</li>{% endfor %}
   </ul>
