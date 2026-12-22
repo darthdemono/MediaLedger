@@ -1,7 +1,8 @@
 """The public side: a home, music and a machine-readable summary per user.
 
 Everything here follows profile_private: a private profile is a 404 for anyone but
-its owner. A public profile exposes only what these pages print.
+its owner. A public profile exposes only what these pages print, less the sections
+and fields the owner switched off (social.privacy.publishes).
 """
 
 import json
@@ -26,9 +27,11 @@ from users.models import User
 RECENT = 12
 
 
-def _profile(request, username):
+def _profile(request, username, section):
     user = get_object_or_404(User, username=username)
     if user.profile_private and request.user != user:
+        raise Http404
+    if not privacy.publishes(user, section, request.user):
         raise Http404
     return user
 
@@ -39,6 +42,9 @@ def _recent(user, viewer):
     rows = []
     for media_type in user.get_enabled_media_types():
         if media_type in (MediaTypes.SEASON.value, MediaTypes.EPISODE.value):
+            continue
+        section = "game" if media_type == MediaTypes.GAME.value else "media"
+        if not privacy.publishes(user, section, viewer):
             continue
         model = apps.get_model("app", media_type)
         mine = model.objects.filter(user=user)
@@ -52,7 +58,9 @@ def _recent(user, viewer):
     return merged
 
 
-def _music(user):
+def _music(user, viewer):
+    if not privacy.publishes(user, "music", viewer):
+        return {"listens": 0, "hours": 0, "artists": [], "tracks": []}
     qs = listen_stats.listens(user, listen_stats.since_period("month"))
     return {
         "listens": qs.count(),
@@ -75,20 +83,18 @@ SCHEMA_TYPES = {
 
 def _ld(user, music, recent, url):
     """Return schema.org ProfilePage JSON-LD for search engines and LLM crawlers."""
+    person = {"@type": "Person", "name": user.username, "url": url}
+    if privacy.publishes(user, "music"):
+        person["interactionStatistic"] = {
+            "@type": "InteractionCounter",
+            "interactionType": "https://schema.org/ListenAction",
+            "userInteractionCount": music["listens"],
+        }
     return json.dumps(
         {
             "@context": "https://schema.org",
             "@type": "ProfilePage",
-            "mainEntity": {
-                "@type": "Person",
-                "name": user.username,
-                "url": url,
-                "interactionStatistic": {
-                    "@type": "InteractionCounter",
-                    "interactionType": "https://schema.org/ListenAction",
-                    "userInteractionCount": music["listens"],
-                },
-            },
+            "mainEntity": person,
             "hasPart": [
                 {
                     "@type": SCHEMA_TYPES.get(m.item.media_type, "CreativeWork"),
@@ -112,11 +118,17 @@ def _ld(user, music, recent, url):
 @require_GET
 def home(request, username):
     """Public home: playing now, recent activity, music this month and the lists."""
-    user = _profile(request, username)
-    music = _music(user)
+    user = _profile(request, username, "home")
+    music = _music(user, request.user)
     recent = _recent(user, request.user)
     types = [
         t for t in user.get_enabled_media_types() if t not in ("season", "episode")
+    ]
+    sections = {"music": "music", "game": "game"}
+    playing = [
+        i
+        for i in live.items(user)
+        if privacy.publishes(user, sections.get(i["kind"], "media"), request.user)
     ]
     return render(
         request,
@@ -124,7 +136,8 @@ def home(request, username):
         {
             "target_user": user,
             "media_type": types[0] if types else MediaTypes.MOVIE.value,
-            "playing": live.items(user),
+            "playing": playing,
+            "show_music": privacy.publishes(user, "music", request.user),
             "recent": recent,
             "music": music,
             "media_types": types,
@@ -142,12 +155,18 @@ def _line(text):
 @require_GET
 def llms_txt(request, username):
     """llms.txt for a public profile: the same data the public home prints."""
-    user = _profile(request, username)
-    music = _music(user)
+    user = _profile(request, username, "llms")
+    music = _music(user, request.user)
+
+    def shown(key):
+        return privacy.publishes(user, key, request.user)
 
     def page(label, name):
         url = request.build_absolute_uri(reverse(name, args=[user.username]))
         return f"- [{label}]({url})"
+
+    pages = [("Home", "home"), ("Journal", "journal"), ("Library", "library")]
+    pages.append(("Music", "music"))
 
     lines = [
         f"# {user.username} on MediaLedger",
@@ -155,21 +174,28 @@ def llms_txt(request, username):
         "> What they watch, play, read and listen to.",
         "",
         "## Pages",
-        page("Home", "public_home"),
-        page("Journal", "public_journal"),
-        page("Library", "public_library"),
-        page("Music", "public_music"),
+        *(
+            page(label, f"public_{key}")
+            for label, key in pages
+            if shown(key) and (key != "library" or shown("holdings"))
+        ),
         "",
         "## Recently tracked",
         *(
             f"- {_line(m.item.title)} ({m.item.media_type}, {m.status})"
             for m in _recent(user, request.user)
         ),
-        "",
-        "## Music, last 30 days",
-        f"{music['listens']} listens, {music['hours']} hours.",
-        *(f"- {_line(t['track'])} by {_line(t['artist'])}" for t in music["tracks"]),
     ]
+    if shown("music"):
+        lines += [
+            "",
+            "## Music, last 30 days",
+            f"{music['listens']} listens, {music['hours']} hours.",
+            *(
+                f"- {_line(t['track'])} by {_line(t['artist'])}"
+                for t in music["tracks"]
+            ),
+        ]
     return HttpResponse(
         "\n".join(lines) + "\n", content_type="text/plain; charset=utf-8"
     )
@@ -179,9 +205,17 @@ def llms_txt(request, username):
 @require_GET
 def journal(request, username):
     """Public Journal: the same overview, for a public profile."""
-    user = _profile(request, username)
+    user = _profile(request, username, "journal")
     period = request.GET.get("period", "month")
-    context = overview.build(user, period if period in overview.KEYS else "month")
+    context = overview.build(
+        user,
+        period if period in overview.KEYS else "month",
+        off={
+            key
+            for key in ("game", "media", "music")
+            if not privacy.publishes(user, key, request.user)
+        },
+    )
     hidden = set(
         Item.objects.filter(
             privacy.item_q(privacy.hidden_works(user, request.user), prefix="")
@@ -199,7 +233,9 @@ def journal(request, username):
 @require_GET
 def library(request, username):
     """Public library: what is owned, minus the entries and stores you hid."""
-    user = _profile(request, username)
+    user = _profile(request, username, "library")
+    if not privacy.publishes(user, "holdings", request.user):
+        raise Http404
     rows = (
         Entitlement.objects.filter(user=user, hidden=False)
         .exclude(work_id__in=privacy.hidden_works(user, request.user))
@@ -241,7 +277,7 @@ PUBLIC_KINDS = ["playthrough", "review", "system", "account"]
 @require_GET
 def game(request, username, item_id):
     """One public game: your status, systems and every public record."""
-    user = _profile(request, username)
+    user = _profile(request, username, "game")
     games = Game.objects.select_related("item").filter(user=user, item_id=item_id)
     if request.user != user:
         games = games.filter(hidden=False)
@@ -250,8 +286,13 @@ def game(request, username, item_id):
     records = GameRecord.objects.filter(
         user=user, item_id=item_id, kind__in=PUBLIC_KINDS
     )
+    if not privacy.publishes(user, "holdings", request.user):
+        records = records.exclude(kind="account")
     words = privacy.hidden_works(user, request.user, "review")
-    if Item.objects.filter(privacy.item_q(words, prefix=""), pk=item_id).exists():
+    if (
+        not privacy.publishes(user, "notes", request.user)
+        or Item.objects.filter(privacy.item_q(words, prefix=""), pk=item_id).exists()
+    ):
         records = records.none()
     privacy.blank_words(user, request.user, [entry])
     oses = [
@@ -278,6 +319,7 @@ def game(request, username, item_id):
             "records": records,
             "oses": oses,
             "ld": ld,
+            "show_dates": privacy.publishes(user, "dates", request.user),
             "media_type": MediaTypes.GAME.value,
         },
     )
@@ -287,7 +329,7 @@ def game(request, username, item_id):
 @require_GET
 def music(request, username):
     """Public music: this month's top artists and tracks, recent listens."""
-    user = _profile(request, username)
+    user = _profile(request, username, "music")
     period = request.GET.get("period", "month")
     qs = listen_stats.listens(user, listen_stats.since_period(period))
     return render(

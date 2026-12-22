@@ -7,7 +7,7 @@ from xml.etree import ElementTree as ET
 
 from django.utils import timezone
 
-from app.models import Anime, Book, Manga, Movie, Sources, Status
+from app.models import TV, Anime, Book, Episode, Manga, Movie, Sources, Status
 
 MAL_STATUS = {
     Status.COMPLETED: "Completed",
@@ -101,6 +101,76 @@ def mal_xml(user, kind):
         add(node, "my_comments", latest.notes)
         add(node, "update_on_import", 1)
     return ET.tostring(root, encoding="unicode", xml_declaration=True)
+
+
+def _last_episodes(user):
+    """Return {(source, media_id): "S01E02"} of the furthest watched episode."""
+    rows = (
+        Episode.objects.filter(related_season__user=user, item__season_number__gt=0)
+        .order_by("item__season_number", "item__episode_number")
+        .values_list(
+            "item__source",
+            "item__media_id",
+            "item__season_number",
+            "item__episode_number",
+        )
+    )
+    return {(source, mid): f"S{s:02}E{e:02}" for source, mid, s, e in rows}
+
+
+def simkl_csv(user):
+    """Return films, shows and anime as a Simkl import CSV.
+
+    Columns and values as documented on https://simkl.com/apps/import/csv/
+    """
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow(
+        [
+            "Type",
+            "TMDB_ID",
+            "MAL_ID",
+            "Title",
+            "LastEpWatched",
+            "Watchlist",
+            "WatchedDate",
+            "Rating",
+            "Memo",
+        ]
+    )
+    last = _last_episodes(user)
+    for kind, model in (("movie", Movie), ("tv", TV), ("anime", Anime)):
+        entries = (
+            model.objects.filter(user=user)
+            .select_related("item")
+            .order_by("item_id", "created_at")
+        )
+        for _, group in groupby(entries, key=lambda m: m.item_id):
+            entry = list(group)[-1]
+            item = entry.item
+            episode, day = "", None
+            if kind == "tv":
+                # a show's dates are computed per episode; the column is optional
+                episode = last.get((item.source, item.media_id), "")
+            else:
+                day = entry.end_date
+                if kind == "anime" and entry.progress:
+                    episode = f"S01E{entry.progress:02}"
+            status = MAL_STATUS.get(entry.status, "Plan to Watch")
+            writer.writerow(
+                [
+                    kind,
+                    item.media_id if item.source == Sources.TMDB else "",
+                    item.media_id if item.source == Sources.MAL else "",
+                    item.title,
+                    episode,
+                    status.lower().replace("-", " "),
+                    timezone.localtime(day).strftime("%d-%m-%Y") if day else "",
+                    max(1, round(entry.score)) if entry.score is not None else "",
+                    entry.notes,
+                ]
+            )
+    return out.getvalue()
 
 
 GOODREADS_SHELF = {

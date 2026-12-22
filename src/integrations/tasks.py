@@ -17,9 +17,11 @@ from integrations.imports import (
     imdb,
     jellyfin,
     kitsu,
+    letterboxd,
     mal,
     simkl,
     steam,
+    storygraph,
     trakt,
     yamtrack,
 )
@@ -171,3 +173,15 @@ def import_imdb(file, user_id, mode):
 def import_goodreads(file, user_id, mode):
     """Celery task for importing media data from GoodReads."""
     return import_media(goodreads.importer, file, user_id, mode)
+
+
+@shared_task(name="Import from Letterboxd")
+def import_letterboxd(file, user_id, mode):
+    """Celery task for importing a Letterboxd diary."""
+    return import_media(letterboxd.importer, file, user_id, mode)
+
+
+@shared_task(name="Import from StoryGraph")
+def import_storygraph(file, user_id, mode):
+    """Celery task for importing a StoryGraph export."""
+    return import_media(storygraph.importer, file, user_id, mode)

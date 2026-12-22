@@ -37,6 +37,8 @@ urlpatterns = [
     path("import/jellyfin", views.import_jellyfin, name="import_jellyfin"),
     path("import/imdb", views.import_imdb, name="import_imdb"),
     path("import/goodreads", views.import_goodreads, name="import_goodreads"),
+    path("import/letterboxd", views.import_letterboxd, name="import_letterboxd"),
+    path("import/storygraph", views.import_storygraph, name="import_storygraph"),
     path("export/csv", views.export_csv, name="export_csv"),
     path("export/<str:service>", views.export_service, name="export_service"),
     path(

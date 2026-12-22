@@ -26,16 +26,17 @@ def start_of(period):
     return timezone.now() - timedelta(days=days) if days else None
 
 
-def _models(user):
+def _models(user, off):
     for media_type in user.get_enabled_media_types():
-        if media_type not in SKIP:
+        section = "game" if media_type == MediaTypes.GAME.value else "media"
+        if media_type not in SKIP and section not in off:
             yield media_type, apps.get_model("app", media_type)
 
 
-def _by_medium(user, start):
+def _by_medium(user, start, off):
     """Return [{type, completed, added}] for every medium that has something."""
     rows = []
-    for media_type, model in _models(user):
+    for media_type, model in _models(user, off):
         mine = model.objects.filter(user=user)
         added = mine.filter(created_at__gte=start) if start else mine
         done = mine.filter(status=Status.COMPLETED.value)
@@ -58,17 +59,24 @@ def _top_games(user, start):
     return list(rows.order_by("-progress")[:TOP_GAMES])
 
 
-def build(user, period):
-    """Return everything the overview shows for one user and period."""
+def build(user, period, off=frozenset()):
+    """Return everything the overview shows for one user and period.
+
+    off names what to leave out: "game", "media" (every other type) and "music".
+    """
     start = start_of(period)
     qs = listen_stats.listens(user, start)
-    games = _top_games(user, start)
+    if "music" in off:
+        qs = qs.none()
+    games = [] if "game" in off else _top_games(user, start)
     game_model = apps.get_model("app", MediaTypes.GAME.value)
     played = game_model.objects.filter(user=user, progress__gt=0)
     if start:
         played = played.filter(progressed_at__gte=start)
+    if "game" in off:
+        played = played.none()
     minutes = played.aggregate(total=Sum("progress"))["total"] or 0
-    by_medium = _by_medium(user, start)
+    by_medium = _by_medium(user, start, off)
     return {
         "period": period,
         "periods": [(key, label) for key, label, _d in PERIODS],

@@ -20,7 +20,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 import users
 from app import helpers as app_helpers
-from integrations import exports, exports_services, tasks
+from integrations import exports, exports_full, exports_services, tasks
 from integrations.imports import anilist, helpers, simkl, trakt
 from integrations.webhooks import emby, jellyfin, plex
 
@@ -510,16 +510,44 @@ def import_goodreads(request):
     return redirect("import_data")
 
 
+def _queue_csv(request, task, source):
+    """Queue a one-off import of an uploaded CSV file."""
+    file = request.FILES.get("csv")
+    if not file:
+        messages.error(
+            request, _("%(source)s CSV file is required.") % {"source": source}
+        )
+    else:
+        task.delay(file=file, user_id=request.user.id, mode=request.POST["mode"])
+        messages.info(
+            request,
+            _("The import from %(source)s has been queued.") % {"source": source},
+        )
+    return redirect("import_data")
+
+
+@require_POST
+def import_letterboxd(request):
+    """View for importing a Letterboxd diary."""
+    return _queue_csv(request, tasks.import_letterboxd, "Letterboxd")
+
+
+@require_POST
+def import_storygraph(request):
+    """View for importing a StoryGraph export."""
+    return _queue_csv(request, tasks.import_storygraph, "StoryGraph")
+
+
 @require_GET
 def export_csv(request):
     """View for exporting all media data to a CSV file."""
     now = timezone.localtime()
+    yamtrack = "yamtrack" in request.GET
+    name = "medialedger_yamtrack" if yamtrack else "medialedger"
     response = StreamingHttpResponse(
-        streaming_content=exports.generate_rows(request.user),
+        streaming_content=exports.generate_rows(request.user, yamtrack=yamtrack),
         content_type="text/csv",
-        headers={
-            "Content-Disposition": f'attachment; filename="medialedger_{now}.csv"'
-        },
+        headers={"Content-Disposition": f'attachment; filename="{name}_{now}.csv"'},
     )
     logger.info("User %s started CSV export", request.user.username)
     return response
@@ -528,9 +556,15 @@ def export_csv(request):
 @require_GET
 def export_service(request, service):
     """Download a file another service can import."""
-    if service == "letterboxd":
+    if service == "full":
+        body = exports_full.full_zip(request.user)
+        name, kind = "medialedger_full.zip", "application/zip"
+    elif service == "letterboxd":
         body = exports_services.letterboxd_csv(request.user)
         name, kind = "letterboxd.csv", "text/csv"
+    elif service == "simkl":
+        body = exports_services.simkl_csv(request.user)
+        name, kind = "simkl.csv", "text/csv"
     elif service == "goodreads":
         body = exports_services.goodreads_csv(request.user)
         name, kind = "goodreads.csv", "text/csv"

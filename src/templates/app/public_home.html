@@ -1,9 +1,9 @@
 {% extends "app/visitor_base.html" %}
-{% load app_tags i18n %}
+{% load app_tags i18n profile_css %}
 {% block title %}{{ target_user.username }} - MediaLedger{% endblock title %}
 {% block extra_head %}
   <meta name="description" content="{{ target_user.username }} on MediaLedger: what they watch, play, read and listen to.">
-  <link rel="alternate" type="text/plain" href="{% url 'public_llms' target_user.username %}" title="llms.txt">
+  {% if target_user|publishes:"llms" %}<link rel="alternate" type="text/plain" href="{% url 'public_llms' target_user.username %}" title="llms.txt">{% endif %}
   <script type="application/ld+json">{{ ld|safe }}</script>
 {% endblock extra_head %}
 {% block content %}
@@ -11,12 +11,12 @@
     <h1 class="text-3xl font-bold">{{ target_user.username }}</h1>
     <nav class="mt-3 flex flex-wrap gap-2 text-sm">
       <a href="{% url 'public_home' target_user.username %}" class="px-3 py-1 rounded-full bg-indigo-600 text-white">{% trans "Home" %}</a>
-      <a href="{% url 'public_journal' target_user.username %}" class="px-3 py-1 rounded-full bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]">{% trans "Journal" %}</a>
-      <a href="{% url 'public_library' target_user.username %}" class="px-3 py-1 rounded-full bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]">{% trans "Library" %}</a>
-      <a href="{% url 'medialist' target_user.username 'game' %}" class="px-3 py-1 rounded-full bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]">{% trans "Games" %}</a>
-      <a href="{% url 'public_music' target_user.username %}" class="px-3 py-1 rounded-full bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]">{% trans "Music" %}</a>
+      {% if target_user|publishes:"journal" %}<a href="{% url 'public_journal' target_user.username %}" class="px-3 py-1 rounded-full bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]">{% trans "Journal" %}</a>{% endif %}
+      {% if target_user|publishes:"library" %}<a href="{% url 'public_library' target_user.username %}" class="px-3 py-1 rounded-full bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]">{% trans "Library" %}</a>{% endif %}
+      {% if target_user|publishes:"game" %}<a href="{% url 'medialist' target_user.username 'game' %}" class="px-3 py-1 rounded-full bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]">{% trans "Games" %}</a>{% endif %}
+      {% if target_user|publishes:"music" %}<a href="{% url 'public_music' target_user.username %}" class="px-3 py-1 rounded-full bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]">{% trans "Music" %}</a>{% endif %}
       {% for t in media_types %}
-        <a href="{% url 'medialist' target_user.username t %}" class="px-3 py-1 rounded-full bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]">{{ t|media_type_readable_plural }}</a>
+        {% if target_user|publishes_list:t %}<a href="{% url 'medialist' target_user.username t %}" class="px-3 py-1 rounded-full bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]">{{ t|media_type_readable_plural }}</a>{% endif %}
       {% endfor %}
     </nav>
   </header>
@@ -44,6 +44,7 @@
       {% endfor %}
     </div>
   </section>
+  {% if show_music %}
   <section class="mb-8">
     <h2 class="text-xl font-bold mb-3">{% trans "Music, last 30 days" %}</h2>
     <p class="text-gray-300 mb-3">{{ music.listens }} {% trans "listens" %}, {{ music.hours }} {% trans "hours" %}. <a class="text-indigo-400 hover:underline" href="{% url 'public_music' target_user.username %}">{% trans "More" %}</a></p>
@@ -52,4 +53,5 @@
       <ol class="bg-[#2a2f35] rounded-xl p-4 space-y-1">{% for t in music.tracks %}<li class="flex justify-between"><span>{{ t.track }} <span class="text-gray-400">{{ t.artist }}</span></span><span class="text-gray-400">{{ t.n }}</span></li>{% endfor %}</ol>
     </div>
   </section>
+  {% endif %}
 {% endblock content %}

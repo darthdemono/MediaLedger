@@ -8,6 +8,9 @@
 - A podcasts page to add, list and log. Sports events and follows take a sport, and each followed sport gets its own entry.
 - Settings, Lists: choose the statuses offered per media type. A status already in use stays available.
 - Lists sort by date added and release date, also over the API. A MyAnimeList import fills the comic origin unless you set one. New book category: Fanfic.
+- Settings, Public pages: switch off public sections (home, journal, library, music, games, other lists, shared entries, feeds, llms.txt) and fields (ratings, dates, notes, holdings). Everything that was public stays public until you untick it.
+- Exports: a Yamtrack compatible CSV, a full zip of your own data, and a Simkl CSV.
+- Imports: Letterboxd diary or reviews CSV, and StoryGraph library CSV.
 - Public profiles have an `llms.txt`, and their JSON-LD names each entry by medium (movie, series, game, book, music recording). Both are served only when the profile is public.
 - An optional stylesheet for your own public pages, limited to colours, fonts and spacing.
 - Koito-compatible web API: export, the read routes, catalogue editing, listens, account and purge.

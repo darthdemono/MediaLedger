@@ -233,6 +233,7 @@ class GoodReadsImporter:
             "currently-reading": Status.IN_PROGRESS,
             "to-read": Status.PLANNING,
             "did-not-finish": Status.DROPPED,
+            "paused": Status.PAUSED,  # StoryGraph
         }
 
         status = status_mapping.get(row["Exclusive Shelf"])
@@ -296,7 +297,7 @@ class GoodReadsImporter:
 
         # filter out None dates
         dates = [date_created, date_rated]
-        most_recent_date = max(date for date in dates if date)
+        most_recent_date = max((date for date in dates if date), default=None)
 
         instance = model(item=item, user=self.user, **self._get_values(row))
         instance._history_date = most_recent_date or timezone.now()

@@ -18,6 +18,7 @@ from app import config
 from app.models import Item, MediaTypes, Status
 from app.providers import tmdb
 from ledger import navigation
+from social import privacy
 from users.forms import (
     CatchUpForm,
     NotificationSettingsForm,
@@ -343,6 +344,32 @@ def import_data(request):
     """Render the import data settings page."""
     import_tasks = request.user.get_import_tasks()
     return render(request, "users/import_data.html", {"import_tasks": import_tasks})
+
+
+@require_http_methods(["GET", "POST"])
+def public_pages(request):
+    """Choose which public sections and fields strangers may see."""
+    user = request.user
+    if request.method == "POST":
+        if user.is_demo:
+            messages.error(request, _("This section is view-only for demo accounts."))
+        else:
+            shown = request.POST.getlist("show")
+            user.public_off = [k for k in privacy.PUBLIC_KEYS if k not in shown]
+            user.save(update_fields=["public_off"])
+            messages.success(request, _("Settings updated."))
+        return redirect("public_pages")
+
+    return render(
+        request,
+        "users/public_pages.html",
+        {
+            "groups": [
+                (_("Pages"), privacy.PUBLIC_SECTIONS),
+                (_("Details"), privacy.PUBLIC_FIELDS),
+            ],
+        },
+    )
 
 
 @require_GET

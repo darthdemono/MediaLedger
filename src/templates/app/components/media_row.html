@@ -21,7 +21,7 @@
   <div class="ml-row-side">
     {% if media.score|show_media_score:user %}<div class="ml-row-score {% if media.score >= 8 %}hi{% elif media.score >= 6 %}mid{% else %}lo{% endif %}">{{ media.score|rating_display:user }}</div>{% endif %}
     {% if media.status %}<div class="ml-row-status {{ media.status|status_color }}">{{ media.status }}</div>{% endif %}
-    {% if media.end_date or media.start_date %}<time class="ml-card-date">{% if media.end_date is not None %}{{ media.end_date|date_format:user }}{% else %}{{ media.start_date|date_format:user }}{% endif %}</time>{% endif %}
+    {% if media.hide_dates %}{% elif media.end_date or media.start_date %}<time class="ml-card-date">{% if media.end_date is not None %}{{ media.end_date|date_format:user }}{% else %}{{ media.start_date|date_format:user }}{% endif %}</time>{% endif %}
   </div>
   {% if request.user == user and not preview %}<div class="ml-row-actions">{% include "app/components/media_card_actions.html" %}</div>{% endif %}
   {% include "app/components/media_card_modals.html" %}

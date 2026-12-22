@@ -23,10 +23,11 @@
       <li>
         <span class="flex font-bold items-center space-x-3 px-4 py-2 rounded-md transition-colors duration-200 text-sm text-white">{% blocktrans with username=target_user.username %}{{ username }}'s Media:{% endblocktrans %}</span>
       </li>
-      <li><a href="{% url 'public_home' target_user.username %}" class="flex items-center space-x-3 px-4 py-2 rounded-md text-sm text-gray-400 hover:text-white hover:bg-[#23272b]"><span>{% trans "Home" %}</span></a></li>
-      <li><a href="{% url 'public_music' target_user.username %}" class="flex items-center space-x-3 px-4 py-2 rounded-md text-sm text-gray-400 hover:text-white hover:bg-[#23272b]"><span>{% trans "Music" %}</span></a></li>
+      {% if target_user|publishes:"home" %}<li><a href="{% url 'public_home' target_user.username %}" class="flex items-center space-x-3 px-4 py-2 rounded-md text-sm text-gray-400 hover:text-white hover:bg-[#23272b]"><span>{% trans "Home" %}</span></a></li>{% endif %}
+      {% if target_user|publishes:"music" %}<li><a href="{% url 'public_music' target_user.username %}" class="flex items-center space-x-3 px-4 py-2 rounded-md text-sm text-gray-400 hover:text-white hover:bg-[#23272b]"><span>{% trans "Music" %}</span></a></li>{% endif %}
       {% get_sidebar_media_types target_user as sidebar_media_types %}
       {% for item in sidebar_media_types %}
+        {% if target_user|publishes_list:item.media_type %}
         <li>
           <a href="{% url 'medialist' username=target_user.username media_type=item.media_type %}"
              class="flex items-center space-x-3 px-4 py-2 rounded-md transition-colors duration-200 text-sm {% if media_type == item.media_type %}text-white bg-[#2c3136]{% else %}text-gray-400 hover:text-white hover:bg-[#23272b]{% endif %}">
@@ -34,6 +35,7 @@
             <span>{{ item.display_name }}</span>
           </a>
         </li>
+        {% endif %}
       {% endfor %}
     </ul>
   {% endif %}

@@ -217,6 +217,19 @@ def _as_viewer(request):
     return None if request.GET.get("preview") == "1" else request.user
 
 
+def _public_sort(request, target_user, sort_filter):
+    """Sort by title when the order would give away what the cards leave out."""
+    if request.user == target_user and request.GET.get("preview") != "1":
+        return sort_filter
+    for key, sorts in (
+        ("ratings", [MediaSortChoices.SCORE]),
+        ("dates", [MediaSortChoices.START_DATE, MediaSortChoices.END_DATE]),
+    ):
+        if sort_filter in sorts and not privacy.publishes(target_user, key):
+            return MediaSortChoices.TITLE
+    return sort_filter
+
+
 def _attach_private(request, target_user, visitor, page):
     """Blank the words a visitor may not read, and show holdings to the owner."""
     if visitor:
@@ -233,9 +246,11 @@ def _attach_held(viewer, user, page):
         m.held = held.get(m.item_id, [])
 
 
-def _attach_facts(user, media_type, page):
+def _attach_facts(request, user, media_type, page):
     """Put each game's account details on its list entry."""
-    if media_type != MediaTypes.GAME.value:
+    if media_type != MediaTypes.GAME.value or not privacy.publishes(
+        user, "holdings", request.user
+    ):
         return
     facts = game_records.account_facts(user, [m.item_id for m in page.object_list])
     for m in page.object_list:
@@ -286,6 +301,13 @@ def _list_loader(request, target_user, media_type, sort_filter, search):
         found["visitor"], queryset = _for_visitors(
             request, target_user, media_type, queryset
         )
+        if (
+            search
+            and found["visitor"]
+            and not privacy.publishes(target_user, "notes", _as_viewer(request))
+        ):
+            # search also matches notes, which would give away hidden words
+            queryset = queryset.filter(item__title__icontains=search)
         queryset, found["os"] = _by_system(request, target_user, media_type, queryset)
         queryset, found["facets"] = facets.apply(media_type, request.GET, queryset)
         return queryset.exclude(status__in=target_user.hidden_statuses_for(media_type))
@@ -380,7 +402,8 @@ def media_list(request, username, media_type):
         )
     else:
         # privacy check then media type check
-        if target_user.profile_private:
+        section = "game" if media_type == MediaTypes.GAME.value else "media"
+        if target_user.profile_private or not privacy.publishes(target_user, section):
             msg = "User not found"
             raise Http404(msg)
 
@@ -412,6 +435,8 @@ def media_list(request, username, media_type):
     search_query = request.GET.get("search", "")
     page = request.GET.get("page", 1)
 
+    sort_filter = _public_sort(request, target_user, sort_filter)
+
     # Prepare status filter for database query
     hidden_statuses = target_user.hidden_statuses_for(media_type)
     if not status_filter or status_filter in hidden_statuses:
@@ -437,7 +462,7 @@ def media_list(request, username, media_type):
         media_type,
     )
 
-    _attach_facts(target_user, media_type, media_page)
+    _attach_facts(request, target_user, media_type, media_page)
     _attach_private(request, target_user, visitor, media_page)
 
     context = {
