@@ -72,7 +72,8 @@ SHELVES = (
 )
 
 
-def _shelf_q(value):
+def shelf_q(value):
+    """Return the Q of one reading shelf."""
     if value == "academic":
         return Q(item__work__book__category__in=taxonomy.ACADEMIC)
     if value == "fanfic":
@@ -104,7 +105,7 @@ DECLARED = {
     "comic": (_origin("comic"), *_COMICS),
     "manga": (_origin("manga"), *_COMICS),
     "book": (
-        Facet("shelf", "Shelf", SHELVES, _shelf_q),
+        Facet("shelf", "Shelf", SHELVES, shelf_q),
         Facet(
             "category",
             "Category",

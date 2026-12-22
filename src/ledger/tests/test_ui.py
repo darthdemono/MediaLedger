@@ -50,6 +50,8 @@ class PageTests(TestCase):
 
     def test_sidebar_groups(self):
         """The sidebar has categories with sub-items and no stray settings pages."""
+        self.user.nav_prefs = {"_empty": "show"}
+        self.user.save()
         page = self.client.get(reverse("ml_franchises")).content.decode()
         for label in (
             "Watch",

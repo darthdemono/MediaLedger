@@ -1,12 +1,17 @@
 # ruff: noqa: E501
 """The grouped sidebar: up to three levels, built per user and page."""
 
+from django.apps import apps
 from django.urls import reverse
 from django.utils.http import urlencode
 
+from app.models import MediaTypes
 from app.templatetags.app_tags import media_type_readable_plural
 from catalog import facets
-from sports.models import Follow
+from catalog.views import VISUAL
+from ledger import diary
+from listens.models import Listen
+from sports.models import Event, Follow
 
 # Where each Yamtrack media type's own list sits.
 CATEGORY = {
@@ -51,6 +56,20 @@ SHOWN = {"journal"}
 ALWAYS_OPEN = {"watch", "play", "visual", "reading", "listen"}
 
 
+# nav_prefs key holding where empty libraries are hidden.
+EMPTY_KEY = "_empty"
+EMPTY_MODES = (
+    ("hide", "Hide everywhere"),
+    ("public", "Hide from visitors only"),
+    ("own", "Hide in my menu only"),
+    ("show", "Show everything"),
+)
+EVENT_KINDS = {
+    "events/concert": "concert",
+    "events/theatre": "theatre",
+    "sports/match": "match",
+    "sports/race": "race",
+}
 # Query keys that pick one sidebar entry of a page over the page's plain entry.
 FILTERS = ("type", "sport", "shelf", "kind", "audiobook")
 
@@ -227,6 +246,7 @@ def apply_prefs(nodes, prefs, *, keep_hidden=False):
                 "default": node["label"],
                 "label": own.get("label") or node["label"],
                 "hidden": bool(own.get("hidden")),
+                "keep": bool(own.get("keep")),
                 "order": own.get("order", (index + 1) * 10),
                 "children": children,
             }
@@ -251,9 +271,15 @@ def read_prefs(nodes, post, old):
             positions[node["key"]] = (index + 1) * 10
     # keys not on screen now (a disabled type, an unfollowed sport) are kept
     prefs = dict(old or {})
+    prefs.pop(EMPTY_KEY, None)
+    mode = post.get("empty_mode")
+    if mode in dict(EMPTY_MODES) and mode != "hide":
+        prefs[EMPTY_KEY] = mode
     for node, _depth in flat(nodes):
         key = node["key"]
         own = {} if f"show_{key}" in post else {"hidden": True}
+        if f"keep_{key}" in post:
+            own["keep"] = True
         label = post.get(f"label_{key}", "").strip()[:40]
         if label and label != node["label"]:
             own["label"] = label
@@ -283,10 +309,80 @@ def _prune(nodes):
     return [n for n in nodes if n["url"] or n["children"]]
 
 
+def has_items(user, media_type, query=None):
+    """Return True when the user tracks at least one title of this type."""
+    rows = apps.get_model("app", media_type).objects.filter(user=user)
+    return (rows.filter(query) if query else rows).exists()
+
+
+def hides_empty(user, where):
+    """Return True when empty libraries leave this menu: "own" or "public"."""
+    mode = (user.nav_prefs or {}).get(EMPTY_KEY, "hide")
+    return mode in ("hide", where)
+
+
+def keeps(user, key):
+    """Return True when the user wants this entry even while it is empty."""
+    return bool((user.nav_prefs or {}).get(key, {}).get("keep"))
+
+
+def offers_list(user, media_type):
+    """Return True when visitors should be offered this list."""
+    if not hides_empty(user, "public"):
+        return True
+    key = f"{CATEGORY.get(media_type, 'collection')}/{media_type}"
+    return keeps(user, key) or has_items(user, media_type)
+
+
+def _visual_filled(user, shelf):
+    origins = VISUAL[shelf][1]
+    return any(
+        has_items(user, t, facets.origin_q(t, origins)) for t in ("manga", "comic")
+    )
+
+
+def _filled(user, key):  # noqa: C901, PLR0911 - one line per kind of library
+    """Return False for a library entry that would open an empty page."""
+    group, _, rest = key.partition("/")
+    name, _, value = rest.partition("/")
+    if not rest:
+        return True
+    if group == "visual":
+        return _visual_filled(user, name)
+    if group == "reading" and name in dict(facets.SHELVES):
+        return has_items(user, "book", facets.shelf_q(name))
+    if key == "listen/music":
+        return Listen.objects.filter(user=user).exists()
+    if key == "listen/podcasts":
+        return bool(diary.podcasts(user))
+    if key == "watch/videos":
+        return bool(diary.videos(user))
+    if key in EVENT_KINDS:
+        return Event.objects.filter(type=EVENT_KINDS[key]).exists()
+    if name in MediaTypes.values and CATEGORY.get(name) == group:
+        if not value:
+            return has_items(user, name)
+        for facet in facets.declared(name):
+            if value in dict(facet.choices):
+                return has_items(user, name, facet.query(value))
+    return True
+
+
+def drop_empty(user, nodes):
+    """Take empty libraries out of the menu."""
+    return [
+        {**node, "children": drop_empty(user, node["children"])}
+        for node in nodes
+        if keeps(user, node["key"]) or _filled(user, node["key"])
+    ]
+
+
 def build(user, path, enabled_types, params=None):
     """Return the ordered groups the sidebar renders."""
     out = []
     nodes = apply_prefs(tree(user, enabled_types), user.nav_prefs or {})
+    if hides_empty(user, "own"):
+        nodes = drop_empty(user, nodes)
     for group in _prune(nodes):
         _mark(group, path, params or {})
         group["icon"] = ICONS[group["key"]]

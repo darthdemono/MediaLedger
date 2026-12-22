@@ -33,7 +33,9 @@ class TaxonomyNavTests(TestCase):
 
     def setUp(self):
         """Log a user in."""
-        self.user = get_user_model().objects.create_user(username="n")
+        self.user = get_user_model().objects.create_user(
+            username="n", nav_prefs={"_empty": "show"}
+        )
         self.client.force_login(self.user)
 
     def _nodes(self):

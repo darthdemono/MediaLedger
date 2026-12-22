@@ -15,7 +15,7 @@
       <a href="{% url 'public_home' target_user.username %}" class="px-3 py-1 rounded-full bg-indigo-600 text-white">{% trans "Home" %}</a>
       {% if target_user|publishes:"journal" %}<a href="{% url 'public_journal' target_user.username %}" class="px-3 py-1 rounded-full bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]">{% trans "Journal" %}</a>{% endif %}
       {% if target_user|publishes:"library" %}<a href="{% url 'public_library' target_user.username %}" class="px-3 py-1 rounded-full bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]">{% trans "Library" %}</a>{% endif %}
-      {% if target_user|publishes:"game" %}<a href="{% url 'medialist' target_user.username 'game' %}" class="px-3 py-1 rounded-full bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]">{% trans "Games" %}</a>{% endif %}
+      {% if target_user|publishes_list:"game" %}<a href="{% url 'medialist' target_user.username 'game' %}" class="px-3 py-1 rounded-full bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]">{% trans "Games" %}</a>{% endif %}
       {% if target_user|publishes:"music" %}<a href="{% url 'public_music' target_user.username %}" class="px-3 py-1 rounded-full bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]">{% trans "Music" %}</a>{% endif %}
       {% for t in media_types %}
         {% if target_user|publishes_list:t %}<a href="{% url 'medialist' target_user.username t %}" class="px-3 py-1 rounded-full bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]">{{ t|media_type_readable_plural }}</a>{% endif %}

@@ -3,6 +3,7 @@
 from django import template
 from django.utils.safestring import mark_safe
 
+from ledger import navigation
 from social import privacy
 from users import stylesheet
 
@@ -17,8 +18,10 @@ def publishes(user, key):
 
 @register.filter
 def publishes_list(user, media_type):
-    """Return True when a stranger may see the user's list of this media type."""
-    return publishes(user, "game" if media_type == "game" else "media")
+    """Return True when a stranger should be offered this list: shown and not empty."""
+    if not publishes(user, "game" if media_type == "game" else "media"):
+        return False
+    return navigation.offers_list(user, media_type)
 
 
 @register.filter

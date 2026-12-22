@@ -377,9 +377,12 @@ def nav_settings(request):
             messages.success(request, _("Settings updated."))
         return redirect("nav_settings")
     shown = navigation.apply_prefs(nodes, user.nav_prefs, keep_hidden=True)
-    return render(
-        request, "users/nav_settings.html", {"rows": list(navigation.flat(shown))}
-    )
+    context = {
+        "rows": list(navigation.flat(shown)),
+        "empty_modes": navigation.EMPTY_MODES,
+        "empty_mode": (user.nav_prefs or {}).get(navigation.EMPTY_KEY, "hide"),
+    }
+    return render(request, "users/nav_settings.html", context)
 
 
 @require_http_methods(["GET", "POST"])
