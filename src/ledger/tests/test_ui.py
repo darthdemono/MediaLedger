@@ -54,10 +54,11 @@ class PageTests(TestCase):
         for label in (
             "Watch",
             "Play",
-            "Read",
+            "Visual books",
+            "Reading",
             "Listen",
+            "Sports",
             "Events",
-            "Video",
             "Collection",
         ):
             self.assertIn(f">{label}<", page)

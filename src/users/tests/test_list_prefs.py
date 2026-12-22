@@ -68,7 +68,7 @@ class ListPrefTests(TestCase):
         """The sidebar entry is off by default."""
         home = reverse("list_settings")
         labels = lambda page: [  # noqa: E731
-            i["url"] for g in page.context["nav_groups"] for i in g["items"]
+            i["url"] for g in page.context["nav_groups"] for i in g["children"]
         ]
         self.assertNotIn(reverse("ml_wants"), labels(self.client.get(home)))
         self.save(show_wants_in_menu="on")
