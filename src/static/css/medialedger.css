@@ -384,3 +384,5 @@ html[data-theme="amoled"] .ml-take-card:hover { background: #151516 !important; 
 .ml-cell { display: flex; gap: 0.35rem; justify-content: flex-end; font-size: 0.75rem; }
 .ml-views { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 1rem; font-size: 0.875rem; }
 .ml-views a, .ml-views input { padding: 0.2rem 0.75rem; border-radius: 999px; background: var(--ml-surface); }
+.ml-add-title { display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; margin-left: 0.5rem; border-radius: 0.5rem; background: #4f46e5; color: #fff; font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.ml-add-title:hover { background: #6366f1; }

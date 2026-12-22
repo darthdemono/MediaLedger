@@ -12,6 +12,7 @@
   <h1 class="text-3xl font-bold mb-6">
     {% if request.user != target_user %}{{ target_user.username }}'s{% endif %}
     {{ media_type|media_type_readable_plural }}
+    {% if request.user == target_user %}{% if media_type == "season" %}{% include "app/components/add_button.html" with add_type="tv" %}{% else %}{% include "app/components/add_button.html" with add_type=media_type %}{% endif %}{% endif %}
   </h1>
   {% if fell_back_from %}<p class="mb-4 text-sm text-amber-300">{% blocktrans with status=fell_back_from %}Nothing is marked {{ status }}, so everything is shown.{% endblocktrans %}</p>{% endif %}
 

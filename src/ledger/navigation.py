@@ -114,6 +114,12 @@ def _type_entries(user, enabled_types):
         url = reverse("medialist", args=[user.username, media_type])
         label = str(media_type_readable_plural(media_type))
         children = _facet_children(key, media_type, url)
+        if media_type == "book":
+            # audiobooks are listened to, so they sit under Listen
+            children = [c for c in children if c["url"] != f"{url}?audiobook=yes"]
+            groups["listen"].append(
+                _node("listen/audiobooks", "Audiobooks", f"{url}?audiobook=yes")
+            )
         if media_type == "tv":
             seasons = reverse("medialist", args=[user.username, "season"])
             children = [
@@ -360,6 +366,8 @@ def _filled(user, key):  # noqa: C901, PLR0911, PLR0912 - one per kind of librar
         return has_items(user, "book", facets.shelf_q(name))
     if key == "listen/music":
         return Listen.objects.filter(user=user).exists()
+    if key == "listen/audiobooks":
+        return has_items(user, "book", facets.declared("book")[-1].query("yes"))
     if key == "listen/podcasts":
         return bool(diary.podcasts(user))
     if key == "watch/videos":

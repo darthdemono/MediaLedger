@@ -33,7 +33,7 @@
     <div class="media-grid ml-journal-grid">
       {% for media in recent %}
         <article class="group relative flex gap-4 bg-[#2a2f35] rounded-xl p-3 ring-1 ring-white/5 hover:ring-indigo-500/40 hover:bg-[#30363d] transition-all duration-200">
-          <a href="{{ media.item|media_url }}" class="relative shrink-0">
+          <a href="{{ media.item|media_url }}" class="relative shrink-0 self-start">
             <img alt="{{ media.item.title }}" class="lazyload w-30 aspect-2/3 rounded-lg object-cover bg-[#3e454d] shadow-md" data-src="{{ media.item.image }}" src="{{ IMG_NONE }}">
             {% if media.status %}{% include "app/components/journal_badge.html" with accent=media.status %}{% endif %}
           </a>

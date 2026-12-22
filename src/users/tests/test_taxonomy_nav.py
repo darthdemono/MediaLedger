@@ -52,6 +52,7 @@ class TaxonomyNavTests(TestCase):
             "visual/manhwa",
             "reading/fanfic",
             "listen/podcasts",
+            "listen/audiobooks",
             "sports/sport/soccer",
             "events/theatre",
             "collection/tools/ml_bulk",
@@ -64,6 +65,12 @@ class TaxonomyNavTests(TestCase):
                 self.assertEqual(
                     self.client.get(node["url"]).status_code, 200, node["url"]
                 )
+
+    def test_every_library_offers_an_add_button(self):
+        """The "+" searches the library's own type."""
+        page = self.client.get(reverse("medialist", args=[self.user.username, "book"]))
+        self.assertContains(page, 'name="media_type" value="book"')
+        self.assertContains(page, "?media_type=book")
 
     def test_shelves_show_what_their_link_promises(self):
         """A manhwa of either type and an unsorted book are listed, not lost."""

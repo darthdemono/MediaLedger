@@ -180,6 +180,7 @@ def visual(request, shelf):
     rows.sort(key=lambda m: (keys[sort](m), m.item.title.casefold()))
     context = {
         "label": label,
+        "add_types": [t for t in ("manga", "comic") if t in enabled],
         "shelf": shelf,
         "rows": rows,
         "layout": user.update_preference("manga_layout", request.GET.get("layout")),

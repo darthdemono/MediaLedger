@@ -23,7 +23,7 @@
              data-journal-entry-day="{{ day.day_iso }}"
              x-data="{ confirmOpen: false }"
              class="group relative flex gap-4 bg-[#2a2f35] rounded-xl p-3 ring-1 ring-white/5 hover:ring-indigo-500/40 hover:bg-[#30363d] transition-all duration-200 {% if entry.kind == 'edit' %}ml-entry-edit{% endif %}">
-      <a href="{{ entry.item|media_url }}" class="relative shrink-0">
+      <a href="{{ entry.item|media_url }}" class="relative shrink-0 self-start">
         <img alt="{{ entry.item.title }}"
              class="lazyload w-30 aspect-2/3 rounded-lg object-cover bg-[#3e454d] shadow-md group-hover:opacity-90 transition-opacity"
              data-src="{{ entry.item.image }}"

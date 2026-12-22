@@ -2,7 +2,9 @@
 {% load app_tags %}
 {% block title %}{{ label }}{% endblock title %}
 {% block content %}
-  <h1 class="text-2xl font-semibold mb-3">{{ label }}</h1>
+  <h1 class="text-2xl font-semibold mb-3">{{ label }}
+    {% for add_type in add_types %}{% include "app/components/add_button.html" %}{% endfor %}
+  </h1>
   <form method="get" class="flex flex-wrap gap-2 text-sm mb-4">
     <select name="status" aria-label="Status" onchange="this.form.submit()" class="bg-[#23272b] rounded px-2 py-1">
       <option value="All">All statuses</option>
