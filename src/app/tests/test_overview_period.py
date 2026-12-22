@@ -33,3 +33,18 @@ class PeriodPlayTimeTests(TestCase):
         self.assertEqual(
             overview.build(user, "all")["top_games"][0].period_minutes, 660
         )
+
+        imported = Item.objects.create(
+            media_id="2",
+            source="manual",
+            media_type=MediaTypes.GAME.value,
+            title="Imported",
+            image="https://example.com/a.jpg",
+        )
+        other = Game.objects.create(
+            item=imported, user=user, status=Status.IN_PROGRESS.value, progress=0
+        )
+        other.progress = 17496
+        other.save()
+        week = overview.build(user, "week")["top_games"]
+        self.assertEqual([g.item.title for g in week], ["Game"])

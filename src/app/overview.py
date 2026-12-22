@@ -19,6 +19,7 @@ KEYS = {key for key, _label, _d in PERIODS}
 SKIP = {MediaTypes.SEASON.value, MediaTypes.EPISODE.value}
 TOP_GAMES = 8
 TOP_RATED = 5
+IMPORT_MINUTES = 24 * 60
 RATED = (MediaTypes.MOVIE.value, MediaTypes.TV.value, MediaTypes.ANIME.value)
 
 
@@ -84,9 +85,9 @@ def _by_medium(user, start, off):
 def _played(user, start):
     """Return games with play time in the period, most first.
 
-    Each row carries period_minutes: the total now minus the total at the start of
-    the period, read from history. A total imported in one go counts as nothing,
-    because when it was played is unknown.
+    Each row carries period_minutes: what the total grew by during the period,
+    read from history. A total imported in one go counts as nothing, because
+    when it was played is unknown.
     """
     model = apps.get_model("app", MediaTypes.GAME.value)
     rows = model.objects.filter(user=user, progress__gt=0).select_related("item")
@@ -96,17 +97,20 @@ def _played(user, start):
             game.period_minutes = game.progress
     else:
         rows = list(rows.filter(progressed_at__gte=start))
-        before, first = {}, {}
+        grown, last = {}, {}
         history = model.history.filter(id__in=[g.id for g in rows]).order_by(
             "history_date", "history_id"
         )
         for pk, when, total in history.values_list("id", "history_date", "progress"):
-            first.setdefault(pk, total)
-            if when < start:
-                before[pk] = total
+            previous = last.get(pk)
+            last[pk] = total
+            if previous is None or when < start or total <= previous:
+                continue
+            # ponytail: more than a day of play appearing from nothing is an import
+            if previous or total - previous <= IMPORT_MINUTES:
+                grown[pk] = grown.get(pk, 0) + total - previous
         for game in rows:
-            base = before.get(game.id, first.get(game.id, game.progress))
-            game.period_minutes = max(game.progress - base, 0)
+            game.period_minutes = grown.get(game.id, 0)
         rows = [g for g in rows if g.period_minutes]
     return sorted(rows, key=lambda g: (-g.period_minutes, g.item.title))
 
