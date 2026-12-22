@@ -11,6 +11,11 @@ from .episodes import (
     MediaEpisodeListsView,
     MediaEpisodeSyncView,
 )
+from .library import (
+    AvailabilityView,
+    EntitlementsView,
+    PossessionsView,
+)
 from .lists import (
     ListDetailView,
     ListItemsView,
@@ -30,6 +35,16 @@ from .media import (
     MediaSyncView,
     MediaTypeChangesHistoryDetailView,
     MediaTypeListView,
+)
+from .music import (
+    ListensListView,
+    MusicStatsView,
+    MusicTopView,
+)
+from .relations import (
+    FranchiseDetailView,
+    FranchisesView,
+    WorkRelationsView,
 )
 from .search import (
     SearchProviderView,
@@ -53,13 +68,18 @@ from .system import (
 )
 
 __all__ = [
+    "AvailabilityView",
     "CalendarUpdateView",
     "CalendarView",
+    "EntitlementsView",
+    "FranchiseDetailView",
+    "FranchisesView",
     "HealthView",
     "InfoView",
     "ListDetailView",
     "ListItemView",
     "ListItemsView",
+    "ListensListView",
     "ListsView",
     "MediaChangesHistoryView",
     "MediaConsumptionEntryDetailView",
@@ -88,6 +108,10 @@ __all__ = [
     "MediaSyncView",
     "MediaTypeChangesHistoryDetailView",
     "MediaTypeListView",
+    "MusicStatsView",
+    "MusicTopView",
+    "PossessionsView",
     "SearchProviderView",
     "StatisticsView",
+    "WorkRelationsView",
 ]

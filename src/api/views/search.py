@@ -6,7 +6,6 @@ from drf_spectacular.utils import (
     OpenApiResponse,
     extend_schema,
 )
-from rest_framework import views as drf_views
 from rest_framework.response import Response
 
 from api.exceptions import ApiError
@@ -24,6 +23,7 @@ from api.schemas import (
     MediaTypeParam,
     NotFoundResponse,
 )
+from api.scopes import LibraryView
 from api.serializers import (
     MediaSerializer,
     SearchMediaSerializer,
@@ -33,7 +33,7 @@ from app.models import MediaTypes, Sources
 
 
 # /api/v1/search/[media_type]/
-class SearchProviderView(drf_views.APIView):
+class SearchProviderView(LibraryView):
     """Search view."""
 
     serializer_class = MediaSerializer

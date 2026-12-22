@@ -19,8 +19,30 @@ urlpatterns = [
         views.MediaTypeChangesHistoryDetailView.as_view(),
         name="api_media_changes_history_detail",
     ),
+    re_path(r"^franchises/?$", views.FranchisesView.as_view(), name="api_franchises"),
+    re_path(
+        r"^franchises/(?P<franchise_id>\d+)/?$",
+        views.FranchiseDetailView.as_view(),
+        name="api_franchise_detail",
+    ),
     re_path(r"^health/?$", views.HealthView.as_view(), name="api_health"),
     re_path(r"^info/?$", views.InfoView.as_view(), name="api_info"),
+    re_path(
+        r"^library/availability/?$",
+        views.AvailabilityView.as_view(),
+        name="api_library_availability",
+    ),
+    re_path(
+        r"^library/entitlements/?$",
+        views.EntitlementsView.as_view(),
+        name="api_library_entitlements",
+    ),
+    re_path(
+        r"^library/possessions/?$",
+        views.PossessionsView.as_view(),
+        name="api_library_possessions",
+    ),
+    re_path(r"^listens/?$", views.ListensListView.as_view(), name="api_listens"),
     re_path(r"^lists/?$", views.ListsView.as_view(), name="api_lists"),
     re_path(
         r"^lists/(?P<list_id>\d+)/?$",
@@ -163,12 +185,23 @@ urlpatterns = [
         views.MediaEpisodeSyncView.as_view(),
         name="api_media_episode_sync",
     ),
+    re_path(r"^music/stats/?$", views.MusicStatsView.as_view(), name="api_music_stats"),
+    re_path(
+        r"^music/top/(?P<kind>[^/]+)/?$",
+        views.MusicTopView.as_view(),
+        name="api_music_top",
+    ),
     re_path(
         r"^search/(?P<media_type>[^/]+)/?$",
         views.SearchProviderView.as_view(),
         name="api_search_provider",
     ),
     re_path(r"^statistics/?$", views.StatisticsView.as_view(), name="api_statistics"),
+    re_path(
+        r"^works/(?P<work_id>\d+)/relations/?$",
+        views.WorkRelationsView.as_view(),
+        name="api_work_relations",
+    ),
 ]
 
 if settings.SPECTACULAR_ENABLE_SERVE:

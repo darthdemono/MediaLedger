@@ -150,6 +150,7 @@ INSTALLED_APPS = [
 REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
+        "api.permissions.HasScope",
     ],
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "api.authentication.ScopedTokenAuthentication",
@@ -436,6 +437,9 @@ SPECTACULAR_SETTINGS = {
         "api.schemas.polymorphic_any_of_hook",
     ],
     "ENUM_NAME_OVERRIDES": {
+        "WorkKindEnum": "catalog.models.Kind",
+        "EntitlementKindEnum": "ownership.models.Entitlement.Kind",
+        "FranchiseKindEnum": "relations.models.Franchise.Kind",
         "MediaStatusEnum": "api.helpers.MEDIA_STATUS_CHOICES",
         "SourceEnum": "api.helpers.SOURCES_VALID_LIST",
         "SourceCompleteEnum": "api.helpers.SOURCES_COMPLETE_VALID_LIST",

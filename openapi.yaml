@@ -376,6 +376,144 @@ paths:
                   summary: Internal server error
                   description: Internal server error
           description: Internal server error
+  /api/v1/franchises/:
+    get:
+      operationId: franchises_get
+      description: Retrieve all franchises and series.
+      summary: Get franchises
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          minimum: 1
+          default: 20
+        description: 'Maximum number of results to return (default: 20).'
+      - in: query
+        name: offset
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+        description: 'Number of results to skip before returning items (default: 0).'
+      tags:
+      - franchises
+      security:
+      - bearerAuth: []
+      - ApiKeyAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedFranchises'
+          description: Successful response
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                InvalidRequestExample:
+                  value:
+                    detail: Invalid request.
+                  summary: Invalid request example
+                  description: Invalid request example
+          description: Bad request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                NoAuthenticationExample:
+                  value:
+                    detail: Authentication credentials were not provided.
+                  summary: No authentication example
+                  description: No authentication example
+                InvalidTokenExample:
+                  value:
+                    detail: Invalid token
+                  summary: Invalid token example
+                  description: Invalid token example
+          description: Unauthorized
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                InternalServerErrorExample:
+                  value:
+                    detail: Internal server error.
+                  summary: Internal server error
+                  description: Internal server error
+          description: Internal server error
+  /api/v1/franchises/{franchise_id}/:
+    get:
+      operationId: franchise_detail_get
+      description: Retrieve a franchise.
+      summary: Get a franchise
+      parameters:
+      - in: path
+        name: franchise_id
+        schema:
+          type: integer
+        description: The ID of the franchise.
+        required: true
+      tags:
+      - franchises
+      security:
+      - bearerAuth: []
+      - ApiKeyAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FranchiseDetail'
+          description: OK
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                NoAuthenticationExample:
+                  value:
+                    detail: Authentication credentials were not provided.
+                  summary: No authentication example
+                  description: No authentication example
+                InvalidTokenExample:
+                  value:
+                    detail: Invalid token
+                  summary: Invalid token example
+                  description: Invalid token example
+          description: Unauthorized
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                NotFoundExample:
+                  value:
+                    detail: Not found.
+                  summary: Not found example
+                  description: Not found example
+          description: Not found
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                InternalServerErrorExample:
+                  value:
+                    detail: Internal server error.
+                  summary: Internal server error
+                  description: Internal server error
+          description: Internal server error
   /api/v1/health/:
     get:
       operationId: health_get
@@ -452,6 +590,330 @@ paths:
                     track_time: true
                   summary: Info
           description: Successful response
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                InternalServerErrorExample:
+                  value:
+                    detail: Internal server error.
+                  summary: Internal server error
+                  description: Internal server error
+          description: Internal server error
+  /api/v1/library/availability/:
+    get:
+      operationId: library_availability_get
+      description: Retrieve the mirrored availability rows.
+      summary: Get availability
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          minimum: 1
+          default: 20
+        description: 'Maximum number of results to return (default: 20).'
+      - in: query
+        name: offset
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+        description: 'Number of results to skip before returning items (default: 0).'
+      - in: query
+        name: system
+        schema:
+          type: string
+      tags:
+      - library
+      security:
+      - bearerAuth: []
+      - ApiKeyAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAvailability'
+          description: Successful response
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                InvalidRequestExample:
+                  value:
+                    detail: Invalid request.
+                  summary: Invalid request example
+                  description: Invalid request example
+          description: Bad request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                NoAuthenticationExample:
+                  value:
+                    detail: Authentication credentials were not provided.
+                  summary: No authentication example
+                  description: No authentication example
+                InvalidTokenExample:
+                  value:
+                    detail: Invalid token
+                  summary: Invalid token example
+                  description: Invalid token example
+          description: Unauthorized
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                InternalServerErrorExample:
+                  value:
+                    detail: Internal server error.
+                  summary: Internal server error
+                  description: Internal server error
+          description: Internal server error
+  /api/v1/library/entitlements/:
+    get:
+      operationId: library_entitlements_get
+      description: Retrieve the user's entitlements.
+      summary: Get entitlements
+      parameters:
+      - in: query
+        name: kind
+        schema:
+          type: string
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          minimum: 1
+          default: 20
+        description: 'Maximum number of results to return (default: 20).'
+      - in: query
+        name: offset
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+        description: 'Number of results to skip before returning items (default: 0).'
+      - in: query
+        name: state
+        schema:
+          type: string
+      - in: query
+        name: store
+        schema:
+          type: string
+      tags:
+      - library
+      security:
+      - bearerAuth: []
+      - ApiKeyAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedEntitlements'
+          description: Successful response
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                InvalidRequestExample:
+                  value:
+                    detail: Invalid request.
+                  summary: Invalid request example
+                  description: Invalid request example
+          description: Bad request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                NoAuthenticationExample:
+                  value:
+                    detail: Authentication credentials were not provided.
+                  summary: No authentication example
+                  description: No authentication example
+                InvalidTokenExample:
+                  value:
+                    detail: Invalid token
+                  summary: Invalid token example
+                  description: Invalid token example
+          description: Unauthorized
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                InternalServerErrorExample:
+                  value:
+                    detail: Internal server error.
+                  summary: Internal server error
+                  description: Internal server error
+          description: Internal server error
+  /api/v1/library/possessions/:
+    get:
+      operationId: library_possessions_get
+      description: Retrieve the user's possessions.
+      summary: Get possessions
+      parameters:
+      - in: query
+        name: form
+        schema:
+          type: string
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          minimum: 1
+          default: 20
+        description: 'Maximum number of results to return (default: 20).'
+      - in: query
+        name: offset
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+        description: 'Number of results to skip before returning items (default: 0).'
+      tags:
+      - library
+      security:
+      - bearerAuth: []
+      - ApiKeyAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPossessions'
+          description: Successful response
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                InvalidRequestExample:
+                  value:
+                    detail: Invalid request.
+                  summary: Invalid request example
+                  description: Invalid request example
+          description: Bad request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                NoAuthenticationExample:
+                  value:
+                    detail: Authentication credentials were not provided.
+                  summary: No authentication example
+                  description: No authentication example
+                InvalidTokenExample:
+                  value:
+                    detail: Invalid token
+                  summary: Invalid token example
+                  description: Invalid token example
+          description: Unauthorized
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                InternalServerErrorExample:
+                  value:
+                    detail: Internal server error.
+                  summary: Internal server error
+                  description: Internal server error
+          description: Internal server error
+  /api/v1/listens/:
+    get:
+      operationId: listens_get
+      description: Retrieve the user's listens.
+      summary: Get listens
+      parameters:
+      - in: query
+        name: end_date
+        schema:
+          type: string
+          format: date
+        description: Only listens up to this date (YYYY-MM-DD).
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          minimum: 1
+          default: 20
+        description: 'Maximum number of results to return (default: 20).'
+      - in: query
+        name: offset
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+        description: 'Number of results to skip before returning items (default: 0).'
+      - in: query
+        name: start_date
+        schema:
+          type: string
+          format: date
+        description: Only listens from this date (YYYY-MM-DD).
+      tags:
+      - listens
+      security:
+      - bearerAuth: []
+      - ApiKeyAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedListens'
+          description: Successful response
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                InvalidRequestExample:
+                  value:
+                    detail: Invalid request.
+                  summary: Invalid request example
+                  description: Invalid request example
+          description: Bad request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                NoAuthenticationExample:
+                  value:
+                    detail: Authentication credentials were not provided.
+                  summary: No authentication example
+                  description: No authentication example
+                InvalidTokenExample:
+                  value:
+                    detail: Invalid token
+                  summary: Invalid token example
+                  description: Invalid token example
+          description: Unauthorized
         '500':
           content:
             application/json:
@@ -7774,6 +8236,183 @@ paths:
                   summary: Provider error example
                   description: Provider error example
           description: The metadata provider failed
+  /api/v1/music/stats/:
+    get:
+      operationId: music_stats_get
+      description: Retrieve counts and listening time.
+      summary: Get listening statistics
+      parameters:
+      - in: query
+        name: end_date
+        schema:
+          type: string
+          format: date
+        description: Only listens up to this date (YYYY-MM-DD).
+      - in: query
+        name: start_date
+        schema:
+          type: string
+          format: date
+        description: Only listens from this date (YYYY-MM-DD).
+      tags:
+      - music
+      security:
+      - bearerAuth: []
+      - ApiKeyAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MusicStats'
+          description: OK
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                InvalidRequestExample:
+                  value:
+                    detail: Invalid request.
+                  summary: Invalid request example
+                  description: Invalid request example
+          description: Bad request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                NoAuthenticationExample:
+                  value:
+                    detail: Authentication credentials were not provided.
+                  summary: No authentication example
+                  description: No authentication example
+                InvalidTokenExample:
+                  value:
+                    detail: Invalid token
+                  summary: Invalid token example
+                  description: Invalid token example
+          description: Unauthorized
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                InternalServerErrorExample:
+                  value:
+                    detail: Internal server error.
+                  summary: Internal server error
+                  description: Internal server error
+          description: Internal server error
+  /api/v1/music/top/{kind}/:
+    get:
+      operationId: music_top_get
+      description: Retrieve a top list; ties share a rank.
+      summary: Get the most played artists, albums or tracks
+      parameters:
+      - in: query
+        name: end_date
+        schema:
+          type: string
+          format: date
+        description: Only listens up to this date (YYYY-MM-DD).
+      - in: path
+        name: kind
+        schema:
+          type: string
+          enum:
+          - albums
+          - artists
+          - tracks
+        required: true
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          minimum: 1
+          default: 20
+        description: 'Maximum number of results to return (default: 20).'
+      - in: query
+        name: offset
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+        description: 'Number of results to skip before returning items (default: 0).'
+      - in: query
+        name: start_date
+        schema:
+          type: string
+          format: date
+        description: Only listens from this date (YYYY-MM-DD).
+      tags:
+      - music
+      security:
+      - bearerAuth: []
+      - ApiKeyAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTop'
+          description: Successful response
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                InvalidRequestExample:
+                  value:
+                    detail: Invalid request.
+                  summary: Invalid request example
+                  description: Invalid request example
+          description: Bad request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                NoAuthenticationExample:
+                  value:
+                    detail: Authentication credentials were not provided.
+                  summary: No authentication example
+                  description: No authentication example
+                InvalidTokenExample:
+                  value:
+                    detail: Invalid token
+                  summary: Invalid token example
+                  description: Invalid token example
+          description: Unauthorized
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                NotFoundExample:
+                  value:
+                    detail: Not found.
+                  summary: Not found example
+                  description: Not found example
+          description: Not found
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                InternalServerErrorExample:
+                  value:
+                    detail: Internal server error.
+                  summary: Internal server error
+                  description: Internal server error
+          description: Internal server error
   /api/v1/search/{media_type}/:
     get:
       operationId: search_get
@@ -7980,6 +8619,97 @@ paths:
                   summary: Internal server error
                   description: Internal server error
           description: Internal server error
+  /api/v1/works/{work_id}/relations/:
+    get:
+      operationId: work_relations_get
+      description: Retrieve the relations of a work.
+      summary: Get the relations of a work
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          minimum: 1
+          default: 20
+        description: 'Maximum number of results to return (default: 20).'
+      - in: query
+        name: offset
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+        description: 'Number of results to skip before returning items (default: 0).'
+      - in: path
+        name: work_id
+        schema:
+          type: integer
+        description: The ID of the work.
+        required: true
+      tags:
+      - works
+      security:
+      - bearerAuth: []
+      - ApiKeyAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedRelations'
+          description: Successful response
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                InvalidRequestExample:
+                  value:
+                    detail: Invalid request.
+                  summary: Invalid request example
+                  description: Invalid request example
+          description: Bad request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                NoAuthenticationExample:
+                  value:
+                    detail: Authentication credentials were not provided.
+                  summary: No authentication example
+                  description: No authentication example
+                InvalidTokenExample:
+                  value:
+                    detail: Invalid token
+                  summary: Invalid token example
+                  description: Invalid token example
+          description: Unauthorized
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                NotFoundExample:
+                  value:
+                    detail: Not found.
+                  summary: Not found example
+                  description: Not found example
+          description: Not found
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                InternalServerErrorExample:
+                  value:
+                    detail: Internal server error.
+                  summary: Internal server error
+                  description: Internal server error
+          description: Internal server error
 components:
   schemas:
     ApiErrorResponse:
@@ -8008,6 +8738,30 @@ components:
           type: string
       required:
       - detail
+    Availability:
+      type: object
+      description: A work seen on a server or service.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        work:
+          $ref: '#/components/schemas/WorkSummary'
+        system:
+          type: string
+          maxLength: 40
+        system_item_id:
+          type: string
+          maxLength: 120
+        last_seen:
+          type: string
+          format: date-time
+      required:
+      - id
+      - last_seen
+      - system
+      - system_item_id
+      - work
     ChangesHistoryChange:
       type: object
       description: Serializer for a single change in a history entry.
@@ -8226,6 +8980,83 @@ components:
       - synopsis
       - title
       - tracked
+    DirectionEnum:
+      enum:
+      - out
+      - in
+      type: string
+      description: |-
+        * `out` - out
+        * `in` - in
+    Entitlement:
+      type: object
+      description: A right to access a work.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        work:
+          $ref: '#/components/schemas/WorkSummary'
+        store:
+          type: string
+          maxLength: 40
+        account:
+          type: string
+          maxLength: 80
+        kind:
+          $ref: '#/components/schemas/EntitlementKindEnum'
+        status:
+          $ref: '#/components/schemas/EntitlementStatusEnum'
+        acquired_on:
+          type: string
+          format: date
+          nullable: true
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,2})?$
+          nullable: true
+        currency:
+          type: string
+          maxLength: 3
+        source:
+          type: string
+          maxLength: 40
+        notes:
+          type: string
+        hidden:
+          type: boolean
+      required:
+      - id
+      - kind
+      - store
+      - work
+    EntitlementKindEnum:
+      enum:
+      - purchase
+      - key
+      - free_claim
+      - free_to_play
+      - subscription
+      - family_share
+      type: string
+      description: |-
+        * `purchase` - Purchase
+        * `key` - Key
+        * `free_claim` - Free claim
+        * `free_to_play` - Free to play
+        * `subscription` - Subscription
+        * `family_share` - Family share
+    EntitlementStatusEnum:
+      enum:
+      - active
+      - expired
+      - revoked
+      type: string
+      description: |-
+        * `active` - Active
+        * `expired` - Expired
+        * `revoked` - Revoked
     Episode:
       type: object
       description: Serializer used for tracked episodes and episodes from the provider
@@ -8377,6 +9208,64 @@ components:
         * `score` - score
         * `start_date` - start_date
         * `status` - status
+    Franchise:
+      type: object
+      description: A franchise or series.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+        kind:
+          $ref: '#/components/schemas/FranchiseKindEnum'
+        parent:
+          type: integer
+          nullable: true
+        wikidata_qid:
+          type: string
+          maxLength: 20
+      required:
+      - id
+      - name
+    FranchiseDetail:
+      type: object
+      description: A franchise with its direct children and works.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+        kind:
+          $ref: '#/components/schemas/FranchiseKindEnum'
+        parent:
+          type: integer
+          nullable: true
+        wikidata_qid:
+          type: string
+          maxLength: 20
+        children:
+          type: array
+          items:
+            $ref: '#/components/schemas/Franchise'
+        works:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkSummary'
+      required:
+      - children
+      - id
+      - name
+      - works
+    FranchiseKindEnum:
+      enum:
+      - franchise
+      - series
+      type: string
+      description: |-
+        * `franchise` - Franchise
+        * `series` - Series
     HealthCheck:
       type: object
       description: Serializer for individual health checks.
@@ -8701,6 +9590,45 @@ components:
       - latest_update
       - name
       - owner
+    Listen:
+      type: object
+      description: One listen.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        listened_at:
+          type: string
+          format: date-time
+        artist:
+          type: string
+        track:
+          type: string
+        release:
+          type: string
+        recording_mbid:
+          type: string
+          maxLength: 36
+        track_ms:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+        played_ms:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+        client:
+          type: string
+          maxLength: 80
+      required:
+      - artist
+      - id
+      - listened_at
+      - track
     Media:
       type: object
       description: Serializer used for media items.
@@ -8842,6 +9770,38 @@ components:
         * `book` - book
         * `comic` - comic
         * `boardgame` - boardgame
+    MusicStats:
+      type: object
+      description: Headline listening numbers.
+      properties:
+        listen_count:
+          type: integer
+        track_count:
+          type: integer
+        album_count:
+          type: integer
+        artist_count:
+          type: integer
+        seconds_listened:
+          type: integer
+      required:
+      - album_count
+      - artist_count
+      - listen_count
+      - seconds_listened
+      - track_count
+    PaginatedAvailability:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Availability'
+      required:
+      - pagination
+      - results
     PaginatedChangesHistoryResponse:
       type: object
       description: Paginated changes history serializer.
@@ -8852,6 +9812,18 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ChangesHistoryEntry'
+      required:
+      - pagination
+      - results
+    PaginatedEntitlements:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Entitlement'
       required:
       - pagination
       - results
@@ -8881,6 +9853,18 @@ components:
       required:
       - pagination
       - results
+    PaginatedFranchises:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Franchise'
+      required:
+      - pagination
+      - results
     PaginatedHistoryResponse:
       type: object
       description: Serializer for paginated watch history.
@@ -8891,6 +9875,18 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/History'
+      required:
+      - pagination
+      - results
+    PaginatedListens:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Listen'
       required:
       - pagination
       - results
@@ -8930,6 +9926,42 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Media'
+      required:
+      - pagination
+      - results
+    PaginatedPossessions:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Possession'
+      required:
+      - pagination
+      - results
+    PaginatedRelations:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkRelation'
+      required:
+      - pagination
+      - results
+    PaginatedTop:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/TopEntry'
       required:
       - pagination
       - results
@@ -9198,6 +10230,49 @@ components:
         notes:
           type: string
           nullable: true
+    Possession:
+      type: object
+      description: A physical copy or local file.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        work:
+          $ref: '#/components/schemas/WorkSummary'
+        form:
+          type: string
+          maxLength: 40
+        location:
+          type: string
+          maxLength: 120
+        condition:
+          type: string
+          maxLength: 40
+        barcode:
+          type: string
+          maxLength: 40
+        acquired_on:
+          type: string
+          format: date
+          nullable: true
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,2})?$
+          nullable: true
+        currency:
+          type: string
+          maxLength: 3
+        notes:
+          type: string
+        disposed_on:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - form
+      - id
+      - work
     RelatedResponse:
       type: object
       description: Serializer for related media endpoint.
@@ -9438,6 +10513,26 @@ components:
       - score
       - start_date
       - title
+    TopEntry:
+      type: object
+      description: One artist, album or track of a top list.
+      properties:
+        rank:
+          type: integer
+        id:
+          type: integer
+        name:
+          type: string
+        listen_count:
+          type: integer
+        seconds_listened:
+          type: integer
+      required:
+      - id
+      - listen_count
+      - name
+      - rank
+      - seconds_listened
     TrackMediaRequest:
       type: object
       description: |-
@@ -9509,6 +10604,36 @@ components:
           nullable: true
           description: '`consumption_id` of the manual season the episode belongs
             to, required for manual episodes.'
+    TypeEnum:
+      enum:
+      - adaptation
+      - sequel
+      - prequel
+      - side_story
+      - spin_off
+      - summary
+      - alternative
+      - same_universe
+      - part_of_series
+      - contains
+      - soundtrack
+      - tie_in
+      - addon
+      type: string
+      description: |-
+        * `adaptation` - Adaptation
+        * `sequel` - Sequel
+        * `prequel` - Prequel
+        * `side_story` - Side story
+        * `spin_off` - Spin-off
+        * `summary` - Summary
+        * `alternative` - Alternative
+        * `same_universe` - Same universe
+        * `part_of_series` - Part of series
+        * `contains` - Contains
+        * `soundtrack` - Soundtrack
+        * `tie_in` - Tie-in
+        * `addon` - Add-on (DLC, expansion, pack)
     User:
       type: object
       description: Serializer for user information.
@@ -9520,6 +10645,92 @@ components:
       required:
       - id
       - username
+    WorkKindEnum:
+      enum:
+      - movie
+      - show
+      - game
+      - book
+      - comic
+      - album
+      - podcast
+      - video
+      - course
+      type: string
+      description: |-
+        * `movie` - Movie
+        * `show` - Show
+        * `game` - Game
+        * `book` - Book
+        * `comic` - Comic
+        * `album` - Album
+        * `podcast` - Podcast
+        * `video` - Video
+        * `course` - Course
+    WorkRelation:
+      type: object
+      description: A relation seen from one of its two works; `work` is the other
+        one.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        type:
+          $ref: '#/components/schemas/TypeEnum'
+        direction:
+          $ref: '#/components/schemas/DirectionEnum'
+        status:
+          $ref: '#/components/schemas/WorkRelationStatusEnum'
+        canon:
+          type: boolean
+          nullable: true
+        source:
+          type: string
+          maxLength: 40
+        confidence:
+          type: number
+          format: double
+        work:
+          $ref: '#/components/schemas/WorkSummary'
+      required:
+      - direction
+      - id
+      - type
+      - work
+    WorkRelationStatusEnum:
+      enum:
+      - harvested
+      - suggested
+      - accepted
+      - rejected
+      type: string
+      description: |-
+        * `harvested` - Harvested
+        * `suggested` - Suggested
+        * `accepted` - Accepted
+        * `rejected` - Rejected
+    WorkSummary:
+      type: object
+      description: A work, as much as is needed to show it.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        kind:
+          $ref: '#/components/schemas/WorkKindEnum'
+        title:
+          type: string
+        first_release_date:
+          type: string
+          format: date
+          nullable: true
+        image:
+          type: string
+      required:
+      - id
+      - image
+      - kind
+      - title
   securitySchemes:
     ApiKeyAuth:
       type: apiKey
