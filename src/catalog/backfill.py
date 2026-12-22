@@ -141,5 +141,6 @@ def run():
                 item=item,
             )
             counts["part"] += 1
-    counts["origin"] = set_origins()
+    if filled := set_origins():
+        counts["origin"] = filled
     return counts

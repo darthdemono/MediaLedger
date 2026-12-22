@@ -10306,14 +10306,14 @@ paths:
                   summary: Provider error example
                   description: Provider error example
           description: The metadata provider failed
-  /api/v1/music/{kind}/{id}/:
+  /api/v1/music/{kind}/{item_id}/:
     get:
       operationId: music_detail_get
       description: Names, listen counts and your take.
       summary: Get an artist, album or song
       parameters:
       - in: path
-        name: id
+        name: item_id
         schema:
           type: string
           pattern: ^\d+$
@@ -10397,7 +10397,7 @@ paths:
       summary: Edit names or merge
       parameters:
       - in: path
-        name: id
+        name: item_id
         schema:
           type: string
           pattern: ^\d+$

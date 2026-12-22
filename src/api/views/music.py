@@ -183,20 +183,20 @@ def _detail(request, row):
 class MusicDetailView(Music):
     """One artist, album or song."""
 
-    def _row(self, request, kind, pk):
+    def _row(self, request, kind, item_id):
         if kind not in TOP_KINDS:
             refuse("Use artists, albums or tracks.", HTTP.NOT_FOUND)
-        return found(TOP_KINDS[kind][0].objects.filter(user=request.user), pk=pk)
+        return found(TOP_KINDS[kind][0].objects.filter(user=request.user), pk=item_id)
 
     @doc("music_detail_get", "Get an artist, album or song")
-    def get(self, request, kind, pk):
+    def get(self, request, kind, item_id):
         """Names, listen counts and your take."""
-        return Response(_detail(request, self._row(request, kind, pk)))
+        return Response(_detail(request, self._row(request, kind, item_id)))
 
     @doc("music_detail_patch", "Edit names or merge", MusicEditSerializer)
-    def patch(self, request, kind, pk):
+    def patch(self, request, kind, item_id):
         """Add, remove or promote a name, or merge into another of the same kind."""
-        row = self._row(request, kind, pk)
+        row = self._row(request, kind, item_id)
         data = validated(MusicEditSerializer, request)
         try:
             if "add_alias" in data:

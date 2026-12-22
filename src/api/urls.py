@@ -219,7 +219,7 @@ urlpatterns = [
         name="api_listen_detail",
     ),
     re_path(
-        r"^music/(?P<kind>artists|albums|tracks)/(?P<pk>\d+)/?$",
+        r"^music/(?P<kind>artists|albums|tracks)/(?P<item_id>\d+)/?$",
         views.MusicDetailView.as_view(),
         name="api_music_detail",
     ),
