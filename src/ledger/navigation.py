@@ -10,6 +10,7 @@ from app.templatetags.app_tags import media_type_readable_plural
 from catalog import facets
 from catalog.views import VISUAL
 from ledger import diary
+from ledger.models import SavedView
 from listens.models import Listen
 from social import privacy
 from sports.models import Event, Follow
@@ -155,6 +156,7 @@ DRAWERS = (
         (
             ("Franchises", "ml_franchises"),
             ("Lists", "lists"),
+            ("Creators", "ml_creators"),
         ),
     ),
     (
@@ -162,6 +164,15 @@ DRAWERS = (
         "Insights",
         (
             ("Catch up", "ml_catch_up"),
+            ("Release radar", "ml_radar"),
+            ("On this day", "on_this_day"),
+            ("Pull list", "pull_list"),
+            ("Scan a book", "scan"),
+            ("Rate again", "rerate"),
+            ("Tier list", "tiers"),
+            ("Watch together", "together"),
+            ("Guest ratings", "guest_ratings"),
+            ("Owned and unplayed", "unplayed"),
             ("Rewind", "ml_year_rewind"),
             ("Taste", "ml_taste"),
             ("Subscriptions", "ml_subscriptions"),
@@ -177,13 +188,25 @@ DRAWERS = (
             ("Add by identifier", "ml_lookup"),
             ("Media servers", "ml_servers"),
             ("Rip queue", "ml_rip_queue"),
+            ("Who watched", "who_watched"),
             ("Duplicates", "ml_duplicates"),
             ("Review queue", "ml_review"),
+            ("Data health", "data_health"),
+            ("Alias rules", "ml_alias_rules"),
+        ),
+    ),
+    (
+        "advanced",
+        "Advanced",
+        (
+            ("Instance health", "instance_health"),
             ("Parity report", "ml_parity"),
             ("Plugins", "ml_plugins"),
         ),
     ),
 )
+# Drawers only an administrator is offered: they are about the server, not media.
+ADMIN_DRAWERS = {"advanced"}
 
 
 def tree(user, enabled_types):
@@ -191,6 +214,7 @@ def tree(user, enabled_types):
     name = user.username
     groups = _type_entries(user, enabled_types)
     groups["watch"].append(_page("watch/videos", "Videos", "ml_videos"))
+    groups["watch"].append(_page("watch/custom", "My types", "ml_custom"))
     groups["play"] += [
         _page("play/library", "Game library", "ml_library"),
         _page("play/achievements", "Achievements", "gp_achievements"),
@@ -240,7 +264,19 @@ def tree(user, enabled_types):
             children=[_page(f"collection/{key}/{r}", text, r) for text, r in entries],
         )
         for key, label, entries in DRAWERS
+        if user.is_superuser or key not in ADMIN_DRAWERS
     ]
+    if saved := list(SavedView.objects.filter(user=user)):
+        groups["collection"].append(
+            _node(
+                "collection/saved",
+                "Saved views",
+                children=[
+                    _node(f"collection/saved/{view.pk}", view.name, view.url)
+                    for view in saved
+                ],
+            )
+        )
     groups["social"] = [_page("social/friends", "Friends and plans", "ml_social")]
     return [_node(key, label, children=groups[key]) for key, label in LABELS.items()]
 

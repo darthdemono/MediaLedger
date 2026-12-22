@@ -43,6 +43,8 @@ KEYS = {
     "SIMKL_ID": "Simkl client ID",
     "SIMKL_SECRET": "Simkl client secret",
     "LASTFM_API_KEY": "Last.fm API key",
+    "LASTFM_SECRET": "Last.fm shared secret",
+    "LASTFM_SESSION_KEY": "Last.fm session key (made by Connect Last.fm)",
     "LISTENBRAINZ_TOKEN": "ListenBrainz token",
     "NAVIDROME_API_KEY": "Navidrome API key",
     "NAVIDROME_PASSWORD": "Navidrome password",

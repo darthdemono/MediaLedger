@@ -2,6 +2,7 @@
 {% block title %}What next{% endblock title %}
 {% block content %}
   <h1 class="text-2xl font-semibold mb-2">What next</h1>
+  <p class="text-sm mb-2"><a class="ml-add" href="{% url 'random_pick' %}?kind={{ kind }}&mood={{ mood }}&length={{ length }}{% if owned %}&owned=1{% endif %}">Pick one for me</a></p>
   <p class="text-sm text-gray-400 mb-3">Things you want, planned or own and have not started. Wanted ones first, then by how you rate their kind. Set the mood and length on a title's page.</p>
   <form method="get" class="flex flex-wrap gap-2 mb-4 text-sm">
     <select name="kind" aria-label="Medium" class="bg-[#2c3136] rounded px-2 py-1">
@@ -20,6 +21,6 @@
     <button class="bg-indigo-600 rounded px-3 py-1">Show</button>
   </form>
   <ul class="space-y-1 text-sm">
-    {% for r in rows %}<li><a class="hover:underline" href="{% url 'ml_work' r.work.id %}">{{ r.work.title }}</a> <span class="text-gray-500">{{ r.work.get_kind_display }}, {{ r.why }}</span></li>{% empty %}<li class="text-gray-500">Nothing waiting.</li>{% endfor %}
+    {% for r in rows %}<li><a class="hover:underline" href="{% url 'ml_work' r.work.id %}">{{ r.work.title }}</a> <span class="text-gray-500">{{ r.work.get_kind_display }}, {{ r.why }}</span></li>{% empty %}<li class="text-gray-400">Nothing waiting. Put something on a list as Planning, or clear the filters above.</li>{% endfor %}
   </ul>
 {% endblock content %}

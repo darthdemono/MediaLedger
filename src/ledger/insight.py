@@ -32,9 +32,9 @@ def _work_ratings(user):
     return ratings
 
 
-def rewind(user, year):
-    """Return one calendar year across every medium, or None when it is empty."""
-    start, end = stats.year_range(year)
+def rewind(user, year, month=None):
+    """Return a year (or one month) across every medium, None when it is empty."""
+    start, end = stats.month_range(year, month) if month else stats.year_range(year)
     seen = list(
         Experience.objects.filter(
             user=user,
@@ -132,11 +132,18 @@ def send_catch_up_digest(users):
     for user in users:
         urls = [u.strip() for u in user.notification_urls.splitlines() if u.strip()]
         works = queues.catch_up(user) if urls else []
-        if not works:
+        seasons = queues.new_episodes(user) if urls else []
+        if not works and not seasons:
             continue
-        body = "\n".join(
+        lines = [
             f"{w.first_release_date}  {w.title} ({w.get_kind_display()})" for w in works
-        )
+        ]
+        lines += [
+            f"{s['date']:%Y-%m-%d}  {s['item'].title} "
+            f"S{s['item'].season_number} E{', E'.join(map(str, s['episodes']))}"
+            for s in seasons
+        ]
+        body = "\n".join(lines)
         send_user_notification(user, urls, "MediaLedger: catch up", body)
         sent += 1
     return sent

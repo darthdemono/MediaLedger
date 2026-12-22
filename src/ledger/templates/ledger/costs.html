@@ -8,7 +8,7 @@
       <thead><tr><th>Title</th><th>Paid</th><th>Hours</th><th>Per hour</th></tr></thead>
       <tbody>
         {% for r in rows %}<tr><td><a class="hover:underline" href="{% url 'ml_work' r.work.id %}">{{ r.work.title }}</a></td><td>{{ r.price }} {{ r.currency }}</td><td>{{ r.hours }}</td><td>{% if r.per_hour is not None %}{{ r.per_hour }} {{ r.currency }}{% else %}not used yet{% endif %}</td></tr>
-        {% empty %}<tr><td colspan="4" class="text-gray-500">No prices recorded.</td></tr>{% endfor %}
+        {% empty %}<tr><td colspan="4" class="text-gray-400">No prices recorded. Add a price on a physical copy (on the title's library page) or <a class="text-indigo-400 hover:underline" href="{% url 'ml_import_library' %}">import a store library</a> that carries prices.</td></tr>{% endfor %}
       </tbody>
     </table>
   </div>

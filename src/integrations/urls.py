@@ -1,8 +1,34 @@
 from django.urls import path
 
-from integrations import key_views, views
+from integrations import key_views, run_views, sync_views, views, watch_views
 
 urlpatterns = [
+    path("who-watched/", watch_views.who_watched, name="who_watched"),
+    path("import/runs", run_views.runs, name="import_runs"),
+    path("import/runs/<int:run_id>", run_views.report, name="import_report"),
+    path("import/runs/<int:run_id>/undo", run_views.undo, name="import_undo"),
+    path(
+        "import/runs/<int:run_id>/remove",
+        run_views.remove_entry,
+        name="import_remove",
+    ),
+    path("import/triage", run_views.triage, name="import_triage"),
+    path("settings/integrations/sync", sync_views.sync_settings, name="sync_settings"),
+    path(
+        "settings/integrations/sync/loved",
+        sync_views.sync_loved_now,
+        name="sync_loved_now",
+    ),
+    path(
+        "settings/integrations/sync/playlist",
+        sync_views.playlist,
+        name="navidrome_playlist",
+    ),
+    path(
+        "settings/integrations/sync/collection/<int:franchise_id>",
+        sync_views.collection,
+        name="jellyfin_collection",
+    ),
     path("settings/integrations/keys", key_views.keys, name="provider_keys"),
     path("import/trakt-oauth", views.trakt_oauth, name="trakt_oauth"),
     path(
@@ -45,6 +71,11 @@ urlpatterns = [
         "webhook/jellyfin/<str:token>",
         views.jellyfin_webhook,
         name="jellyfin_webhook",
+    ),
+    path(
+        "webhook/kodi/<str:token>",
+        views.kodi_webhook,
+        name="kodi_webhook",
     ),
     path(
         "webhook/plex/<str:token>",

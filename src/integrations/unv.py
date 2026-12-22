@@ -24,10 +24,11 @@ TIMEOUT = 3  # seconds; a page may be waiting
 class VaultError(Exception):
     """A reason, safe to log, why the vault gave no values."""
 
-    def __init__(self, reason, wait=RETRY):
-        """Keep the reason and how long to stay away."""
+    def __init__(self, reason, wait=RETRY, *, refused=False):
+        """Keep the reason, how long to stay away, and whether access is gone."""
         super().__init__(reason)
         self.wait = wait
+        self.refused = refused
 
 
 def parse_entries(text):
@@ -111,17 +112,21 @@ class UnvSource:
         url, token_file, project, entries = setup
         if setup != self._fetched_for:
             self._session_token = ""
+            self._values = {}
         self._fetched_for = setup
         wait = TTL
         try:
             self._values = self._fetch(url, token_file, project, parse_entries(entries))
         except VaultError as error:
             logger.warning("UnENVerse: %s", error)
-            self._values, wait = {}, error.wait
+            wait = error.wait
+            if error.refused:  # revoked access must take the keys away
+                self._values = {}
         except Exception as error:  # noqa: BLE001 - the vault must never break a page
             # Only the type: a message could quote what the server sent.
+            # The last good values stay, so one slow answer drops no key.
             logger.warning("UnENVerse: %s", type(error).__name__)
-            self._values, wait = {}, RETRY
+            wait = RETRY
         self._next = time.monotonic() + wait
 
     def _fetch(self, url, token_file, project, wanted):
@@ -195,4 +200,5 @@ class UnvSource:
             reason = "vault is locked"
             raise VaultError(reason)
         reason = f"server answered {status}"
-        raise VaultError(reason)
+        refused = status in (requests.codes.unauthorized, requests.codes.forbidden)
+        raise VaultError(reason, refused=refused)

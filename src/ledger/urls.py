@@ -3,11 +3,13 @@ from django.urls import path
 from catalog import views as catalog_views
 from ledger import (
     bulk_views,
+    custom_views,
     diary_views,
     extra_views,
     insight_views,
     queue_views,
     views,
+    why,
 )
 from ownership import views as ownership_views
 
@@ -18,6 +20,7 @@ urlpatterns = [
         ownership_views.add_possession,
         name="ml_add_possession",
     ),
+    path("possession/<int:possession_id>/lend", ownership_views.lend, name="ml_lend"),
     path("work/<int:work_id>/facets", catalog_views.edit_facets, name="ml_facets"),
     path("work/<int:work_id>/fit", extra_views.set_fit, name="ml_fit"),
     path("work/<int:work_id>/omdb", catalog_views.omdb_ratings, name="ml_omdb"),
@@ -27,6 +30,11 @@ urlpatterns = [
     path("browse/", catalog_views.browse, name="ml_browse"),
     path("duplicates/", catalog_views.duplicates, name="ml_duplicates"),
     path("duplicates/merge", catalog_views.merge_works, name="ml_merge"),
+    path("creators/", catalog_views.creators, name="ml_creators"),
+    path("creator/<path:name>", catalog_views.creator, name="ml_creator"),
+    path("follow/<path:name>", catalog_views.follow_creator, name="ml_follow_creator"),
+    path("why/<str:media_type>/<int:pk>/<str:field>", why.why, name="ml_why"),
+    path("radar/", catalog_views.release_radar, name="ml_radar"),
     path("bulk/", bulk_views.bulk, name="ml_bulk"),
     path("bulk/cell", bulk_views.cell, name="ml_cell"),
     path("views/save", bulk_views.view_save, name="ml_view_save"),
@@ -35,6 +43,7 @@ urlpatterns = [
     path("work/<int:work_id>/edition", views.edition, name="ml_edition"),
     path("components/", views.components, name="ml_components"),
     path("library/", views.library, name="ml_library"),
+    path("library/add", ownership_views.add_to_library, name="ml_library_add"),
     path("library/hide/<int:pk>", views.library_hide, name="ml_library_hide"),
     path("library/hide-store", views.library_hide_store, name="ml_library_hide_store"),
     path("data/", views.data, name="ml_data"),
@@ -60,5 +69,6 @@ urlpatterns = [
     path("courses/", extra_views.courses, name="ml_courses"),
     path("lookup/", extra_views.lookup_identifier, name="ml_lookup"),
     path("video/add", views.add_video, name="ml_add_video"),
+    path("custom/", custom_views.custom, name="ml_custom"),
     path("video/history", views.import_watch_history, name="ml_watch_history"),
 ]

@@ -8,7 +8,7 @@
     {% for s in rows %}<li class="flex flex-wrap gap-3 items-center"><span class="font-semibold">{{ s.name }}</span>
       <span class="text-gray-400">{% if s.price is not None %}{{ s.price }} {{ s.currency }}, {{ s.get_period_display }}{% endif %}{% if s.renews_on %}, renews {{ s.renews_on|date:"j M Y" }}{% endif %}{% if s.ends_on %}, ends {{ s.ends_on|date:"j M Y" }}{% endif %}</span>
       <form method="post">{% csrf_token %}<input type="hidden" name="action" value="remove"><input type="hidden" name="id" value="{{ s.id }}"><button class="text-gray-400">Remove</button></form></li>
-    {% empty %}<li class="text-gray-500">No subscriptions yet.</li>{% endfor %}
+    {% empty %}<li class="text-gray-400">No subscriptions yet. Add one below to see the monthly total and what is about to renew.</li>{% endfor %}
   </ul>
   <form method="post" class="flex flex-wrap gap-2 mb-6 text-sm">{% csrf_token %}<input type="hidden" name="action" value="add">
     <input name="name" required placeholder="Game Pass" aria-label="Service" class="bg-[#2c3136] rounded px-2 py-1">

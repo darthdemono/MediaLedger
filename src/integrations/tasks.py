@@ -9,6 +9,7 @@ from app.mixins import disable_fetch_releases
 from app.models import MediaTypes
 from app.templatetags import app_tags
 from config.jobs import shared_task
+from integrations import importrun
 from integrations.imports import (
     anilist,
     goodreads,
@@ -69,26 +70,30 @@ def import_media(
 ):
     """Handle the import process for different media services."""
     user = get_user_model().objects.get(id=user_id)
+    mode, _sep, flag = mode.partition(":")
+    preview = flag == "preview"
+    source = importer_func.__module__.rsplit(".", 1)[-1]
 
     # Celery tasks run outside a request, so build the warnings, errors and
     # summary in the user's language instead of LANGUAGE_CODE
     with translation.override(user.language):
         with disable_fetch_releases():
-            if oauth_username is None:
-                imported_counts, warnings = importer_func(
-                    identifier,
-                    user,
-                    mode,
-                    **kwargs,
-                )
-            else:
-                imported_counts, warnings = importer_func(
-                    identifier,
-                    user,
-                    mode,
-                    username=oauth_username,
-                    **kwargs,
-                )
+            if oauth_username is not None:
+                kwargs["username"] = oauth_username
+            imported_counts, warnings, _run = importrun.run(
+                user,
+                source,
+                mode,
+                preview,
+                lambda: importer_func(identifier, user, mode, **kwargs),
+            )
+
+        if preview:
+            return (
+                _("Preview, nothing was saved.")
+                + " "
+                + format_import_message(imported_counts, warnings)
+            )
 
         events.tasks.reload_calendar.delay()
 

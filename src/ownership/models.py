@@ -24,6 +24,7 @@ class Possession(models.Model):
     currency = models.CharField(max_length=3, blank=True, default="")
     notes = models.TextField(blank=True, default="")
     disposed_on = models.DateField(null=True, blank=True)
+    lent_to = models.CharField(max_length=80, blank=True, default="")
 
 
 class Entitlement(models.Model):

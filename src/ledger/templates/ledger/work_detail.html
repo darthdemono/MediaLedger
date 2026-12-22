@@ -20,8 +20,13 @@
       {# Availability #}
       {% include "ledger/_holdings.html" %}
       <section class="rounded-lg bg-[#2c3136] p-4" id="physical">
+        {% for c in cost_rows %}<p class="text-sm mb-2">Paid {{ c.price }} {{ c.currency }} for {{ c.hours }} h{% if c.per_hour is not None %}, {{ c.per_hour }} {{ c.currency }} an hour{% endif %}</p>{% endfor %}
         <h2 class="font-medium mb-2">Physical copies</h2>
-        <ul class="text-sm mb-2">{% for p in possessions %}<li>{{ p.form }}{% if p.location %}, {{ p.location }}{% endif %}{% if p.condition %}, {{ p.condition }}{% endif %}{% if p.price %}, {{ p.price }} {{ p.currency }}{% endif %}</li>{% empty %}<li class="text-gray-400">None recorded.</li>{% endfor %}</ul>
+        <ul class="text-sm mb-2">{% for p in possessions %}<li>{{ p.form }}{% if p.location %}, {{ p.location }}{% endif %}{% if p.condition %}, {{ p.condition }}{% endif %}{% if p.price %}, {{ p.price }} {{ p.currency }}{% endif %}
+          <form method="post" action="{% url 'ml_lend' p.id %}" class="inline-flex gap-1 ml-2">{% csrf_token %}
+            <input name="lent_to" value="{{ p.lent_to }}" placeholder="Lent to" aria-label="Lent to" class="bg-[#2c3136] rounded px-2 py-0.5 w-28">
+            <button class="text-indigo-300 hover:underline">Save</button>
+          </form></li>{% empty %}<li class="text-gray-400">None recorded.</li>{% endfor %}</ul>
         <form method="post" action="{% url 'ml_add_possession' work.id %}" class="flex flex-wrap gap-2 text-sm">
           {% csrf_token %}
           <input name="form" placeholder="disc, cartridge, book" required class="bg-[#23272b] rounded px-2 py-1">

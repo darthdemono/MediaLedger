@@ -1,8 +1,8 @@
-<p>{{ data.entries }} logged{% if data.listens %}, {{ data.listens }} listens ({{ data.hours }} h){% endif %}.</p>
+{% load ledger_tags %}<p>{{ data.entries }} logged{% if data.listens %}, {{ data.listens }} listens ({{ data.hours }} h){% endif %}.</p>
 {% for m in data.media %}
   <h2 class="text-lg font-semibold mt-4">{{ m.label }}: {{ m.titles }} title{{ m.titles|pluralize }}, {{ m.entries }} log{{ m.entries|pluralize }}</h2>
   <ol class="list-decimal ml-5 text-sm">
-    {% for w in m.best %}<li>{{ w.title }}{% if w.rating %} <span class="text-gray-500">{{ w.rating }} of 5</span>{% endif %}</li>{% endfor %}
+    {% for w in m.best %}<li>{{ w.title }}{% if w.rating %} <span class="text-gray-500">{{ w.rating|rating_stars:user }}</span>{% endif %}</li>{% endfor %}
   </ol>
 {% endfor %}
 {% if data.artists %}

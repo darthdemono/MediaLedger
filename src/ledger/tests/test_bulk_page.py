@@ -75,7 +75,7 @@ class BulkPageTests(TestCase):
         self.assertEqual(self.movie.status, "In progress")
 
     def test_events_in_the_journal(self):
-        """A log with words and an applied bulk edit are journal rows."""
+        """Journal lists logs and bulk edits; Home keeps only what you did."""
         work = (
             Work.objects.get(item=self.movie.item)
             if Work.objects.filter(item=self.movie.item).exists()
@@ -85,9 +85,8 @@ class BulkPageTests(TestCase):
         self.run_plan(self.preview(set_status="Paused"), "apply")
         events = [e["event"] for e in activity.recent(self.user, 20) if "event" in e]
         self.assertIn("great heist", [e["words"] for e in events])
-        self.assertIn("Bulk edit", [e["title"] for e in events])
-        for name in ("journal", "home"):
-            self.assertContains(self.client.get(reverse(name)), "Bulk edit")
+        self.assertNotIn("Bulk edit", [e["title"] for e in events])
+        self.assertContains(self.client.get(reverse("journal")), "Bulk edit")
 
     def test_editions_and_category(self):
         """A film gets an edition, a book gets a category that filters."""

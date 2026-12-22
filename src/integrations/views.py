@@ -8,7 +8,6 @@ from urllib.parse import urlencode
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_not_required
-from django.core.exceptions import ObjectDoesNotExist
 from django.http import Http404, HttpResponse, StreamingHttpResponse
 from django.shortcuts import redirect
 from django.urls import reverse
@@ -18,13 +17,33 @@ from django.utils.translation import gettext as _
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
-import users
+from apikeys.auth import webhook_user
 from app import helpers as app_helpers
 from integrations import exports, exports_full, exports_services, tasks
 from integrations.imports import anilist, helpers, simkl, trakt
-from integrations.webhooks import emby, jellyfin, plex
+from integrations.models import SyncSettings
+from integrations.webhooks import emby, jellyfin, kodi, plex
 
 logger = logging.getLogger(__name__)
+
+
+def _mode(request):
+    """Return the import mode, marked as a preview when that box is ticked."""
+    mode = request.POST["mode"]
+    once = request.POST.get("frequency", "once") == "once"
+    return f"{mode}:preview" if request.POST.get("preview") and once else mode
+
+
+def _connected(request, service, token):
+    """Keep the token for writing back, and switch writing to that service on."""
+    prefs, _created = SyncSettings.objects.get_or_create(user=request.user)
+    prefs.tokens[service] = token
+    setattr(prefs, f"{service}_push", True)
+    prefs.save()
+    messages.success(
+        request, _("%(service)s connected.") % {"service": service.title()}
+    )
+    return redirect("sync_settings")
 
 
 @require_POST
@@ -36,10 +55,11 @@ def trakt_oauth(request):
     )
     url = "https://trakt.tv/oauth/authorize"
     state = {
-        "mode": request.POST["mode"],
+        "mode": _mode(request),
         "frequency": request.POST["frequency"],
         "time": request.POST["time"],
         "redirect_uri": redirect_uri,
+        "push": bool(request.POST.get("push")),
     }
     state_token = secrets.token_urlsafe(32)
     request.session[state_token] = state
@@ -76,6 +96,9 @@ def import_trakt_private(request):
     )
     oauth_callback = trakt.handle_oauth_callback(request, redirect_uri=redirect_uri)
     enc_token = helpers.encrypt(oauth_callback["refresh_token"])
+    if state.get("push"):
+        request.session.pop(state_token, None)
+        return _connected(request, "trakt", enc_token)
 
     frequency = state["frequency"]
     mode = state["mode"]
@@ -114,7 +137,7 @@ def import_trakt_public(request):
         messages.error(request, _("Trakt username is required."))
         return redirect("import_data")
 
-    mode = request.POST["mode"]
+    mode = _mode(request)
     frequency = request.POST["frequency"]
     import_time = request.POST["time"]
 
@@ -148,7 +171,7 @@ def import_trakt_export(request):
         messages.error(request, _("Trakt export zip file is required."))
         return redirect("import_data")
 
-    mode = request.POST["mode"]
+    mode = _mode(request)
     tasks.import_trakt.delay(
         user_id=request.user.id,
         mode=mode,
@@ -171,9 +194,10 @@ def simkl_oauth(request):
     url = "https://simkl.com/oauth/authorize"
 
     state = {
-        "mode": request.POST["mode"],
+        "mode": _mode(request),
         "frequency": request.POST["frequency"],
         "time": request.POST["time"],
+        "push": bool(request.POST.get("push")),
     }
     state_token = secrets.token_urlsafe(32)
     request.session[state_token] = state
@@ -198,6 +222,8 @@ def import_simkl_private(request):
     oauth_callback = simkl.get_token(request)
     enc_token = helpers.encrypt(oauth_callback["access_token"])
     state_token = request.GET["state"]
+    if request.session[state_token].get("push"):
+        return _connected(request, "simkl", enc_token)
 
     frequency = request.session[state_token]["frequency"]
     mode = request.session[state_token]["mode"]
@@ -230,7 +256,7 @@ def import_mal(request):
         messages.error(request, _("MyAnimeList username is required."))
         return redirect("import_data")
 
-    mode = request.POST["mode"]
+    mode = _mode(request)
     frequency = request.POST["frequency"]
 
     if frequency == "once":
@@ -261,9 +287,10 @@ def anilist_oauth(request):
     )
     url = "https://anilist.co/api/v2/oauth/authorize"
     state = {
-        "mode": request.POST["mode"],
+        "mode": _mode(request),
         "frequency": request.POST["frequency"],
         "time": request.POST["time"],
+        "push": bool(request.POST.get("push")),
     }
 
     state_token = secrets.token_urlsafe(32)
@@ -294,6 +321,9 @@ def import_anilist_private(request):
     if not username:
         messages.error(request, _("AniList username is required."))
         return redirect("import_data")
+
+    if request.session[state_token].get("push"):
+        return _connected(request, "anilist", enc_token)
 
     frequency = request.session[state_token]["frequency"]
     mode = request.session[state_token]["mode"]
@@ -328,7 +358,7 @@ def import_anilist_public(request):
         messages.error(request, _("AniList username is required."))
         return redirect("import_data")
 
-    mode = request.POST["mode"]
+    mode = _mode(request)
     frequency = request.POST["frequency"]
     import_time = request.POST["time"]
 
@@ -359,7 +389,7 @@ def import_kitsu(request):
         messages.error(request, _("Kitsu user ID is required."))
         return redirect("import_data")
 
-    mode = request.POST["mode"]
+    mode = _mode(request)
     frequency = request.POST["frequency"]
 
     if frequency == "once":
@@ -389,7 +419,7 @@ def import_yamtrack(request):
         messages.error(request, _("MediaLedger CSV file is required."))
         return redirect("import_data")
 
-    mode = request.POST["mode"]
+    mode = _mode(request)
     tasks.import_yamtrack.delay(
         file=request.FILES["yamtrack_csv"],
         user_id=request.user.id,
@@ -411,7 +441,7 @@ def import_hltb(request):
         messages.error(request, _("HowLongToBeat CSV file is required."))
         return redirect("import_data")
 
-    mode = request.POST["mode"]
+    mode = _mode(request)
     tasks.import_hltb.delay(
         file=request.FILES["hltb_csv"],
         user_id=request.user.id,
@@ -427,7 +457,8 @@ def import_hltb(request):
 @require_POST
 def import_jellyfin(request):
     """Queue the import of your Jellyfin watch history."""
-    tasks.import_jellyfin.delay(user_id=request.user.id, mode="new")
+    preview = ":preview" if request.POST.get("preview") else ""
+    tasks.import_jellyfin.delay(user_id=request.user.id, mode=f"new{preview}")
     messages.info(
         request,
         _("The task to import your watch history from Jellyfin has been queued."),
@@ -443,7 +474,7 @@ def import_steam(request):
         messages.error(request, _("Steam ID is required."))
         return redirect("import_data")
 
-    mode = request.POST["mode"]
+    mode = _mode(request)
     frequency = request.POST["frequency"]
 
     if frequency == "once":
@@ -475,7 +506,7 @@ def import_imdb(request):
         messages.error(request, _("IMDB CSV file is required."))
         return redirect("import_data")
 
-    mode = request.POST["mode"]
+    mode = _mode(request)
     tasks.import_imdb.delay(
         file=request.FILES["imdb_csv"],
         user_id=request.user.id,
@@ -497,7 +528,7 @@ def import_goodreads(request):
         messages.error(request, _("GoodReads CSV file is required."))
         return redirect("import_data")
 
-    mode = request.POST["mode"]
+    mode = _mode(request)
     tasks.import_goodreads.delay(
         file=request.FILES["goodreads_csv"],
         user_id=request.user.id,
@@ -518,7 +549,7 @@ def _queue_csv(request, task, source):
             request, _("%(source)s CSV file is required.") % {"source": source}
         )
     else:
-        task.delay(file=file, user_id=request.user.id, mode=request.POST["mode"])
+        task.delay(file=file, user_id=request.user.id, mode=_mode(request))
         messages.info(
             request,
             _("The import from %(source)s has been queued.") % {"source": source},
@@ -585,13 +616,9 @@ def export_service(request, service):
 @require_POST
 def jellyfin_webhook(request, token):
     """Handle Jellyfin webhook notifications for media playback."""
-    try:
-        user = users.models.User.objects.get(token=token)
-    except ObjectDoesNotExist:
-        logger.warning(
-            "Could not process Jellyfin webhook: Invalid token: %s",
-            token,
-        )
+    user = webhook_user(token)
+    if user is None:
+        logger.warning("Could not process Jellyfin webhook: invalid token")
         return HttpResponse(status=401)
 
     # Attach User instance so history_user_id is populated
@@ -610,15 +637,29 @@ def jellyfin_webhook(request, token):
 @login_not_required
 @csrf_exempt
 @require_POST
+def kodi_webhook(request, token):
+    """Handle Kodi scrobbles sent in the Jellyfin webhook shape."""
+    user = webhook_user(token)
+    if user is None:
+        logger.warning("Could not process Kodi webhook: invalid token")
+        return HttpResponse(status=401)
+    request.user = user
+    try:
+        payload = json.loads(request.body)
+        kodi.KodiWebhookProcessor().process_payload(payload, user)
+    except (ValueError, AttributeError, TypeError, KeyError):
+        return HttpResponse("Bad payload", status=400)
+    return HttpResponse(status=200)
+
+
+@login_not_required
+@csrf_exempt
+@require_POST
 def plex_webhook(request, token):
     """Handle Plex webhook notifications for media playback."""
-    try:
-        user = users.models.User.objects.get(token=token)
-    except ObjectDoesNotExist:
-        logger.warning(
-            "Could not process Plex webhook: Invalid token: %s",
-            token,
-        )
+    user = webhook_user(token)
+    if user is None:
+        logger.warning("Could not process Plex webhook: invalid token")
         return HttpResponse(status=401)
 
     # Attach User instance so history_user_id is populated
@@ -645,13 +686,9 @@ def plex_webhook(request, token):
 @require_POST
 def emby_webhook(request, token):
     """Handle Emby webhook notifications for media playback."""
-    try:
-        user = users.models.User.objects.get(token=token)
-    except ObjectDoesNotExist:
-        logger.warning(
-            "Could not process Emby webhook: Invalid token: %s",
-            token,
-        )
+    user = webhook_user(token)
+    if user is None:
+        logger.warning("Could not process Emby webhook: invalid token")
         return HttpResponse(status=401)
 
     # Attach User instance so history_user_id is populated

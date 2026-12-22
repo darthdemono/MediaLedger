@@ -31,7 +31,43 @@ def _tools_call(user, params, key):
     return {"content": [{"type": "text", "text": json.dumps(data)}]}
 
 
-def handle(user, message, key=None):
+PROMPTS = {
+    "log": (
+        "Log something I watched, played or read",
+        "what",
+        (
+            "Find this in my library with library_search and record it, asking if "
+            "more than one title matches: {what}"
+        ),
+    ),
+}
+
+
+def _prompt(rid, params):
+    entry = PROMPTS.get(params.get("name"))
+    if not entry:
+        return _err(rid, -32602, "Unknown prompt")
+    description, argument, text = entry
+    what = str((params.get("arguments") or {}).get(argument, ""))[:500]
+    message = {
+        "role": "user",
+        "content": {"type": "text", "text": text.format(what=what)},
+    }
+    return _ok(rid, {"description": description, "messages": [message]})
+
+
+def _prompt_list():
+    return [
+        {
+            "name": name,
+            "description": description,
+            "arguments": [{"name": argument, "required": True}],
+        }
+        for name, (description, argument, _text) in PROMPTS.items()
+    ]
+
+
+def handle(user, message, key=None):  # noqa: PLR0911 - one return per method
     """Answer one decoded JSON-RPC message; None for notifications."""
     method = message.get("method", "")
     rid = message.get("id")
@@ -42,7 +78,7 @@ def handle(user, message, key=None):
             rid,
             {
                 "protocolVersion": mcp.PROTOCOL,
-                "capabilities": {"tools": {}},
+                "capabilities": {"tools": {}, "prompts": {}},
                 "serverInfo": {"name": "medialedger", "version": "1"},
             },
         )
@@ -51,6 +87,10 @@ def handle(user, message, key=None):
         return _ok(rid, {"tools": tools})
     if method == "tools/call":
         return _ok(rid, _tools_call(user, message.get("params") or {}, key))
+    if method == "prompts/list":
+        return _ok(rid, {"prompts": _prompt_list()})
+    if method == "prompts/get":
+        return _prompt(rid, message.get("params") or {})
     if method == "ping":
         return _ok(rid, {})
     return _err(rid, -32601, f"Method not found: {method}")

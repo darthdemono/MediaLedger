@@ -18,6 +18,8 @@ from integrations.webhooks.jellyfin import JellyfinWebhookProcessor
 logger = logging.getLogger(__name__)
 
 PAGE = 500
+UNMAPPED = "unmapped"
+SHOWN_LOST = 10  # titles named in the import note
 TIMEOUT = 30
 
 
@@ -101,6 +103,7 @@ def importer(_identifier, user, _mode, recent_days=None):
     counts = {MediaTypes.MOVIE.value: 0, MediaTypes.TV.value: 0}
     skipped = 0
     failed = 0
+    lost = []  # titles no tracker entry could be found for
     started = timezone.now()
     cutoff = started - timedelta(days=recent_days) if recent_days else None
     for item in _played(jf_user):
@@ -111,9 +114,13 @@ def importer(_identifier, user, _mode, recent_days=None):
             result = _import_item(item, user, series, processor)
         except ProviderAPIError:  # one episode TMDB cannot find must not stop the rest
             logger.warning("Jellyfin import: no TMDB data for %s", item.get("Name"))
+            lost.append(_label(item))
             failed += 1
             continue
-        if result is None:
+        if result == UNMAPPED:
+            lost.append(_label(item))
+            skipped += 1
+        elif result is None:
             skipped += 1
         else:
             counts[result] += 1
@@ -128,7 +135,23 @@ def importer(_identifier, user, _mode, recent_days=None):
     note = _("%(n)s already tracked, without a TMDB id or not found were skipped") % {
         "n": skipped + failed
     }
+    if lost:
+        note += " " + _("Could not place: %(titles)s") % {
+            "titles": ", ".join(lost[:SHOWN_LOST])
+            + (" ..." if len(lost) > SHOWN_LOST else "")
+        }
     return {k: v for k, v in counts.items() if v}, note if skipped + failed else ""
+
+
+def _label(item):
+    """Name an item the way a person would look for it."""
+    if item.get("Type") != "Episode":
+        return item.get("Name") or "?"
+    return "{} S{:02}E{:02}".format(
+        item.get("SeriesName") or "?",
+        item.get("ParentIndexNumber") or 0,
+        item.get("IndexNumber") or 0,
+    )
 
 
 def _drop_rewatch_copies(user, since):
@@ -213,8 +236,10 @@ def _import_item(item, user, series, processor):
             movie.save()
         return MediaTypes.MOVIE.value
     show = series.get(item.get("SeriesId"), {}).get("Tmdb")
-    if _is_anime_only(user, item, series) or _is_anime_special(user, item, series):
+    if _is_anime_special(user, item, series):
         return None
+    if _is_anime_only(user, item, series):
+        return UNMAPPED
     if (
         not show
         or Episode.objects.filter(
@@ -225,6 +250,7 @@ def _import_item(item, user, series, processor):
         ).exists()
     ):
         return None
+    before = timezone.now()
     processor._process_media(
         payload,
         user,
@@ -243,4 +269,5 @@ def _import_item(item, user, series, processor):
     if episode and when:
         episode.end_date = when
         episode.save()
-    return MediaTypes.TV.value
+    changed = Anime.history.filter(history_date__gte=before).exists()
+    return MediaTypes.TV.value if episode or changed else None

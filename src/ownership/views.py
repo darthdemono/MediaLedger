@@ -53,6 +53,25 @@ def import_library(request):
 
 @login_required
 @require_POST
+def add_to_library(request):
+    """Record one game you own, typed by hand from the Library page."""
+    title = request.POST.get("title", "").strip()[:255]
+    store = request.POST.get("store", "").strip()[:40] or "manual"
+    try:
+        importers.apply(
+            request.user,
+            [{"store": store, "title": title, "status": "Owned"}],
+            "manual",
+        )
+    except ValueError as e:
+        messages.error(request, str(e))
+    else:
+        messages.success(request, f"Added {title}.")
+    return redirect("ml_library")
+
+
+@login_required
+@require_POST
 def add_possession(request, work_id):
     """Record a physical copy of a work."""
     work = get_object_or_404(Work, pk=work_id)
@@ -76,6 +95,16 @@ def add_possession(request, work_id):
         currency=request.POST.get("currency", "")[:3].upper(),
     )
     return redirect("ml_work", work_id=work.id)
+
+
+@login_required
+@require_POST
+def lend(request, possession_id):
+    """Note who borrowed a copy; an empty name means it came back."""
+    copy = get_object_or_404(Possession, pk=possession_id, user=request.user)
+    copy.lent_to = request.POST.get("lent_to", "").strip()[:80]
+    copy.save(update_fields=["lent_to"])
+    return redirect("ml_work", work_id=copy.work_id)
 
 
 @login_required

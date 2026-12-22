@@ -89,7 +89,9 @@ class GoodReadsImporter:
                 self.warnings.append(error_msg)
                 continue
             except Exception as error:
-                error_msg = _("Error processing entry: %(row)s") % {"row": row}
+                error_msg = _("Error processing entry: %(row)s") % {
+                    "row": helpers.row_label(row)
+                }
                 raise MediaImportUnexpectedError(error_msg) from error
 
         logger.debug("processed %s", self.bulk_media)

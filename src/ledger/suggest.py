@@ -1,5 +1,10 @@
 """What next: things you want, planned or own and have not started."""
 
+import re
+
+from django.core.cache import cache
+
+from app import formatters
 from catalog.models import Kind, Work
 from ledger import insight
 from ledger.models import Experience, Fit, Progress
@@ -27,7 +32,19 @@ def minutes_of(work, fit=None):
     book = getattr(work, "book", None)
     if book and book.pages:
         return int(book.pages * MINUTES_PER_PAGE)
-    return None
+    return _film_runtime(work)
+
+
+def _film_runtime(work):
+    """Read a film's runtime from already cached metadata; never fetches."""
+    # ponytail: cache only, so a cold film has no length until its page is opened.
+    item = work.item
+    if not item or item.source != "tmdb" or item.media_type != "movie":
+        return None
+    data = cache.get(f"tmdb_movie_{item.media_id}") or {}
+    runtime = data.get("details", {}).get("runtime") or ""
+    found = re.fullmatch(r"(?:(\d+)h )?(\d+)m", runtime)
+    return int(found[1] or 0) * 60 + int(found[2]) if found else None
 
 
 def _candidates(user, *, owned_only):
@@ -114,7 +131,9 @@ def what_next(user, kind="", *, owned_only=False, mood="", length=""):
             why.append(", ".join(fit.moods))
         score = sum(scores) / len(scores) if scores else 0
         if scores:
-            why.append(f"you rate this kind {score:.1f} of 5")
+            # stored ratings are half-stars; show them on the user's scale
+            shown = formatters.labelled(round(score * 2, 1), user.rating_scale)
+            why.append(f"you rate this kind {shown}")
         rows.append((work.pk in wanted, score, work, ", ".join(why)))
     rows.sort(key=lambda r: (-r[0], -r[1], r[2].title))
     return [{"work": work, "why": why} for _, _, work, why in rows[:TOP]]

@@ -1,5 +1,7 @@
 """Pages: item page, ownership library, data (export and import)."""
 
+import logging
+import zipfile
 from urllib.parse import quote
 
 import requests
@@ -17,6 +19,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 from app import activity
 from app.models import BasicMedia
 from app.providers.services import ProviderAPIError
+from app.public import one_per_title, title_key
 from catalog import taxonomy
 from catalog.models import Work
 from gameplay import panel
@@ -34,7 +37,7 @@ from ledger import (
 from ledger.jsonl_export import export_jsonl
 from ledger.jsonl_import import import_jsonl
 from ledger.models import BackupRun, Experience, Fit, Opinion, Progress
-from ownership import addons, reshelf
+from ownership import addons, reshelf, spending
 from ownership.models import Entitlement, Possession
 from relations.models import Relation
 from relations.views import soundtrack_plays
@@ -63,6 +66,7 @@ def work_detail(request, work_id):
             user=user, work=work, experience__isnull=False
         ),
         "possessions": Possession.objects.filter(user=user, work=work),
+        "cost_rows": [r for r in spending.cost_rows(user) if r["work"].id == work.id],
         "claims": work.claims.all(),
         "play": panel.panel(user, work),
         "soundtracks": soundtrack_plays(user, work),
@@ -74,6 +78,9 @@ def work_detail(request, work_id):
         "book_categories": taxonomy.names(),
     }
     return render(request, "ledger/work_detail.html", context)
+
+
+logger = logging.getLogger(__name__)
 
 
 def _history(user, work):
@@ -298,7 +305,7 @@ def library(request):
         .values_list("store", flat=True)
         .distinct()
     )
-    tiles = list(rows.order_by("work__title"))
+    tiles = one_per_title(rows)
     played = _played_without_store(request.user, query)
     chips = sorted(counts.items())
     if played and not mode and kind in {"", "game"}:
@@ -334,7 +341,13 @@ def library_hide(request, pk):
     """Flip one library entry between public and hidden; return its tile."""
     e = get_object_or_404(Entitlement, pk=pk, user=request.user)
     e.hidden = not e.hidden
-    e.save(update_fields=["hidden"])
+    # the tile stands for every copy of the title, so all of them follow it
+    mine = Entitlement.objects.filter(user=request.user)
+    key = title_key(e.work)
+    copies = [c for c in mine.select_related("work") if title_key(c.work) == key]
+    mine.filter(pk__in=[c.pk for c in copies]).update(hidden=e.hidden)
+    e.store_list = sorted({c.store for c in copies})
+    e.stores = ", ".join(e.store_list)
     return render(request, "ledger/_lib_tile.html", {"e": e})
 
 
@@ -365,7 +378,8 @@ def _vault_import(request, upload):
         return
     messages.success(
         request,
-        f"Vault: {result['applied']} applied, {result['unchanged']} unchanged, "
+        f"Vault: {result['applied']} applied, {result.get('notes', 0)} notes, "
+        f"{result['unchanged']} unchanged, "
         f"{len(result['conflicts'])} changed since export (skipped): "
         f"{', '.join(result['conflicts'][:5])}",
     )
@@ -378,25 +392,36 @@ def data(request):
     if request.method == "POST":
         action = request.POST.get("action")
         upload = request.FILES.get("file")
-        if action == "sync":
-            messages.success(request, f"Synced: {backfill.run()}")
-        elif action == "import_jsonl" and upload:
-            lines = upload.read().decode().splitlines()
-            messages.success(request, f"Imported: {import_jsonl(request.user, lines)}")
-        elif action == "reshelf":
-            try:
-                moved = reshelf.reshelf(request.user, request.POST.get("target", ""))
-            except ValueError as e:
-                messages.error(request, str(e))
-            else:
-                messages.success(request, f"Moved {moved} games out of Planning.")
-        elif action == "import_vault" and upload:
-            _vault_import(request, upload)
-        elif action == "import_markdown" and upload:
-            applied = markdown.import_markdown(request.user, upload.read())
-            messages.success(request, f"Applied {applied} files.")
+        try:
+            _data_action(request, action, upload)
+        except (ValueError, KeyError, TypeError, zipfile.BadZipFile):
+            logger.info("Unreadable upload for %s", action, exc_info=True)
+            messages.error(
+                request, "That file could not be read. Check it is the right export."
+            )
         return redirect(_next(request))
     return redirect("import_data")
+
+
+def _data_action(request, action, upload):
+    """Run one button of the data page."""
+    if action == "sync":
+        messages.success(request, f"Synced: {backfill.run()}")
+    elif action == "import_jsonl" and upload:
+        lines = upload.read().decode().splitlines()
+        messages.success(request, f"Imported: {import_jsonl(request.user, lines)}")
+    elif action == "reshelf":
+        try:
+            moved = reshelf.reshelf(request.user, request.POST.get("target", ""))
+        except ValueError as e:
+            messages.error(request, str(e))
+        else:
+            messages.success(request, f"Moved {moved} games out of Planning.")
+    elif action == "import_vault" and upload:
+        _vault_import(request, upload)
+    elif action == "import_markdown" and upload:
+        applied = markdown.import_markdown(request.user, upload.read())
+        messages.success(request, f"Applied {applied} files.")
 
 
 @login_required
