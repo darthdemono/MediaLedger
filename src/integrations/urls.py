@@ -1,8 +1,9 @@
 from django.urls import path
 
-from integrations import views
+from integrations import key_views, views
 
 urlpatterns = [
+    path("settings/integrations/keys", key_views.keys, name="provider_keys"),
     path("import/trakt-oauth", views.trakt_oauth, name="trakt_oauth"),
     path(
         "import/trakt/private",
