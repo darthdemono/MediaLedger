@@ -21,7 +21,6 @@ urlpatterns = [
     path("u/<str:username>/music", public.music, name="public_music"),
     path("u/<str:username>/journal", public.journal, name="public_journal"),
     path("u/<str:username>/library", public.library, name="public_library"),
-    path("<str:username>/game/<int:item_id>", public.game, name="public_game"),
     path("game-data/<int:item_id>/", game_records.panel, name="game_panel"),
     path("game-data/<int:item_id>/hide", game_records.hide, name="game_hide"),
     path("anime-link/<int:item_id>/", anime_links.panel, name="anime_panel"),
@@ -53,6 +52,8 @@ urlpatterns = [
         views.update_media_score,
         name="update_media_score",
     ),
+    # Below update-score/game/<id>, which this pattern would otherwise swallow.
+    path("<str:username>/game/<int:item_id>", public.game, name="public_game"),
     path(
         "details/sync/<source:source>/<media_type:media_type>/<str:media_id>",
         views.sync_metadata,
