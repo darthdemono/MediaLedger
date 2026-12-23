@@ -90,11 +90,14 @@ def imported_ids(model, user, start):
             id__in=[pk for pk, _when in rows],
         ).values_list("id", flat=True)
     )
-    # ponytail: minute buckets; a burst across a minute boundary can slip through
-    minutes = {}
-    for pk, when in rows:
-        minutes.setdefault(when.replace(second=0, microsecond=0), []).append(pk)
-    for ids in minutes.values():
+    # a burst is a run of entries, each within a minute of the one before
+    runs, last = [], None
+    for pk, when in sorted(rows, key=lambda row: row[1]):
+        if last is None or when - last > timedelta(minutes=1):
+            runs.append([])
+        runs[-1].append(pk)
+        last = when
+    for ids in runs:
         if len(ids) >= BURST:
             out.update(ids)
     return out
