@@ -274,22 +274,27 @@
       {# Sidebar #}
       <div class="w-full md:w-1/4 md:max-w-62.5 mx-auto lg:mx-0">
         {# Your History #}
-        {% if current_instance.start_date or current_instance.end_date or current_instance|rough_date or current_instance.progress and media.media_type != MediaTypes.MOVIE.value %}
+        {% if current_instance.start_date or current_instance.end_date or current_instance|rough_start or current_instance|rough_end or current_instance.progress and media.media_type != MediaTypes.MOVIE.value %}
           <h2 class="text-xl font-bold mb-4">{% trans "Your History" %}</h2>
 
           <div class="bg-[#2a2f35] p-4 rounded-lg mb-6 text-center md:text-start">
             <div class="@container flex flex-col gap-y-1">
-              {% if current_instance.start_date %}
+              {% if current_instance|rough_start %}
+                <div class="flex justify-between text-sm">
+                  <span class="text-gray-400">{% trans "Started" %}:</span>
+                  <span class="text-gray-200">{{ current_instance|rough_start }}</span>
+                </div>
+              {% elif current_instance.start_date %}
                 <div class="flex @max-[210px]:flex-col justify-between text-sm">
                   <span class="text-gray-400">{% trans "Started" %}:</span>
                   <span class="text-gray-200">{{ current_instance.start_date|datetime_format:user }}</span>
                 </div>
               {% endif %}
 
-              {% if current_instance|rough_date %}
+              {% if current_instance|rough_end %}
                 <div class="flex justify-between text-sm">
                   <span class="text-gray-400">{% trans "Ended" %}:</span>
-                  <span class="text-gray-200">{{ current_instance|rough_date }}</span>
+                  <span class="text-gray-200">{{ current_instance|rough_end }}</span>
                 </div>
               {% elif current_instance.end_date %}
                 <div class="flex @max-[210px]:flex-col justify-between text-sm">
@@ -617,8 +622,11 @@
                     </p>
                   {% endif %}
 
-                  {% if user_media|rough_date %}
-                    <p class="text-xs text-gray-400 mt-0.5">{{ user_media|rough_date }}</p>
+                  {% if user_media|rough_start or user_media|rough_end %}
+                    <p class="text-xs text-gray-400 mt-0.5">
+                      {% if user_media|rough_start %}{% trans "Started" %}: {{ user_media|rough_start }}{% elif user_media.start_date %}{% trans "Started" %} {{ user_media.start_date|datetime_format:user }}{% endif %}
+                      {% if user_media|rough_end %}· {% trans "Finished" %}: {{ user_media|rough_end }}{% elif user_media.end_date %}· {% trans "Finished" %} {{ user_media.end_date|datetime_format:user }}{% endif %}
+                    </p>
                   {% elif user_media.start_date or user_media.end_date %}
                     <p class="text-xs text-gray-400 mt-0.5">
                       {% if user_media.start_date and user_media.end_date %}

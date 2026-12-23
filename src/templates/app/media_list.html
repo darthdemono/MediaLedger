@@ -141,7 +141,7 @@
         <form id="ml-view-delete" method="post">{% csrf_token %}</form>
       </div>
     {% endif %}
-    <div x-data="{ selecting: false }" :class="selecting && 'ml-selecting'">
+    <div x-data="{ selecting: false }" :class="selecting && 'ml-selecting'" @keydown.escape.window="selecting = false">
     {% if can_select and media_list %}
       <button type="button" class="mb-3 px-4 py-2 bg-[#39404b] rounded-md text-sm cursor-pointer" @click="selecting = !selecting" :aria-pressed="selecting">Select</button>
     {% endif %}
@@ -191,6 +191,7 @@
         <select name="set_visibility" aria-label="Who can see them"><option value="">Visibility: keep</option><option value="private">Private</option><option value="friends">Friends</option><option value="public">Public</option></select>
         <input name="set_tag" maxlength="40" placeholder="Add a tag" aria-label="Add a tag">
         <button class="bg-indigo-600 rounded px-3 py-1">Preview changes</button>
+        <button type="button" class="ml-auto px-3 py-1 text-gray-400 hover:text-white cursor-pointer" @click="selecting = false">Cancel</button>
       </form>
     {% endif %}
     </div>

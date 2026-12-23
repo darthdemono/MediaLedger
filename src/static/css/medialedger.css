@@ -145,7 +145,7 @@ form.htmx-request button, button.htmx-request { opacity: 0.5; pointer-events: no
 .ml-rec[data-kind="system"] { box-shadow: inset 3px 0 0 #38bdf8, 0 0 0 1px rgba(255,255,255,0.08); } .ml-rec[data-kind="account"] { box-shadow: inset 3px 0 0 #f59e0b, 0 0 0 1px rgba(255,255,255,0.08); }
 .ml-rec[data-kind="review"] { box-shadow: inset 3px 0 0 #22c55e, 0 0 0 1px rgba(255,255,255,0.08); }
 .ml-rec-kind { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.08em; color: #a5b4fc; }
-.ml-rec-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.4rem 1rem; margin: 0.6rem 0; }
+.ml-rec-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr)); gap: 0.4rem 1rem; margin: 0.6rem 0; }
 .ml-rec-fields dt { font-size: 0.7rem; color: #9ca3af; } .ml-rec-fields dd { color: #fff; font-size: 0.9rem; overflow-wrap: anywhere; }
 .ml-fv-bar { position: relative; display: block; height: 1.4rem; border-radius: 0.4rem; background: rgba(255,255,255,0.08); overflow: hidden; }
 .ml-fv-bar span { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #4f46e5, #818cf8); }
@@ -177,6 +177,10 @@ pre.mermaid { background: #0c0c0d; border-radius: 0.5rem; padding: 0.8rem; overf
 /* Edit, lists and history buttons: one row, centred on the title line, right edge */
 article.group { position: relative; }
 article.group .ml-actions { position: absolute; top: 0.5rem; right: 0.5rem; bottom: 0.5rem; z-index: 2; flex-direction: column; justify-content: flex-start; gap: 0.35rem; }
+/* the action column is absolute, so keep the card text and date out from under it */
+article.group > div:has(.ml-actions) { padding-right: 2rem; }
+/* htmx puts the new page above the old one before removing it; anchoring would follow the old down */
+body.htmx-swapping, body.htmx-settling { overflow-anchor: none; }
 .ml-actions { display: flex; align-items: center; gap: 0.25rem; flex: none; opacity: 0; transition: opacity 0.2s; }
 .group:hover .ml-actions, .ml-actions:focus-within { opacity: 1; }
 @media (pointer: coarse) { .ml-actions { opacity: 1; } }
@@ -216,6 +220,7 @@ article.group .ml-actions { position: absolute; top: 0.5rem; right: 0.5rem; bott
 .ml-row-actions { flex: none; }
 .ml-row-card:hover .ml-actions { opacity: 1; }
 @container (max-width: 34rem) { .ml-row-cover { display: none; } .ml-row-side { min-width: 4rem; } .ml-row-score { font-size: 1.4rem; } }
+@media (max-width: 40rem) { .ml-row-card { flex-wrap: wrap; } .ml-row-main { flex-basis: 70%; } .ml-row-card .ml-cell, .ml-row-actions { margin-left: auto; } }
 .ml-poster { aspect-ratio: 2 / 3; object-fit: cover; background: var(--ml-border); }
 .ml-meta-line {
   display: flex;

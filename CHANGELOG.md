@@ -12,15 +12,26 @@ TV, anime and films line up as one Watch family.
 
 ### Fixed
 
+- Heroic games that had already closed no longer show as playing, and Heroic's own artwork is used instead of a guess.
+- A title or episode you delete stays deleted: Jellyfin sync only brings it back if it is played again afterwards.
+- Albums imported twice show their cover on every copy.
+- Dates you change or clear now reach the journal's copy too.
 - Searching no longer fails when a game result is one you already track, and `/serviceworker.js` no longer errors.
+- The stylesheet is rebuilt, so the listening clock's bars grow upward again.
+- Long record fields and dates stay inside cards and list rows, also on phones.
+- Find a setting searches the settings themselves and jumps to them, and looks like the other inputs.
+- The bulk edit bar has a Cancel button and closes with Escape.
+- Saving a rating from a dialog keeps your place on the page.
 - Home, Recent activity lists only what you watched, played, read or heard. Ratings, comments and edits stay in the Journal.
 - A provider asking to wait for hours now fails the request instead of holding the page.
 - The GOG library cache from Heroic imports, and top albums show their covers.
 - Finished manga, books and comics no longer print their page or chapter count, and ratings follow your scale on every screen.
 - What a title is held on sits on its own line on cards and rows.
+- The start date and the end date each have their own "how exact" setting, so an unknown start can sit next to an exact end.
 
 ### Added
 
+- Achievements can be added, edited and deleted by hand, on a game's page or the Achievements page. Imports leave them alone.
 - A live game session adds its minutes to the game you track, and the PC watcher sees games started from Heroic.
 - Music in the main search, a "+" on the Library page, one rating for a range of seasons, and new episodes on Catch up.
 - The add and edit screens set game platforms (Android and iOS apart), cover, name, release year, anime format, copies held, pace, moods, warnings, hiding and who sees it. A chosen cover and platforms survive every sync.
