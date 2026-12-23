@@ -1,6 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
+from listens import covers
 from listens.models import Artist, Release
 from listens.views import cover_ids
 
@@ -22,3 +23,13 @@ class AlbumCoverTests(TestCase):
         )
 
         self.assertEqual(rows[0]["cover_id"], release.pk)
+
+    def test_copy_without_art_borrows_from_its_twin(self):
+        """The same album imported twice shows one cover on both."""
+        user = get_user_model().objects.create_user("u", password="p")  # noqa: S106
+        Release.objects.create(user=user, key="a|x", title="X", nav_id="abc")
+        bare = Release.objects.create(user=user, key="b|x", title="x")
+
+        covers.borrow(bare)
+
+        self.assertEqual(bare.nav_id, "abc")

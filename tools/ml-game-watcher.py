@@ -221,34 +221,54 @@ HEROIC_SESSIONS = (  # (launcher log, playtime store) for the Flatpak and native
     ),
 )
 HEROIC_PROCESS = r"heroicgameslauncher|/heroic( |$)|Heroic/heroic"
-LAUNCH = re.compile(
-    r"^\((\d\d):(\d\d):(\d\d)\).*\bLaunching (.+) \(([^()\s]+)\)\s*$", re.M
-)
+LINE = re.compile(r"^\((\d\d):(\d\d):(\d\d)\)(.*)$", re.M)
+LAUNCH = re.compile(r"\bLaunching (.+) \(([^()\s]+)\)\s*$")
+CLOSED = re.compile(r"Stopping (Power Saver|Display Sleep) Blocker")
 
 
-def heroic_sessions(sessions=HEROIC_SESSIONS, now=None):
+def dated(log, written):
+    """Give each log line a full time.
+
+    Heroic logs the clock only, so count back from when the file was last written:
+    a later clock than the line below it means the day before.
+    """
+    day = list(time.localtime(written)[:3])
+    later, out = written, []
+    for hour, minute, second, text in reversed(LINE.findall(log)):
+        clock = (int(hour), int(minute), int(second))
+        stamp = time.mktime((*day, *clock, 0, 0, -1))
+        while stamp > later + 60:
+            day[2] -= 1  # mktime normalises day 0 to the month before
+            stamp = time.mktime((*day, *clock, 0, 0, -1))
+        later = stamp
+        out.append((stamp, text))
+    return out[::-1]
+
+
+def heroic_sessions(sessions=HEROIC_SESSIONS):
     """Return {title: start time} for games Heroic launched and has not seen exit.
 
-    Heroic logs "Launching Title (app)" with a clock time, and writes lastPlayed
-    to its store only when the game closes.
+    Heroic logs "Launching Title (app)", lifts its sleep blockers when the game
+    closes and writes lastPlayed to its store then. Either one ends a session.
     """
-    now = now or time.time()
     found = {}
     for log_path, store_path in sessions:
         try:
-            with open(os.path.expanduser(log_path), errors="replace") as f:
+            path = os.path.expanduser(log_path)
+            with open(path, errors="replace") as f:
                 log = f.read()
+            written = os.path.getmtime(path)
             with open(os.path.expanduser(store_path)) as f:
                 store = json.load(f)
         except (OSError, ValueError):
             continue
-        for hour, minute, second, title, app in LAUNCH.findall(log):
-            day = time.localtime(now)
-            start = time.mktime(
-                day[:3] + (int(hour), int(minute), int(second)) + day[6:8] + (-1,)
-            )
-            if start > now + 60:
-                start -= 86400
+        running = []  # (title, app, start), newest last
+        for stamp, text in dated(log, written):
+            if hit := LAUNCH.search(text):
+                running.append((hit[1], hit[2], stamp))
+            elif CLOSED.search(text) and running and stamp > running[-1][2]:
+                running.pop()
+        for title, app, start in running:
             last = (store.get(app) or {}).get("lastPlayed", "")
             try:
                 ended = datetime.fromisoformat(last.replace("Z", "+00:00")).timestamp()
@@ -256,9 +276,24 @@ def heroic_sessions(sessions=HEROIC_SESSIONS, now=None):
                 ended = 0
             if ended < start - 5:
                 found[title] = start
-            else:
-                found.pop(title, None)
     return found
+
+
+def heroic_art(sessions=HEROIC_SESSIONS):
+    """Return {title: cover address} for the games you added to Heroic yourself."""
+    art = {}
+    for _log, store_path in sessions:
+        config = os.path.dirname(os.path.dirname(os.path.expanduser(store_path)))
+        try:
+            with open(os.path.join(config, "sideload_apps", "library.json")) as f:
+                games = json.load(f).get("games", [])
+        except (OSError, ValueError):
+            continue
+        for game in games:
+            url = game.get("art_square") or game.get("art_cover") or ""
+            if url.startswith("https://"):
+                art[game.get("title", "")] = url
+    return art
 
 
 def merge_heroic(found, launched, titles):
@@ -322,13 +357,14 @@ def detect(titles):
 
 def watch_auto(args):
     """Report whichever tracked game is running, with nothing set up per game."""
-    titles, fetched, live = {}, 0, {}
+    titles, fetched, live, art = {}, 0, {}, {}
     details = [p.split("=", 1) for p in args.detail if "=" in p]
     while True:
         if time.time() - fetched > 300:  # noqa: PLR2004
             titles = fetch_titles(args) or titles
             for key, name in heroic_titles().items():
                 titles.setdefault(key, name)  # tracked titles win over library names
+            art = {squash(short_title(t)): u for t, u in heroic_art().items()}
             fetched = time.time()
         found = detect(titles)
         if running(HEROIC_PROCESS):
@@ -337,6 +373,8 @@ def watch_auto(args):
         for name, start in now.items():
             live[name] = start
             body = {"title": name, "source": "This PC", "started_at": start}
+            if cover := art.get(squash(short_title(name))):
+                body["image"] = cover
             text = next((t for pat, t in details if running(pat)), "")
             if text:
                 body["details"] = text

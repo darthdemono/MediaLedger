@@ -160,6 +160,7 @@ def cover(request, username, pk):
     page = reader.context(request, username)
     release = get_object_or_404(Release, pk=pk, user=page["owner"])
     reader.not_hidden(request, page, release)
+    covers.borrow(release)
     if release.cover_url:
         return HttpResponseRedirect(release.cover_url)
     miss = f"ml-cover-miss-{release.pk}"

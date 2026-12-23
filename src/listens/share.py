@@ -16,6 +16,7 @@ def release_cover(release):
     """Return the album cover as an image, from its stored URL or Navidrome."""
     if release is None:
         return None
+    covers.borrow(release)
     if release.cover_url:
         return share_card._fetch_cover(release.cover_url)
     try:

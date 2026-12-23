@@ -46,15 +46,22 @@ def fetch_grid(work, get=requests.get):
     return best["url"] if best else None
 
 
+def _plain(name):
+    """Return a name with only its letters and digits, for comparing."""
+    return "".join(c for c in name.casefold() if c.isalnum())
+
+
 def grid_url(title, get=requests.get):
     """Return a SteamGridDB grid for a game title, cached for a week; "" when none."""
-    key = "ml_grid_" + "".join(c for c in title.lower() if c.isalnum())[:80]
+    key = "ml_grid2_" + _plain(title)[:80]
     found = cache.get(key)
     if found is None:
         found = ""
         if settings.STEAMGRIDDB_API_KEY and title:
             try:
                 hits = _data(f"/search/autocomplete/{quote(title, safe='')}", get)
+                # a near miss is another game or a mod of it: better no picture
+                hits = [h for h in hits if _plain(h.get("name", "")) == _plain(title)]
                 grids = _data(f"/grids/game/{hits[0]['id']}", get) if hits else []
                 best = max(grids, key=lambda g: g.get("score", 0), default=None)
                 found = best["url"] if best else ""

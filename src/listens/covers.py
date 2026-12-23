@@ -12,6 +12,20 @@ MIN_SCORE = 90
 OK = 200
 
 
+def borrow(release):
+    """Take the cover from a twin: imports leave several copies of one album."""
+    if release.cover_url or release.nav_id:
+        return release
+    twins = type(release).objects.filter(
+        user_id=release.user_id, title__iexact=release.title
+    )
+    twin = twins.exclude(cover_url="").first() or twins.exclude(nav_id="").first()
+    if twin:
+        release.cover_url, release.nav_id = twin.cover_url, twin.nav_id
+        release.save(update_fields=["cover_url", "nav_id"])
+    return release
+
+
 def configured():
     """Return True when a Navidrome address and some login are set."""
     login = settings.NAVIDROME_API_KEY or (

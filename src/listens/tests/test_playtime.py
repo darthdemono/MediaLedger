@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import os
 import tempfile
 import time
 from datetime import timedelta
@@ -69,19 +70,23 @@ class PlaytimeTests(TestCase):
         self.assertFalse(any("Rat" in line for line in lines), lines)
 
     def test_heroic_log_gives_running_games(self):
-        """A launch without a later lastPlayed is still running."""
+        """A launch is running until Heroic lifts its blockers or saves the time."""
         module = watcher()
         now = time.mktime((2026, 12, 22, 20, 0, 0, 0, 0, -1))
         with tempfile.TemporaryDirectory() as folder:
             log = Path(folder, "heroic.log")
             log.write_text(
+                # yesterday's game: its clock is later than the newest line
+                "(23:10:00) [INFO]:    [Backend]:  Launching Old Game (c)\n"
+                "(23:30:00) [INFO]:  [Backend]:  Stopping Power Saver Blocker\n"
                 "(19:00:00) [INFO]:    [Backend]:  Launching Done Game (a)\n"
                 "(19:30:00) [INFO]:    [Backend]:  Launching Live (custom) (b)\n"
             )
+            os.utime(log, (now - 1800, now - 1800))
             store = Path(folder, "timestamp.json")
             closed = time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(now - 60))
             store.write_text(json.dumps({"a": {"lastPlayed": closed}}))
 
-            found = module.heroic_sessions([(str(log), str(store))], now)
+            found = module.heroic_sessions([(str(log), str(store))])
 
         self.assertEqual(found, {"Live (custom)": now - 1800})
