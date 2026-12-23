@@ -109,6 +109,16 @@ def track_manual_media(user, data):
         return _save_media(item, data, **owner)
 
 
+def note_today(instance, data):
+    """Record what the form answered to "did you do it today?".
+
+    Forms that ask send ask_today. API clients and imports do not, and keep the
+    user's quick watch date preference.
+    """
+    if data.get("ask_today"):
+        instance.watched_today = bool(data.get("watched_today"))
+
+
 def _save_media(item, data, **owner):
     """Validate the media form for a new media of `item`, and save it.
 
@@ -127,6 +137,7 @@ def _save_media(item, data, **owner):
     if not form.is_valid():
         raise InvalidFormError(form)
 
+    note_today(form.instance, data)
     try:
         with transaction.atomic():
             form.save()

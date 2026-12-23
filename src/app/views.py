@@ -1011,6 +1011,7 @@ def media_save(request):
     data = stored_score(request.POST, instance.score)
     form = get_form_class(media_type)(data, instance=instance)
     if form.is_valid():
+        tracking.note_today(form.instance, data)
         form.save()
         title_fields.apply(request, form.instance.item)
         logger.info("%s saved successfully.", form.instance)

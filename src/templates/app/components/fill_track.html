@@ -68,6 +68,21 @@
         {% if total_fields > 8 %}</div>{% endif %}
     {% endwith %}
 
+    {# nothing is dated unless this is ticked or a date is typed #}
+    <input type="hidden" name="ask_today" value="1">
+    <label class="flex items-center gap-2 mb-5 text-sm text-gray-300">
+      <input type="checkbox" name="watched_today" value="1" class="accent-indigo-500">
+      {% with kind=form.media_type.value %}
+        {% if kind == "game" or kind == "boardgame" %}
+          {% trans "I played it today" %}
+        {% elif kind == "book" or kind == "manga" or kind == "comic" %}
+          {% trans "I read it today" %}
+        {% else %}
+          {% trans "I watched it today" %}
+        {% endif %}
+      {% endwith %}
+    </label>
+
     {% if form.show_parts %}
       <label class="flex items-center gap-2 mb-5 text-sm text-gray-300">{{ form.show_parts }} {{ form.show_parts.label }}</label>
     {% endif %}

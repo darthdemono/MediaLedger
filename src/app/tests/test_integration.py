@@ -1,10 +1,13 @@
 import os
+import re
 from datetime import date
 
 from django.contrib.auth import get_user_model
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.utils import timezone
 from playwright.sync_api import expect, sync_playwright
+
+from app.models import Item
 
 
 class IntegrationTest(StaticLiveServerTestCase):
@@ -109,6 +112,29 @@ class IntegrationTest(StaticLiveServerTestCase):
         self.page.get_by_role("link", name="List View").click()
         expect(self.page.locator(".ml-list")).to_contain_text("Completed")
         expect(self.page.locator(".ml-list")).to_contain_text("7")
+
+    def test_watched_today_fills_the_date(self):
+        """No date appears until the box says it happened today."""
+        item = Item.objects.create(
+            media_id="1",
+            source="manual",
+            media_type="movie",
+            title="Heat",
+            image="https://example.invalid/i.jpg",
+        )
+        self.page.goto(
+            f"{self.live_server_url}/details/manual/movie/{item.media_id}/heat"
+        )
+        self.page.locator("button").filter(has_text="Add to tracker").click()
+        self.page.get_by_label("Status").select_option("Completed")
+        end = self.page.locator('input[name="end_date"]')
+        expect(end).to_have_value("")
+
+        self.page.get_by_label("I watched it today").check()
+        expect(end).to_have_value(re.compile(r"^\d{4}-\d{2}-\d{2}"))
+
+        self.page.get_by_label("I watched it today").uncheck()
+        expect(end).to_have_value("")
 
     def test_tv_manual(self):
         """Test the manual creation of a TV show."""

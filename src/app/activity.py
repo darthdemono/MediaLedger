@@ -43,19 +43,26 @@ def _consumed(entry, change):
     A change without "old" belongs to a newly added entry.
     """
     field = change["field"]
-    if entry["media_type"] == MediaTypes.EPISODE.value:
-        return field == "end_date"
     new = change.get("new")
+    if entry["media_type"] == MediaTypes.EPISODE.value:
+        return field == "end_date" and _about_then(entry, new)
     if field == "progress":
         return "old" in change and (new or 0) > (change["old"] or 0)
     if field == "status":
-        return new == Status.IN_PROGRESS.value or (
-            new == Status.COMPLETED.value and "old" in change
+        # setting a status is bookkeeping unless it says when you did it
+        return new in (Status.IN_PROGRESS.value, Status.COMPLETED.value) and any(
+            _about_then(entry, c.get("new"))
+            for c in entry["changes"]
+            if c["field"] in ("start_date", "end_date")
         )
-    if field in ("start_date", "end_date") and new:
-        # Backdating an old finish is bookkeeping; a date of about now is not.
-        return abs(entry["date"] - new) <= timedelta(days=2)
+    if field in ("start_date", "end_date"):
+        return _about_then(entry, new)
     return False
+
+
+def _about_then(entry, when):
+    """Tell whether a date is about the moment it was entered, not a backdate."""
+    return bool(when) and abs(entry["date"] - when) <= timedelta(days=2)
 
 
 def recent(user, limit=5):

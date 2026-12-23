@@ -1165,9 +1165,11 @@ class Media(models.Model):
                 if self.progress == max_progress:
                     self.status = Status.COMPLETED.value
 
-                    now = timezone.now().replace(second=0, microsecond=0)
-                    self.end_date = now
-                    self.date_precision = ""
+                    # a form that asks "today?" and got no is not a finish today
+                    if getattr(self, "watched_today", None) is not False:
+                        now = timezone.now().replace(second=0, microsecond=0)
+                        self.end_date = now
+                        self.date_precision = ""
 
     def process_status(self):
         """Update fields depending on the status of the media."""
@@ -1415,6 +1417,7 @@ class TV(Media):
             season_metadata = tv_with_seasons_metadata[
                 f"season/{season_instance.item.season_number}"
             ]
+            season_instance.watched_today = getattr(self, "watched_today", None)
             episodes_to_create.extend(
                 season_instance.get_remaining_eps(
                     season_metadata,
@@ -1990,8 +1993,13 @@ class Season(Media):
 
             item = self.get_episode_item(episode["episode_number"], season_metadata)
 
-            # Resolve end_date based on user preference
+            # Resolve end_date based on what the form said, else the preference
             end_date = self.user.resolve_watch_date(now, episode.get("air_date"))
+            today = getattr(self, "watched_today", None)
+            if today:
+                end_date = now
+            elif today is False and end_date == now:
+                end_date = None
 
             episode_db = Episode(
                 related_season=self,

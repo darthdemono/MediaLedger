@@ -88,7 +88,6 @@
                 const iso = new Date(Date.now() + offsetMs - new Date().getTimezoneOffset() * 60000).toISOString();
                 return this.trackTime ? iso.slice(0, 16) : iso.slice(0, 10);
               },
-              init() { this.inputDateTime = this.localNow(); }
             }">
         {% csrf_token %}
         <input type="hidden" name="media_id" value="{{ media.media_id }}">
@@ -110,6 +109,11 @@
                  @click="pointerOnPickerIcon = false"
                  x-model="inputDateTime">
         </div>
+        <label class="flex items-center gap-2 mt-2 text-sm text-gray-300">
+          <input type="checkbox" class="accent-indigo-500"
+                 @change="inputDateTime = $event.target.checked ? localNow() : ''">
+          {% trans "I watched it today" %}
+        </label>
 
         <div class="mt-4">
           <label class="block text-sm font-medium text-gray-300 mb-2"
