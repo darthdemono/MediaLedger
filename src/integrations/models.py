@@ -16,6 +16,32 @@ class ProviderKey(models.Model):
         return self.name
 
 
+class Removed(models.Model):
+    """A title you deleted by hand, so syncing does not bring it back."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    item = models.ForeignKey("app.Item", on_delete=models.CASCADE)
+    removed_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        """One row per title."""
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "item"], name="removed_once_per_title"
+            )
+        ]
+
+    def __str__(self):
+        """Return the title."""
+        return str(self.item)
+
+    @classmethod
+    def remember(cls, user, item):
+        """Note that the user deleted this title just now."""
+        cls.objects.update_or_create(user=user, item=item)
+
+
 class ImportRun(models.Model):
     """One import: what it added or changed, and enough to undo it."""
 

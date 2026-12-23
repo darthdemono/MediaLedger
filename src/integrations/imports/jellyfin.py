@@ -5,6 +5,7 @@ from datetime import timedelta
 
 import requests
 from django.conf import settings
+from django.db.models import Q
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from django.utils.translation import gettext as _
@@ -12,6 +13,7 @@ from django.utils.translation import gettext as _
 from app.models import Anime, Episode, MediaTypes, Movie, Sources, Status
 from app.providers.services import ProviderAPIError
 from integrations.imports.helpers import MediaImportError
+from integrations.models import Removed
 from integrations.webhooks import anime_mappings
 from integrations.webhooks.jellyfin import JellyfinWebhookProcessor
 
@@ -207,7 +209,46 @@ def _is_anime_special(user, item, series):
     return bool(mal_id)
 
 
-def _import_item(item, user, series, processor):
+def _removed_since(user, item, series, when):
+    """Tell whether you deleted this title after Jellyfin last saw it played.
+
+    What you do by hand wins: only a play newer than the removal brings it back.
+    """
+    removed = Removed.objects.filter(user=user)
+    if when:
+        removed = removed.filter(removed_at__gte=when)
+    if item.get("Type") == "Movie":
+        tmdb = item.get("ProviderIds", {}).get("Tmdb")
+        return removed.filter(
+            item__source=Sources.TMDB.value,
+            item__media_type=MediaTypes.MOVIE.value,
+            item__media_id=tmdb,
+        ).exists()
+    ids = series.get(item.get("SeriesId"), {})
+    season, number = item.get("ParentIndexNumber"), item.get("IndexNumber")
+    match = Q(
+        item__source=Sources.TMDB.value,
+        item__media_id=ids.get("Tmdb"),
+    ) & (
+        Q(item__media_type=MediaTypes.TV.value)
+        | Q(item__media_type=MediaTypes.SEASON.value, item__season_number=season)
+        | Q(
+            item__media_type=MediaTypes.EPISODE.value,
+            item__season_number=season,
+            item__episode_number=number,
+        )
+    )
+    if user.anime_enabled and ids.get("Tvdb"):
+        mapping = anime_mappings.fetch_mapping_data()
+        mal_id, _episode = anime_mappings.get_mal_id_from_tvdb(
+            mapping, ids["Tvdb"], season, number
+        )
+        if mal_id:
+            match |= Q(item__source=Sources.MAL.value, item__media_id=mal_id)
+    return removed.filter(match).exists()
+
+
+def _import_item(item, user, series, processor):  # noqa: PLR0911
     """Import one played item; return its media type, or None when skipped."""
     when = _when(item)
     ids = item.get("ProviderIds", {})
@@ -217,6 +258,8 @@ def _import_item(item, user, series, processor):
         "Series": {"ProviderIds": series.get(item.get("SeriesId"), {})},
     }
     tmdb = ids.get("Tmdb")
+    if _removed_since(user, item, series, when):
+        return None
     if item.get("Type") == "Movie":
         if (
             not tmdb

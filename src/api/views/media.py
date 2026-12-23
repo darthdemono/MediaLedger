@@ -77,6 +77,7 @@ from app import details, tracking
 from app.forms import EpisodeForm
 from app.models import BasicMedia, Item, MediaTypes, Sources
 from app.providers import services
+from integrations.models import Removed
 from users.models import MediaStatusChoices
 
 from .scoped import (
@@ -416,7 +417,9 @@ class MediaDetailView(LibraryView):
             raise ApiError(msg, HTTP.NOT_FOUND)
 
         for media in user_medias:
+            item = media.item
             media.delete()
+            Removed.remember(user, item)
 
         return Response(
             status=HTTP.NO_CONTENT,

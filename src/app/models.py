@@ -1007,6 +1007,13 @@ NO_END_STATUSES = frozenset(
 )
 
 
+DATE_PRECISIONS = (
+    ("", _("Exact date")),
+    ("year", _("About (year only)")),
+    ("unknown", _("Date unknown")),
+)
+
+
 class UserMessageLevel(models.TextChoices):
     """Choices for persistent user messages."""
 
@@ -1089,16 +1096,13 @@ class Media(models.Model):
     )
     start_date = models.DateTimeField(null=True, blank=True)
     end_date = models.DateTimeField(null=True, blank=True)
-    # "" is an exact date; "year" keeps 1 July of a remembered year in end_date
+    # "" is an exact date; "year" keeps 1 July of a remembered year in that date.
+    # date_precision describes end_date, start_precision describes start_date.
     date_precision = models.CharField(
-        max_length=7,
-        blank=True,
-        default="",
-        choices=(
-            ("", _("Exact date")),
-            ("year", _("About (year only)")),
-            ("unknown", _("Date unknown")),
-        ),
+        max_length=7, blank=True, default="", choices=DATE_PRECISIONS
+    )
+    start_precision = models.CharField(
+        max_length=7, blank=True, default="", choices=DATE_PRECISIONS
     )
     notes = models.TextField(blank=True, default="")
 
@@ -1121,6 +1125,13 @@ class Media(models.Model):
             self.process_status()
             if self.status in NO_END_STATUSES:
                 self.end_date = None
+
+        # a date that was filled in since is no longer unknown
+        # (precision first: on TV and seasons the dates are computed properties)
+        if self.start_precision == "unknown" and self.start_date:
+            self.start_precision = ""
+        if self.date_precision == "unknown" and self.end_date:
+            self.date_precision = ""
 
         super().save(*args, **kwargs)
 
@@ -1891,6 +1902,10 @@ class Season(Media):
         remaining_count = episodes.count() - 1
 
         episode.delete()
+        if not remaining_count:
+            from integrations.models import Removed  # noqa: PLC0415
+
+            Removed.remember(self.user, item)
         logger.info(
             "Deleted %s S%02dE%02d (%d remaining instances)",
             self.item.title,
