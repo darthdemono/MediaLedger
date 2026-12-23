@@ -12,6 +12,7 @@ TV, anime and films line up as one Watch family.
 
 ### Fixed
 
+- Jellyfin sync no longer lowers progress you entered by hand, and dates what it adds by when it was played.
 - Saving an entry no longer dates it today: tick "I watched it today" (or played, read) when you did. Recent activity lists a finish only when it is dated.
 - Heroic games that had already closed no longer show as playing, and Heroic's own artwork is used instead of a guess.
 - A title or episode you delete stays deleted: Jellyfin sync only brings it back if it is played again afterwards.

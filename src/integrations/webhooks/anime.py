@@ -44,6 +44,16 @@ class AnimeWebhookMixin:
             user,
         )
 
+        # A play of something already counted adds nothing. Without this a sync
+        # that replays old plays pushes back progress you entered by hand.
+        if (
+            current_instance
+            and self._is_played(payload)
+            and current_instance.status != Status.COMPLETED.value
+            and episode_number <= current_instance.progress
+        ):
+            return
+
         now = self._now()
         is_completed = episode_number == anime_metadata["max_progress"]
         status = Status.COMPLETED.value if is_completed else Status.IN_PROGRESS.value

@@ -260,6 +260,7 @@ def _import_item(item, user, series, processor):  # noqa: PLR0911
     tmdb = ids.get("Tmdb")
     if _removed_since(user, item, series, when):
         return None
+    processor.watched_at = when  # date what it creates by the play, not by the sync
     if item.get("Type") == "Movie":
         if (
             not tmdb
