@@ -7,6 +7,7 @@ run script nor restyle the rest of the page.
 """
 
 import re
+import string
 
 MAX_LENGTH = 10_000
 # Starting points for the public page; each must pass scope() (a test checks).
@@ -43,7 +44,6 @@ PRESETS = (
 SCOPE = "#ml-profile"
 
 _FORBIDDEN = re.compile(r"[@\\<\[\]\"'/]")
-_RULE = re.compile(r"([^{}]*)\{([^{}]*)\}")
 _SELECTOR = re.compile(r"[A-Za-z0-9 .#_\-:>*]+")
 _VALUE = re.compile(r"[A-Za-z0-9 #%.,()+*!\-\n\t]+")
 _PROPERTY = re.compile(
@@ -74,7 +74,9 @@ def _value_ok(value):
     if not _VALUE.fullmatch(value):
         return False
     depth = 0
-    for name, paren in re.findall(r"(?<![A-Za-z-])([A-Za-z-]*)([()])", value):
+    parts = re.split(r"([()])", value)
+    for before, paren in zip(parts[::2], parts[1::2], strict=False):
+        name = before[len(before.rstrip(string.ascii_letters + "-")) :]
         if paren == "(":
             if name.lower() not in _FUNCTIONS:
                 return False
@@ -115,11 +117,14 @@ def scope(css):
     if _FORBIDDEN.search(css):
         msg = "These are not allowed: @ \\ < [ ] / and quotes"
         raise ValueError(msg)
-    rules, end = [], 0
-    while match := _RULE.match(css, end):
-        rules.append(f"{_selector(match[1])} {{ {_declarations(match[2])} }}")
-        end = match.end()
-    if css[end:].strip():
+    *blocks, tail = css.split("}")
+    rules = []
+    for block in blocks:
+        selector, brace, body = block.partition("{")
+        if not brace or "{" in body:
+            break
+        rules.append(f"{_selector(selector)} {{ {_declarations(body)} }}")
+    if len(rules) < len(blocks) or tail.strip():
         msg = "Write rules as: selector { property: value; }"
         raise ValueError(msg)
     return "\n".join(rules)

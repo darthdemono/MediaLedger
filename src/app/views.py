@@ -401,8 +401,9 @@ def set_public_os(request):
     request.user.public_os_filter = ",".join(groups) or "all"
     request.user.save(update_fields=["public_os_filter"])
     target = request.POST.get("next", "")
-    safe = url_has_allowed_host_and_scheme(target, allowed_hosts=None)
-    return redirect(target if safe else "home")
+    if url_has_allowed_host_and_scheme(target, allowed_hosts=None):
+        return redirect(target)
+    return redirect("home")
 
 
 @login_not_required
