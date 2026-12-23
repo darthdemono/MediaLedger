@@ -4,6 +4,8 @@ from gameplay import views
 
 urlpatterns = [
     path("achievements/", views.achievement_table, name="gp_achievements"),
+    path("achievement/", views.add_achievement, name="gp_achievement_add"),
+    path("achievement/<int:pk>/", views.edit_achievement, name="gp_achievement_edit"),
     path("<int:work_id>/mode", views.set_mode, name="gp_mode"),
     path("<int:work_id>/run", views.add_run, name="gp_run"),
     path("<int:work_id>/day", views.set_day, name="gp_day"),

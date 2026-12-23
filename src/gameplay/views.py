@@ -1,15 +1,19 @@
 """Forms on the game page: modes, runs, identities, ranks, achievements, imports."""
 
 import json
-from datetime import date
+from datetime import date, datetime, time
 from decimal import Decimal, InvalidOperation
+from uuid import uuid4
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
-from django.db.models import F
+from django.core.validators import URLValidator
+from django.db.models import F, Q
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
@@ -48,9 +52,72 @@ def achievement_table(request):
         {
             "page": Paginator(rows, 100).get_page(request.GET.get("page")),
             "total": rows.count(),
-            "unlocked": rows.exclude(unlocked_at=None).count(),
+            "unlocked": rows.filter(
+                Q(unlocked_at__isnull=False) | Q(source="manual")
+            ).count(),
+            "games": Work.objects.filter(kind=Kind.GAME, item__game__user=request.user)
+            .distinct()
+            .order_by("title"),
         },
     )
+
+
+def _save_achievement(request, row):
+    """Fill a hand-made achievement from the form and save it."""
+    post = request.POST
+    name = post.get("name", "").strip()
+    image = post.get("image", "").strip()
+    try:
+        if image:
+            URLValidator(schemes=["http", "https"])(image)
+    except ValidationError:
+        messages.error(request, "The image has to be a web address (http or https).")
+        return
+    if not name:
+        messages.error(request, "Give the achievement a name.")
+        return
+    day = _day(post.get("unlocked_on", ""))
+    if day is None:
+        row.unlocked_at = None
+    elif not (row.unlocked_at and timezone.localdate(row.unlocked_at) == day):
+        row.unlocked_at = datetime.combine(
+            day, time(12), tzinfo=timezone.get_current_timezone()
+        )
+    row.name = name[:200]
+    row.description = post.get("description", "").strip()
+    row.image = image[:500]
+    row.save()
+
+
+def _after_achievement(request, work):
+    if request.POST.get("next") == "table":
+        return redirect("gp_achievements")
+    return redirect(reverse("ml_work", args=[work.id]) + "#achievements")
+
+
+@login_required
+@require_POST
+def add_achievement(request):
+    """Add an achievement by hand to one game."""
+    work_id = request.POST.get("work", "")
+    if not work_id.isdecimal():
+        return HttpResponseBadRequest("Pick a game.")
+    work = _game(work_id)
+    row = Achievement(user=request.user, work=work, source_ref=uuid4().hex)
+    _save_achievement(request, row)
+    return _after_achievement(request, work)
+
+
+@login_required
+@require_POST
+def edit_achievement(request, pk):
+    """Change or delete a hand-made achievement; imported ones follow their source."""
+    row = get_object_or_404(Achievement, pk=pk, user=request.user, source="manual")
+    if "delete" in request.POST:
+        row.delete()
+    else:
+        _save_achievement(request, row)
+    return _after_achievement(request, row.work)
 
 
 def _back(work):

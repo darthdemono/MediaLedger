@@ -2,6 +2,7 @@
 
 from datetime import timedelta
 
+from django.db.models import Q
 from django.utils import timezone
 
 from app.models import Game
@@ -86,5 +87,8 @@ def panel(user, work):
         ],
         "achievements": achieved[:40],
         "achievement_total": achieved.count(),
-        "achievement_unlocked": achieved.exclude(unlocked_at=None).count(),
+        # one typed in by hand is one you have, with or without a date
+        "achievement_unlocked": achieved.filter(
+            Q(unlocked_at__isnull=False) | Q(source="manual")
+        ).count(),
     }
