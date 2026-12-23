@@ -5,6 +5,7 @@ from decimal import Decimal, InvalidOperation
 from django import forms
 from django.conf import settings
 from django.forms.models import model_to_dict
+from django.utils import timezone
 from django.utils.text import format_lazy
 from django.utils.timezone import get_current_timezone
 from django.utils.translation import gettext
@@ -13,6 +14,7 @@ from django.utils.translation import gettext_lazy as _
 from app import config, formatters
 from app.models import (
     CHILD_TYPES,
+    DATE_PRECISIONS,
     NO_END_STATUSES,
     TV,
     Anime,
@@ -312,41 +314,88 @@ class MediaForm(forms.ModelForm):
             self.fields["status"].choices = choices
 
     def _add_precision(self):
-        """Offer "about a year" and "date unknown" next to the dates."""
-        self.fields["date_precision"] = forms.ChoiceField(
-            required=False,
-            label=_("How exact is the date"),
-            choices=self.instance._meta.get_field("date_precision").choices,
+        """Offer "about a year" and "date unknown" next to each date."""
+        order = []
+        for date, field, year_field, label, year_label in self._date_fields():
+            self.fields[field] = forms.ChoiceField(
+                required=False, label=label, choices=DATE_PRECISIONS
+            )
+            self.fields[year_field] = forms.IntegerField(
+                required=False, min_value=1900, max_value=2100, label=year_label
+            )
+            precision = getattr(self.instance, field)
+            self.initial[field] = precision
+            if precision == "year" and (value := getattr(self.instance, date)):
+                self.initial[year_field] = timezone.localtime(value).year
+            order += [date, field, year_field]
+        first = next(name for name in self.fields if name in order)
+        names = list(self.fields)
+        at = names.index(first)
+        rest = [name for name in names if name not in order]
+        self.order_fields([*rest[:at], *order, *rest[at:]])
+
+    def _date_fields(self):
+        """Return the date fields of this form with their precision fields."""
+        rows = (
+            (
+                "start_date",
+                "start_precision",
+                "about_start_year",
+                _("How exact is the start date"),
+                _("About which start year"),
+            ),
+            (
+                "end_date",
+                "date_precision",
+                "about_year",
+                _("How exact is the end date"),
+                _("About which end year"),
+            ),
         )
-        self.fields["about_year"] = forms.IntegerField(
-            required=False, min_value=1900, max_value=2100, label=_("About which year")
-        )
-        precision = self.instance.date_precision
-        self.initial["date_precision"] = precision
-        if precision == "year" and self.instance.end_date:
-            self.initial["about_year"] = self.instance.end_date.year
+        return [row for row in rows if row[0] in self.fields]
 
     def _clean_precision(self, data):
         """Turn "about 2023" and "date unknown" into stored values."""
-        end_date = data.get("end_date")
-        year = data.get("about_year")
-        if self.add_prefix("date_precision") not in self.data and not year:
-            if end_date != self.instance.end_date:
-                self.instance.date_precision = ""
+        for date, field, year_field, *_labels in self._date_fields():
+            value = data.get(date)
+            year = data.get(year_field)
+            source = field
+            # one "unknown" from before the split covered both dates
+            if (
+                field == "start_precision"
+                and self.add_prefix(field) not in self.data
+                and self.data.get(self.add_prefix("date_precision")) == "unknown"
+            ):
+                source = "date_precision"
+            if self.add_prefix(source) not in self.data and not year:
+                if value != getattr(self.instance, date):
+                    setattr(self.instance, field, "")
+                continue
+            precision = self.data.get(self.add_prefix(source)) or (
+                "year" if year else ""
+            )
+            if precision == "unknown":
+                data[date] = None
+            elif precision == "year":
+                year = year or (value and timezone.localtime(value).year)
+                if not year:
+                    self.add_error(year_field, gettext("Give the year."))
+                    continue
+                data[date] = datetime(year, 7, 1, 12, tzinfo=get_current_timezone())
+            setattr(self.instance, field, precision)
+        self._order_rough_dates(data)
+
+    def _order_rough_dates(self, data):
+        """Keep a rough date on the right side of an exact one of the same year."""
+        start, end = data.get("start_date"), data.get("end_date")
+        if not (start and end and start > end):
             return
-        precision = data.get("date_precision") or ("year" if year else "")
-        if precision == "unknown":
-            data["start_date"] = data["end_date"] = None
-        elif precision == "year":
-            year = year or (end_date and end_date.year)
-            if not year:
-                self.add_error("about_year", gettext("Give the year."))
-                return
-            data["end_date"] = datetime(year, 7, 1, 12, tzinfo=get_current_timezone())
-            start = data.get("start_date")
-            if start and start > data["end_date"]:
-                data["start_date"] = None
-        self.instance.date_precision = precision
+        if timezone.localtime(start).year > timezone.localtime(end).year:
+            return
+        if self.instance.start_precision == "year":
+            data["start_date"] = end
+        elif self.instance.date_precision == "year":
+            data["end_date"] = start
 
     class Meta:
         """Define fields and input types."""
@@ -393,6 +442,7 @@ class MediaForm(forms.ModelForm):
         start_date = cleaned_data.get("start_date")
         end_date = cleaned_data.get("end_date")
         if cleaned_data.get("status") in NO_END_STATUSES:
+            self.instance.date_precision = ""
             # Nothing has finished, so a leftover end date is dropped, not judged.
             cleaned_data["end_date"] = None
             return cleaned_data

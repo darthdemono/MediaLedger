@@ -55,6 +55,25 @@ class EntryAndTitleTests(TestCase):
         self.assertTrue(form.is_valid(), form.errors)
         self.assertEqual(form.save().date_precision, "")
 
+    def test_start_and_end_are_exact_on_their_own(self, *_mocks):
+        """An unknown start keeps an exact end; rough dates stay in order."""
+        movie = self._movie()
+        form = get_update_form(
+            movie, {"start_precision": "unknown", "end_date": "2024-02-03"}
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+        movie = form.save()
+        self.assertEqual((movie.start_precision, movie.date_precision), ("unknown", ""))
+        self.assertIsNone(movie.start_date)
+        self.assertEqual(movie.end_date.year, 2024)
+        form = get_update_form(
+            movie, {"start_precision": "year", "about_start_year": 2024}
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+        movie = form.save()
+        self.assertEqual(movie.start_date, movie.end_date)
+        self.assertEqual(movie.start_precision, "year")
+
     def test_pace_warnings_and_language(self, *_mocks):
         """Filter the list by pace; warnings and the other title are opt-in."""
         self._movie()

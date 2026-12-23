@@ -12,23 +12,48 @@ from django.utils.translation import gettext, pgettext
 from unidecode import unidecode
 
 from app import breakdown, config, formatters, helpers, overview, title_notes
-from app.models import CHILD_TYPES, MediaTypes, Sources, Status
+from app.models import CHILD_TYPES, NO_END_STATUSES, MediaTypes, Sources, Status
 from ledger.richtext import _spoilers as richtext_spoilers
 from users.models import WATCH_PROVIDER_REGION_UNSET
 
 register = template.Library()
 
 
-@register.filter
-def rough_date(media):
-    """Return "About 2023" or "Date unknown", empty for an exact date."""
-    precision = getattr(media, "date_precision", "")
+def _rough(value, precision):
     if precision == "unknown":
         return gettext("Date unknown")
-    if precision == "year" and media.end_date:
-        year = timezone.localtime(media.end_date).year
+    if precision == "year" and value:
+        year = timezone.localtime(value).year
         return gettext("About %(year)s") % {"year": year}
     return ""
+
+
+@register.filter
+def rough_start(media):
+    """Return "About 2023" or "Date unknown" for the start date, else empty."""
+    precision = getattr(media, "start_precision", "")
+    return _rough(media.start_date, precision) if precision else ""
+
+
+@register.filter
+def rough_end(media):
+    """Return "About 2023" or "Date unknown" for the end date, else empty."""
+    precision = getattr(media, "date_precision", "")
+    # nothing has ended yet on an entry that is in progress or planned
+    if not precision or getattr(media, "status", None) in NO_END_STATUSES:
+        return ""
+    return _rough(media.end_date, precision)
+
+
+@register.filter
+def rough_date(media):
+    """Return the one rough date a card shows, empty when it has an exact one."""
+    if end := rough_end(media):
+        return end
+    start = rough_start(media)
+    if not start or media.end_date:
+        return ""
+    return gettext("Started: %(date)s") % {"date": start}
 
 
 @register.simple_tag(takes_context=True)

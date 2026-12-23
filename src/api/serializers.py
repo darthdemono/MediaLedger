@@ -193,6 +193,7 @@ class ChangesHistoryChangeSerializer(serializers.Serializer):
             "progress",
             "score",
             "start_date",
+            "start_precision",
             "status",
         ]
     )

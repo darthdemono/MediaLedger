@@ -15434,6 +15434,7 @@ components:
       - progress
       - score
       - start_date
+      - start_precision
       - status
       type: string
       description: |-
@@ -15443,6 +15444,7 @@ components:
         * `progress` - progress
         * `score` - score
         * `start_date` - start_date
+        * `start_precision` - start_precision
         * `status` - status
     FollowInputKindEnum:
       enum:

@@ -5,28 +5,15 @@ from unittest import mock
 import requests
 from django.contrib.auth import get_user_model
 from django.test import TestCase
-from django.urls import URLPattern, get_resolver, reverse
+from django.urls import reverse
 from django.utils import timezone
 from simple_history.utils import bulk_create_with_history
 
+from app.management.commands.smoke import plain_paths
 from app.models import BasicMedia, Item, MediaTypes, Status
 from listens.models import Listen
 
 TYPES = [t for t in MediaTypes.values if t not in ("season", "episode")]
-# Addresses that sign out, leave the site, or are not pages.
-SKIP = ("logout", "admin", "accounts/", "api/", "apis/", "oauth", "select2", "health")
-
-
-def plain_paths(patterns=None, prefix=""):
-    """Yield every address that needs no argument."""
-    for entry in patterns if patterns is not None else get_resolver().url_patterns:
-        route = prefix + str(entry.pattern)
-        if "<" in route or "(" in route:
-            continue
-        if isinstance(entry, URLPattern):
-            yield "/" + route.lstrip("^").rstrip("$\\Z")
-        else:
-            yield from plain_paths(entry.url_patterns, route)
 
 
 class EveryPageTests(TestCase):
@@ -80,8 +67,7 @@ class EveryPageTests(TestCase):
     def test_pages_without_arguments(self):
         """Home, journal, settings, libraries and the rest."""
         for path in sorted(set(plain_paths())):
-            if not any(word in path for word in SKIP):
-                self.check(path)
+            self.check(path)
 
     def test_lists_title_pages_and_edit_screens(self):
         """Each type: its list in both layouts, its page and its edit screen."""

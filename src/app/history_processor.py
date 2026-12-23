@@ -9,7 +9,7 @@ from django.utils.dateparse import parse_datetime
 from django.utils.translation import gettext, pgettext, pgettext_lazy
 
 from app import config, helpers, journal_kind
-from app.models import MediaTypes, Status
+from app.models import DATE_PRECISIONS, MediaTypes, Status
 from app.templatetags import app_tags
 
 # Status phrases per activity ("watch", "read" or "play", see config), written
@@ -589,6 +589,15 @@ def format_description(field_name, old_value, new_value, media_type=None, user=N
     if field_name in {"start_date", "end_date"}:
         new_value = app_tags.datetime_format(new_value, user)
         old_value = app_tags.datetime_format(old_value, user)
+
+    if field_name in {"start_precision", "date_precision"}:
+        which = (
+            pgettext("history", "Start date")
+            if field_name == "start_precision"
+            else pgettext("history", "End date")
+        )
+        how = dict(DATE_PRECISIONS)[new_value or ""]
+        return f"{which}: {how}"
 
     activity = config.get_activity(media_type) if media_type else None
     rated = partial(app_tags.score_text, user=user)
