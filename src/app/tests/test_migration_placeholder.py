@@ -8,7 +8,7 @@ from django.test import SimpleTestCase, TestCase
 from app.models import Item, MediaTypes, Sources
 
 migration_module = importlib.import_module(
-    "app.migrations.0067_local_image_placeholder",
+    "app.migrations.0085_local_image_placeholder",
 )
 
 
@@ -23,7 +23,7 @@ class ImagePlaceholderTests(SimpleTestCase):
 
 
 class LocalImagePlaceholderMigrationTests(TestCase):
-    """Data migration 0067 replaces the TMDB placeholder in stored items."""
+    """Data migration 0085 replaces the TMDB placeholder in stored items."""
 
     def _create_item(self, media_id, image):
         return Item.objects.create(
