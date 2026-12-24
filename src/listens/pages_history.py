@@ -15,6 +15,7 @@ PERIODS = [
     ("week", "7 days"),
     ("month", "30 days"),
     ("year", "365 days"),
+    ("ytd", "This year"),
     ("all", "All time"),
 ]
 

@@ -24,7 +24,11 @@ def listens(user, start=None, end=None):
 
 
 def since_period(period):
-    """Return the start of a named period (week, month, year), or None for all time."""
+    """Return the start of a named period (week, month, year, ytd); None is all time."""
+    if period == "ytd":
+        return timezone.localtime().replace(
+            month=1, day=1, hour=0, minute=0, second=0, microsecond=0
+        )
     days = PERIODS.get(period)
     return timezone.now() - timedelta(days=days) if days else None
 

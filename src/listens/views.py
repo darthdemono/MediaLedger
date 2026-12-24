@@ -94,6 +94,7 @@ def music(request, username):
             ("week", "Last 7 days"),
             ("month", "Last 30 days"),
             ("year", "Last 365 days"),
+            ("ytd", "This year"),
             ("all", "All time"),
         ],
         "tiles": [
