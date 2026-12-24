@@ -82,6 +82,13 @@ class TrustTests(TestCase):
         with self.assertRaises(install.InstallError):
             install.download("http://example.org/p.zip")
 
+    def test_a_redirect_into_the_private_network_is_never_requested(self):
+        hop = mock.Mock(status_code=302, headers={"Location": "https://127.0.0.1/x"})
+        get = mock.Mock(return_value=hop)
+        with self.assertRaises(install.InstallError):
+            install.download("https://93.184.216.34/p.zip", get=get)
+        get.assert_called_once()
+
     def test_fetch_allowlist(self):
         """Only https to a declared, server allowed host, without redirects."""
         manifest = Manifest(
