@@ -53,7 +53,7 @@ def trakt_oauth(request):
         request,
         reverse("import_trakt_private"),
     )
-    url = "https://trakt.tv/oauth/authorize"
+    url = "https://auth.trakt.tv/oauth/authorize"
     state = {
         "mode": _mode(request),
         "frequency": request.POST["frequency"],
@@ -61,6 +61,8 @@ def trakt_oauth(request):
         "redirect_uri": redirect_uri,
         "push": bool(request.POST.get("push")),
     }
+    code_verifier, code_challenge = trakt.generate_pkce_pair()
+    state["code_verifier"] = code_verifier
     state_token = secrets.token_urlsafe(32)
     request.session[state_token] = state
     return redirect(
@@ -71,6 +73,8 @@ def trakt_oauth(request):
                     'redirect_uri': redirect_uri,
                     'response_type': 'code',
                     'state': state_token,
+                    'code_challenge': code_challenge,
+                    'code_challenge_method': 'S256',
                 }
             )
         }",
@@ -94,7 +98,11 @@ def import_trakt_private(request):
         request,
         reverse("import_trakt_private"),
     )
-    oauth_callback = trakt.handle_oauth_callback(request, redirect_uri=redirect_uri)
+    oauth_callback = trakt.handle_oauth_callback(
+        request,
+        redirect_uri=redirect_uri,
+        code_verifier=state.get("code_verifier"),
+    )
     enc_token = helpers.encrypt(oauth_callback["refresh_token"])
     if state.get("push"):
         request.session.pop(state_token, None)
