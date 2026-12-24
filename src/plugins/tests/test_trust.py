@@ -83,6 +83,7 @@ class TrustTests(TestCase):
             install.download("http://example.org/p.zip")
 
     def test_a_redirect_into_the_private_network_is_never_requested(self):
+        """The private hop is refused before any request reaches it."""
         hop = mock.Mock(status_code=302, headers={"Location": "https://127.0.0.1/x"})
         get = mock.Mock(return_value=hop)
         with self.assertRaises(install.InstallError):
