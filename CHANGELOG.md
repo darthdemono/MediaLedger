@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- A finish date you typed is no longer replaced when progress reaches the end.
+- HowLongToBeat imports accept dates with no month or day.
+- Releases that only have a date no longer show a made up time.
+- The current streak no longer reads zero before you log something today.
+- Date fields stop at four digit years.
+
 - Listening pages have a "This year" period.
 - Fixes taken from open upstream pull requests: webhook payloads with control characters, Trakt plays with no date, unfinished replays of a finished film, anime episodes found by IMDb number, planned shows on the home shelf, Trakt sign-in with PKCE, a local placeholder image, untitled slugs, decimal playtime, calendar order and the progress buttons.
 
