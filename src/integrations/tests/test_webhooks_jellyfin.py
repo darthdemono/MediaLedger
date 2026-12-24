@@ -37,6 +37,31 @@ class JellyfinWebhookTests(TestCase):
         response = self.client.post(url, data={}, content_type="application/json")
         self.assertEqual(response.status_code, 401)
 
+    def test_payload_with_raw_control_characters(self):
+        """Test webhook accepts payloads with control characters."""
+        raw_json = (
+            '{"Event": "Stop", "Item": {"Type": "Episode", '
+            '"Name": "Test\nWith\tChars", '
+            '"ProviderIds": {"Tvdb": "12345"}, "SeriesName": "Show", '
+            '"ParentIndexNumber": 1, "IndexNumber": 1, "UserData": {"Played": true}}}'
+        )
+        response = self.client.post(
+            self.url,
+            data=raw_json,
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+
+    def test_invalid_json_payload(self):
+        """Test webhook returns 400 when invalid JSON is sent."""
+        response = self.client.post(
+            self.url,
+            data="not-valid-json{",
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.content.decode(), "Invalid JSON payload")
+
     def test_tv_episode_mark_played(self):
         """Test webhook handles TV episode mark played event."""
         payload = {
@@ -854,6 +879,34 @@ class JellyfinWebhookTests(TestCase):
         self.assertEqual(movie.count(), 2)
         self.assertEqual(movie[0].status, Status.COMPLETED.value)
         self.assertEqual(movie[1].status, Status.COMPLETED.value)
+
+    def test_unfinished_playback_of_completed_movie_is_ignored(self):
+        """Test starting a completed movie again does not open a new entry."""
+        item = {
+            "Type": "Movie",
+            "ProductionYear": 1999,
+            "Name": "The Matrix",
+            "ProviderIds": {"Tmdb": "603"},
+        }
+        watched = {"Event": "Stop", "Item": {**item, "UserData": {"Played": True}}}
+        self.client.post(
+            self.url,
+            data=json.dumps(watched),
+            content_type="application/json",
+        )
+
+        for event in ("Play", "Stop"):
+            payload = {"Event": event, "Item": {**item, "UserData": {"Played": False}}}
+            response = self.client.post(
+                self.url,
+                data=json.dumps(payload),
+                content_type="application/json",
+            )
+            self.assertEqual(response.status_code, 200)
+
+        movie = Movie.objects.get(item__media_id="603")
+        self.assertEqual(movie.status, Status.COMPLETED.value)
+        self.assertEqual(movie.progress, 1)
 
     def test_extract_external_ids(self):
         """Test extracting external IDs from provider payload."""
