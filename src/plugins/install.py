@@ -7,7 +7,7 @@ import socket
 import tempfile
 import zipfile
 from pathlib import Path, PurePosixPath
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 import requests
 from django.conf import settings
@@ -20,6 +20,8 @@ MAX_UNPACKED = 20 * 1024 * 1024
 MAX_FILES = 200
 TIMEOUT = 30
 SYMLINK = 0o120000
+MAX_HOPS = 5
+REDIRECTS = (301, 302, 303, 307, 308)
 
 
 class InstallError(Exception):
@@ -43,13 +45,21 @@ def download(url, get=requests.get):
     if not url.startswith("https://"):
         msg = "Only https addresses are allowed"
         raise InstallError(msg)
-    _require_public(url)
     try:
-        response = get(url, stream=True, timeout=TIMEOUT)
-        response.raise_for_status()
-        if not response.url.startswith("https://"):
-            msg = "The address redirected away from https"
+        # redirects are followed by hand so that every hop is checked before it is sent
+        for _hop in range(MAX_HOPS):
+            _require_public(url)
+            response = get(url, stream=True, timeout=TIMEOUT, allow_redirects=False)
+            if response.status_code not in REDIRECTS:
+                break
+            url = urljoin(url, response.headers["Location"])
+            if not url.startswith("https://"):
+                msg = "The address redirected away from https"
+                raise InstallError(msg)
+        else:
+            msg = "Too many redirects"
             raise InstallError(msg)
+        response.raise_for_status()
         data = b""
         for chunk in response.iter_content(65536):
             data += chunk
