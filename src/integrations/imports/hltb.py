@@ -267,8 +267,11 @@ class HowLongToBeatImporter:
 
     def _parse_hltb_date(self, date_str):
         """Parse HLTB date string (YYYY-MM-DD) into datetime object."""
-        if not date_str:
+        if not date_str or date_str.startswith("0000"):
             return None
+
+        # HowLongToBeat writes 00 for a month or day you did not record
+        date_str = date_str.replace("-00", "-01")
 
         return datetime.strptime(date_str, "%Y-%m-%d").replace(
             hour=0,

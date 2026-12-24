@@ -1184,7 +1184,9 @@ class Media(models.Model):
                     self.status = Status.COMPLETED.value
 
                     # a form that asks "today?" and got no is not a finish today
-                    if getattr(self, "watched_today", None) is not False:
+                    # a date you typed stays, unless you say you finished today
+                    today = getattr(self, "watched_today", None)
+                    if today or (today is None and not self.end_date):
                         now = timezone.now().replace(second=0, microsecond=0)
                         self.end_date = now
                         self.date_precision = ""
