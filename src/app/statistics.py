@@ -742,7 +742,9 @@ def calculate_streaks(date_counts, end_date):
     streak_count = 1
 
     # Check if the most recent active date is today/end_date
-    is_current = active_dates[0] == end_date
+    # today is not over, so a streak that reached yesterday is still running
+    yesterday = timezone.localdate() - datetime.timedelta(days=1)
+    is_current = active_dates[0] >= min(end_date, yesterday)
 
     current_streak = 1 if is_current else 0
 

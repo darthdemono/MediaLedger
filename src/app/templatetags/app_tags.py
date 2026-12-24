@@ -13,6 +13,7 @@ from unidecode import unidecode
 
 from app import breakdown, config, formatters, helpers, overview, title_notes
 from app.models import CHILD_TYPES, NO_END_STATUSES, MediaTypes, Sources, Status
+from events.models import SentinelDatetime
 from ledger import richtext
 from users.models import WATCH_PROVIDER_REGION_UNSET, CardFontChoices
 
@@ -615,17 +616,21 @@ def natural_day(datetime, user):
     local_dt = timezone.localtime(datetime)
     datetime_date = local_dt.date()
     formatted_date = formats.date_format(local_dt, user.date_format)
-    formatted_time = formats.time_format(local_dt, user.time_format)
+    # releases with only a date carry a placeholder time, which is not shown
+    formatted_time = (
+        ""
+        if SentinelDatetime.is_sentinel_time(datetime)
+        else formats.time_format(local_dt, user.time_format)
+    )
     days = (datetime_date - today).days
 
     if days == 0:
-        return pgettext("natural day", "Today %(time)s") % {"time": formatted_time}
-    if days == 1:
-        return pgettext("natural day", "Tomorrow %(time)s") % {
-            "time": formatted_time,
-        }
-
-    return f"{formatted_date} {formatted_time}"
+        text = pgettext("natural day", "Today %(time)s") % {"time": formatted_time}
+    elif days == 1:
+        text = pgettext("natural day", "Tomorrow %(time)s") % {"time": formatted_time}
+    else:
+        text = f"{formatted_date} {formatted_time}"
+    return text.strip()
 
 
 @register.filter

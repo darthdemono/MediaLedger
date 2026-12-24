@@ -422,13 +422,23 @@ class MediaForm(forms.ModelForm):
             ),
             "progress": forms.NumberInput(attrs={"min": 0}),
             "start_date": forms.DateTimeInput(
-                attrs={"type": "datetime-local", "step": 1}
+                attrs={
+                    "type": "datetime-local",
+                    "step": 1,
+                    "max": "9999-12-31T23:59:59",
+                }
             )
             if settings.TRACK_TIME
-            else forms.DateInput(attrs={"type": "date"}),
-            "end_date": forms.DateTimeInput(attrs={"type": "datetime-local", "step": 1})
+            else forms.DateInput(attrs={"type": "date", "max": "9999-12-31"}),
+            "end_date": forms.DateTimeInput(
+                attrs={
+                    "type": "datetime-local",
+                    "step": 1,
+                    "max": "9999-12-31T23:59:59",
+                }
+            )
             if settings.TRACK_TIME
-            else forms.DateInput(attrs={"type": "date"}),
+            else forms.DateInput(attrs={"type": "date", "max": "9999-12-31"}),
             "notes": forms.Textarea(
                 attrs={"placeholder": _("Add any notes or comments..."), "rows": "5"},
             ),
@@ -600,7 +610,7 @@ class EpisodeForm(forms.ModelForm):
         model = Episode
         fields = ("end_date", "notes", "score")
         widgets = {
-            "end_date": forms.DateInput(attrs={"type": "date"}),
+            "end_date": forms.DateInput(attrs={"type": "date", "max": "9999-12-31"}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -609,9 +619,13 @@ class EpisodeForm(forms.ModelForm):
 
         if settings.TRACK_TIME:
             self.fields["end_date"].widget = forms.DateTimeInput(
-                attrs={"type": "datetime-local", "step": 1},
+                attrs={
+                    "type": "datetime-local",
+                    "step": 1,
+                    "max": "9999-12-31T23:59:59",
+                },
             )
         else:
             self.fields["end_date"].widget = forms.DateInput(
-                attrs={"type": "date"},
+                attrs={"type": "date", "max": "9999-12-31"},
             )
