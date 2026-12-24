@@ -317,6 +317,11 @@ class MediaManager(models.Manager):
                     "seasons__episodes",
                     queryset=Episode.objects.select_related("item"),
                 ),
+                Prefetch(
+                    "item__event_set",
+                    queryset=events.models.Event.objects.all(),
+                    to_attr="prefetched_events",
+                ),
             )
 
         base_queryset = queryset.prefetch_related(
@@ -517,6 +522,24 @@ class MediaManager(models.Manager):
             if not media_list:
                 continue
 
+            if media_type == MediaTypes.TV.value:
+                # TV shows are normally represented on the home page by
+                # their seasons; only include a TV show directly when no
+                # season of it carries the requested status, otherwise
+                # planned shows without any tracked season never appear.
+                represented_tv_ids = set(
+                    Season.objects.filter(
+                        user=user,
+                        status=status,
+                        related_tv__in=[media.id for media in media_list],
+                    ).values_list("related_tv_id", flat=True),
+                )
+                media_list = [
+                    media for media in media_list if media.id not in represented_tv_ids
+                ]
+                if not media_list:
+                    continue
+
             # Annotate with max_progress and next_event
             self.annotate_max_progress(media_list, media_type)
             self._annotate_next_event(media_list)
@@ -564,12 +587,7 @@ class MediaManager(models.Manager):
         if specific_media_type:
             return [specific_media_type]
 
-        # Get active types excluding TV
-        return [
-            media_type
-            for media_type in user.get_active_media_types()
-            if media_type != MediaTypes.TV.value
-        ]
+        return user.get_active_media_types()
 
     def _annotate_next_event(self, media_list):
         """Annotate next_event for media items."""
@@ -642,6 +660,10 @@ class MediaManager(models.Manager):
             self._annotate_tv_released_episodes(media_list, current_datetime)
             return
 
+        if media_type == MediaTypes.SEASON.value:
+            self._annotate_season_max_progress(media_list)
+            return
+
         # For other media types, calculate max_progress from events
         # Create a dictionary mapping item_id to max content_number
         max_progress_dict = {}
@@ -664,6 +686,51 @@ class MediaManager(models.Manager):
 
         for media in media_list:
             media.max_progress = max_progress_dict.get(media.item.id)
+
+    def _annotate_season_max_progress(self, season_list):
+        """Annotate TV seasons with their full episode count from metadata."""
+        tmdb_seasons = {}
+        for season in season_list:
+            if season.item.source == Sources.TMDB.value:
+                key = (season.item.media_id, season.item.source)
+                tmdb_seasons.setdefault(key, []).append(season)
+                continue
+
+            season_metadata = providers.services.get_media_metadata(
+                MediaTypes.SEASON.value,
+                season.item.media_id,
+                season.item.source,
+                [season.item.season_number],
+            )
+            season.max_progress = season_metadata["max_progress"]
+
+        for (media_id, source), seasons in tmdb_seasons.items():
+            seasons_metadata = providers.services.get_media_metadata(
+                "tv_with_seasons",
+                media_id,
+                source,
+                [season.item.season_number for season in seasons],
+            )
+            for season in seasons:
+                season.max_progress = seasons_metadata[
+                    f"season/{season.item.season_number}"
+                ]["max_progress"]
+
+        released_events = events.models.Event.objects.filter(
+            item_id__in=[season.item_id for season in season_list],
+            datetime__lte=timezone.now(),
+            content_number__isnull=False,
+        ).values("item_id", "content_number")
+        released_progress = {}
+        for event in released_events:
+            item_id = event["item_id"]
+            released_progress[item_id] = max(
+                released_progress.get(item_id, 0),
+                event["content_number"],
+            )
+
+        for season in season_list:
+            season.released_progress = released_progress.get(season.item_id)
 
     def _annotate_tv_released_episodes(self, tv_list, current_datetime):
         """Annotate TV shows with the number of released episodes."""
