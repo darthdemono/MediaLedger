@@ -4,7 +4,7 @@
     {% if e.work.cover %}
       <img loading="lazy" src="{{ e.work.cover }}" alt="{{ e.work.title }}" class="w-full object-cover rounded-md bg-[#2c3136] ring-1 ring-white/5 group-hover:ring-indigo-500/40 transition">
     {% else %}
-      <div class="w-full rounded-md bg-[#2c3136] flex items-center justify-center text-xs text-gray-500 p-2 text-center">{{ e.work.title }}</div>
+      <div class="w-full rounded-md bg-[#2c3136] flex items-center justify-center text-xs text-gray-500 p-2 text-center wrap-anywhere min-w-0">{{ e.work.title }}</div>
     {% endif %}
     <div class="mt-1.5 ml-lib-name font-medium text-white" title="{{ e.work.title }}">{{ e.work.title }}</div>
     <div class="mt-0.5 flex flex-wrap gap-1 uppercase">{% for s in e.store_list %}{% if s != "local" %}<span class="ml-os">{{ s }}</span>{% endif %}{% empty %}{% if e.store != "local" %}<span class="ml-os">{{ e.stores|default:e.store }}</span>{% endif %}{% endfor %}</div>
