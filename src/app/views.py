@@ -193,9 +193,9 @@ def progress_edit(request, media_type, instance_id):
             response["HX-Reswap"] = "delete"
             return _saved(response)
 
-    BasicMedia.objects.annotate_max_progress(             
-        [media],                                          
-        media_type,                                              
+    BasicMedia.objects.annotate_max_progress(
+        [media],
+        media_type,
     )
 
     context = {

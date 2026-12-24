@@ -25,7 +25,7 @@ def use_tmdb_placeholder(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("app", "0066_add_anilist_source"),
+        ("app", "0084_start_precision"),
     ]
 
     operations = [
