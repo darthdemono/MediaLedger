@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Listening pages have a "This year" period.
-- Fixes taken from open upstream pull requests: webhook payloads with control characters, Trakt plays with no date, unfinished replays of a finished film, anime episodes found by IMDb number, stale season episode totals, planned shows on the home shelf, Trakt sign-in with PKCE, a local placeholder image, untitled slugs, decimal playtime, calendar order and the progress buttons.
+- Fixes taken from open upstream pull requests: webhook payloads with control characters, Trakt plays with no date, unfinished replays of a finished film, anime episodes found by IMDb number, planned shows on the home shelf, Trakt sign-in with PKCE, a local placeholder image, untitled slugs, decimal playtime, calendar order and the progress buttons.
 
 - A profile photo can be a link to a picture you already host, so no second copy is stored.
 
