@@ -8,6 +8,15 @@
 - Last.fm can be connected with a username and password; the password is not stored.
 - The service on your PC shows as connected while it runs, with or without a game.
 - The Journal names what you finished, and Home shows one playtime line per game and day.
+- Story video: a 15 to 60 second 9:16 MP4 where the card stays still and the timed lyrics scroll in their box, with the song from Navidrome or no sound.
+- Songs without timed lyrics get a still video of your picked lines or commentary, from a start time you type.
+- With Navidrome connected, cards and story videos can show artists, composer and file details; nothing is stored.
+- Commentary renders Markdown on the page, on cards and in videos: headings, lists, quotes, links, code, tables, bold, italic and strikethrough.
+- Bengali, Devanagari, Gurmukhi and Arabic text shows on share cards and videos.
+- The share button on a song comment opens every option: video, lyric card and picture card.
+- Lyric cards take five lines, and a comment on a song has "Share with lyrics".
+- Last.fm says so when it refuses history without a Pro subscription; scrobbling is unaffected.
+- The first Last.fm sync starts where the imported Koito history ends.
 
 - A finish date you typed is no longer replaced when progress reaches the end.
 - HowLongToBeat imports accept dates with no month or day.

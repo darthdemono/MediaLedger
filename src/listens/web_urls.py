@@ -52,6 +52,11 @@ urlpatterns = [
         ly.lyrics_card,
         name="ml_lyrics_card",
     ),
+    path(
+        "<str:username>/music/song/<int:pk>/lyrics/story.mp4",
+        ly.lyrics_video,
+        name="ml_lyrics_video",
+    ),
     path("<str:username>/music/commentary", c.commentary, name="ml_commentary"),
     path("<str:username>/music/take/<str:kind>/<int:pk>", c.take_save, name="ml_take"),
     path("<str:username>/music/note/<int:pk>", c.note_add, name="ml_note_add"),
