@@ -100,8 +100,14 @@ def imported_ids(model, user, start):
     return out
 
 
-def _by_medium(user, start, off):
-    """Return [{type, completed, added}] for every medium that has something."""
+FINISHED_NAMES = 12
+
+
+def _by_medium(user, start, off, hidden=frozenset()):
+    """Return [{type, completed, added, titles}] for every medium that has something.
+
+    hidden item ids are counted but never named.
+    """
     rows = []
     for media_type, model in _models(user, off):
         mine = model.objects.filter(user=user)
@@ -113,6 +119,10 @@ def _by_medium(user, start, off):
             .distinct()
         )
         counts = {"type": media_type, "completed": done.count(), "added": added.count()}
+        named = done.exclude(item_id__in=hidden).select_related("item")
+        titles = list({m.item_id: m.item for m in named}.values())
+        counts["titles"] = titles[:FINISHED_NAMES]
+        counts["more"] = max(0, len(titles) - FINISHED_NAMES)
         if counts["completed"] or counts["added"]:
             rows.append(counts)
     return sorted(rows, key=lambda r: (-r["completed"], -r["added"]))
@@ -218,7 +228,7 @@ def _played(user, start):
     return sorted(rows, key=lambda g: (-g.period_minutes, g.item.title)), log
 
 
-def build(user, period, off=frozenset(), listens=None):
+def build(user, period, off=frozenset(), listens=None, hidden=frozenset()):
     """Return everything the overview shows for one user and period.
 
     off names what to leave out: "game", "media" (every other type) and "music".
@@ -232,7 +242,7 @@ def build(user, period, off=frozenset(), listens=None):
         qs = qs.none()
     games, log = ([], []) if "game" in off else _played(user, start)
     minutes = sum(g.period_minutes for g in games)
-    by_medium = _by_medium(user, start, off)
+    by_medium = _by_medium(user, start, off, hidden)
     return {
         "period": period,
         "periods": [(key, label) for key, label, _d in PERIODS],

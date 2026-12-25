@@ -394,8 +394,33 @@ def _public_art(user, items):
         if art.startswith("/ml/now/art/cover/"):
             release = art.rsplit("/", 1)[-1]
             item["art"] = reverse("ml_cover", args=[user.username, release])
+        elif art.startswith("/ml/now/art/"):
+            kind, ident = art.rstrip("/").split("/")[-2:]
+            item["art"] = reverse("public_now_art", args=[user.username, kind, ident])
         elif not art.startswith(("https://", "http://")):
             item["art"] = ""
+
+
+@login_not_required
+@require_safe
+def now_art(request, username, kind, ident):
+    """Serve the poster of an item a visitor can see playing now, and no other."""
+    user = _profile(request, username, "home")
+    wanted = f"/ml/now/art/{kind}/{ident}"
+    sections = {"music": "music", "game": "game"}
+    shown = privacy.public_playing(
+        user,
+        request.user,
+        [
+            i
+            for i in live.items(user)
+            if privacy.publishes(user, sections.get(i["kind"], "media"), request.user)
+        ],
+    )
+    found = any(i["art"] == wanted for i in shown) and live.art(kind, ident)
+    if not found:
+        raise Http404
+    return HttpResponse(found[0], content_type=found[1])
 
 
 def _line(text):
@@ -501,6 +526,16 @@ def journal(request, username):
     """Public Journal: the same overview, for a public profile."""
     user = _profile(request, username, "journal")
     period = request.GET.get("period", "month")
+    hidden = set(
+        Item.objects.filter(
+            privacy.item_q(privacy.hidden_works(user, request.user), prefix="")
+        ).values_list("id", flat=True)
+    )
+    if request.user != user:
+        secret = apps.get_model("app", MediaTypes.GAME.value).objects.filter(
+            user=user, hidden=True
+        )
+        hidden |= set(secret.values_list("item_id", flat=True))
     context = overview.build(
         user,
         period if period in overview.KEYS else "month",
@@ -510,11 +545,7 @@ def journal(request, username):
             if not privacy.publishes(user, key, request.user)
         },
         listens=lambda qs: privacy.public_listens(user, request.user, qs),
-    )
-    hidden = set(
-        Item.objects.filter(
-            privacy.item_q(privacy.hidden_works(user, request.user), prefix="")
-        ).values_list("id", flat=True)
+        hidden=hidden,
     )
     context["top_games"] = [g for g in context["top_games"] if g.item_id not in hidden]
     return render(

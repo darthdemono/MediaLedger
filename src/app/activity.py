@@ -3,8 +3,9 @@
 from datetime import datetime, time, timedelta
 
 from django.utils import timezone
+from django.utils.translation import pgettext
 
-from app import history_processor
+from app import helpers, history_processor
 from app.models import MediaTypes, Status
 from ledger import events_feed
 from listens import journal as music_journal
@@ -79,7 +80,35 @@ def recent(user, limit=5):
         for e in events_feed.entries(user, since)
         if e["event"]["text"] in CONSUMED_EVENTS
     ]
-    return music_journal.merge(entries, user, since)[:limit]
+    entries = music_journal.merge(entries, user, since)
+    return _one_playtime_per_day(entries)[:limit]
+
+
+def _one_playtime_per_day(entries):
+    """Fold a day's playtime taps on one game into a single line."""
+    kept, seen = [], {}
+    for entry in entries:
+        changes = entry["changes"]
+        if not (
+            entry["media_type"] == MediaTypes.GAME.value
+            and entry.get("item") is not None
+            and len(changes) == 1
+            and changes[0]["field"] == "progress"
+        ):
+            kept.append(entry)
+            continue
+        key = (entry["item"].id, timezone.localdate(entry["date"]))
+        grown = changes[0]["new"] - (changes[0]["old"] or 0)
+        if key not in seen:
+            seen[key] = [entry, grown]
+            kept.append(entry)
+        else:
+            seen[key][1] += grown
+    for entry, total in seen.values():
+        entry["changes"][0]["description"] = pgettext(
+            "history", "Added %(time)s of playtime"
+        ) % {"time": helpers.minutes_to_hhmm(total)}
+    return kept
 
 
 def work_history(user, medias, media_type):

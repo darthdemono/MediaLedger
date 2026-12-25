@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Playing now shows each song once, its clock moves without waiting for a refresh, and timed lyrics follow along.
+- Visitors see the cover of what is playing.
+- Settings, Advanced has a public address that shared links and feeds use.
+- Last.fm can be connected with a username and password; the password is not stored.
+- The service on your PC shows as connected while it runs, with or without a game.
+- The Journal names what you finished, and Home shows one playtime line per game and day.
+
 - A finish date you typed is no longer replaced when progress reaches the end.
 - HowLongToBeat imports accept dates with no month or day.
 - Releases that only have a date no longer show a made up time.
