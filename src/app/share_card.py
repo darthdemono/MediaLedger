@@ -175,7 +175,8 @@ def _inline(text, marks):
 def _block(line, marks):  # noqa: PLR0911
     """Turn one line outside a code fence into plain text; None drops it."""
     bold, italic = marks[0], marks[1]
-    if re.fullmatch(r"\s*(---+|\*\*\*+|___+)\s*", line):
+    # stripped first: \s* on both sides of a repeat backtracks badly on long blanks
+    if re.fullmatch(r"-{3,}|\*{3,}|_{3,}", line.strip()):
         return RULE
     row = line.lstrip()
     if row.startswith("|") and not row.startswith("||"):  # a table row, not a spoiler
