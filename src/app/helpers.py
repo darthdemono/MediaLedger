@@ -65,6 +65,9 @@ def get_owned_media_or_404(request, media_type, instance_id, *, prefetch=False):
 
 def get_configured_app_url():
     """Return the configured public application origin, if one is available."""
+    if settings.PUBLIC_URL:
+        return settings.PUBLIC_URL.rstrip("/")
+
     for url in getattr(settings, "URLS", []):
         if url:
             return url.rstrip("/")

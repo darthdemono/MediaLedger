@@ -177,6 +177,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "app.middleware.UserLanguageMiddleware",
     "integrations.provider_keys.ProviderKeysMiddleware",
+    "app.middleware.PublicUrlMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "django.contrib.auth.middleware.LoginRequiredMiddleware",
@@ -652,6 +653,8 @@ SELECT2_THEME = "tailwindcss-4"
 # Jellyfin mirror (Availability only). Both must be set to enable it.
 LASTFM_API_KEY = config("LASTFM_API_KEY", default=secret("LASTFM_API_KEY_FILE", ""))
 LASTFM_USER = config("LASTFM_USER", default="")
+# The address others reach this site at, used in links meant to be shared.
+PUBLIC_URL = config("PUBLIC_URL", default="")
 # Sending plays out: the shared secret, and the session key from "Connect Last.fm"
 # Optional: show where a title is on your *arr stack, and request it from Seerr
 RADARR_URL = config("RADARR_URL", default="")
