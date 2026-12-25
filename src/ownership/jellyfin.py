@@ -12,6 +12,7 @@ from app.mixins import disable_fetch_releases
 from app.models import TV, Item, Movie, Sources, Status
 from catalog.models import ExternalId
 from integrations.models import Removed
+from listens import accounts, live
 from ownership.models import Availability
 
 logger = logging.getLogger(__name__)
@@ -43,7 +44,11 @@ def target_user():
     users = get_user_model().objects
     if settings.ML_JELLYFIN_USER:
         return users.get(username=settings.ML_JELLYFIN_USER)
-    return users.order_by("id").first()
+    # the same "server:ml" mapping the history import reads
+    for name in live.parse_map(settings.ML_JELLYFIN_USERS).values():
+        if found := users.filter(username__iexact=name).first():
+            return found
+    return accounts.sync_user()
 
 
 def list_available(user, items, get_metadata=None):

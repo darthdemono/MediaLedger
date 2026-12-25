@@ -1,6 +1,7 @@
 """The story video: a still 9:16 card with timed lyrics scrolling in a fixed box."""
 
 import io
+import shutil
 import subprocess
 import tempfile
 from pathlib import Path
@@ -23,6 +24,15 @@ AUDIO = ("-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", "192k")
 
 class VideoError(Exception):
     """ffmpeg could not make the file."""
+
+
+class NoFfmpegError(VideoError):
+    """ffmpeg is not installed here (the Docker image has it)."""
+
+
+def _need_ffmpeg():
+    if not shutil.which("ffmpeg"):
+        raise NoFfmpegError
 
 
 def _layout(lines):
@@ -74,6 +84,7 @@ def _box(layout, position):
 
 def still(png, start, seconds, sound=None):
     """Return an MP4 of one card that does not move, with the song from start."""
+    _need_ffmpeg()
     seconds = max(SECONDS[0], min(SECONDS[1], seconds))
     tall = f"{share_card.SIZE}:{share_card.STORY_HEIGHT}"
     with tempfile.TemporaryDirectory() as folder:
@@ -143,6 +154,7 @@ def _encode(out, base, top, lines, layout, start, seconds, song):  # noqa: PLR09
         *("-c:v", "libx264", "-preset", "ultrafast", "-crf", "23"),
         *("-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out)),
     ]
+    _need_ffmpeg()
     try:
         with subprocess.Popen(command, stdin=subprocess.PIPE) as ffmpeg:  # noqa: S603
             last, frame = None, b""

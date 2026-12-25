@@ -18,6 +18,7 @@ DOWN = "Navidrome did not answer. Try again later."
 NONE = "No lyrics found for this song."
 MAX_ID_DIGITS, MAX_DIGITS = 11, 5
 FAILED = "The video could not be made. Try a shorter one."
+NO_FFMPEG = "Videos need ffmpeg installed on the server."
 
 
 def _track(request, username, pk):
@@ -148,10 +149,14 @@ def lyrics_video(request, username, pk):
             font=request.GET.get("font", ""),
             sound=sound,
         )
-    except video.VideoError:
-        messages.error(request, FAILED)
+    except video.VideoError as error:
+        messages.error(request, _why(error))
         return redirect("ml_lyrics", username=username, pk=pk)
     return _mp4(track, data)
+
+
+def _why(error):
+    return NO_FFMPEG if isinstance(error, video.NoFfmpegError) else FAILED
 
 
 def _add_details(request, track, media):
@@ -212,8 +217,8 @@ def _still_video(request, username, track):
         )
         try:
             data = video.still(png, start, _number(request, "seconds", 30), sound=sound)
-        except video.VideoError:
-            problem = FAILED
+        except video.VideoError as error:
+            problem = _why(error)
     if problem:
         messages.error(request, problem)
         return redirect("ml_lyrics", username=username, pk=track.pk)
