@@ -2,6 +2,7 @@
 
 import requests
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_not_required, login_required
 from django.core.cache import cache
 from django.db.models import Count, Max
@@ -10,6 +11,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.html import escape
 
+from integrations import provider_keys
+from integrations.unv import UnvSource
 from listens import covers, games_live, live, outbox, reader, tasks
 from listens.accounts import sync_user
 from listens.models import Listen, ListenSource, Release
@@ -83,13 +86,25 @@ def _services(sources, playing, user):
     games = [p for p in playing if p["kind"] == "game"]
     steam = bool(settings.ML_STEAM_USERS)
     jf_on = bool(settings.JELLYFIN_URL and settings.JELLYFIN_NOW_KEY)
+    navidrome = "Library link, live players and play history"
+    if settings.ML_NAVIDROME_DB:
+        navidrome += ", read from its database"
+    if not settings.ML_NAVIDROME_USERS and get_user_model().objects.count() > 1:
+        navidrome = "Set ML_NAVIDROME_USERS: with several accounts, plays go to nobody"
+    vault = next(s for s in provider_keys.SOURCES if isinstance(s, UnvSource))
+    held = vault.values()
     rows = [
+        ("Navidrome", covers.configured(), navidrome, _last(sources, "navidrome")),
         (
-            "Navidrome",
-            covers.configured(),
-            "Library link, live players and play history"
-            + (", read from its database" if settings.ML_NAVIDROME_DB else ""),
-            _last(sources, "navidrome"),
+            "UnENVerse",
+            bool(held),
+            vault.problem
+            or (
+                f"{len(held)} provider keys read from the vault"
+                if held
+                else "Set UNV_URL to read provider keys from a vault"
+            ),
+            None,
         ),
         ("Jellyfin", jf_on, "Video and music sessions playing now", None),
         (

@@ -39,6 +39,13 @@ ml story --user you --track 4007 --from 1:02 --seconds 60 \
   --sound none --commentary --detail composer --detail file --out story.mp4
 ```
 
+## Reading your history from another tool
+
+Tools such as Dossify need not open the database file. With an API key,
+`/api/v1/diary`, `/api/v1/journal`, `/api/v1/listens` and
+`/api/v1/exports/<name>` return the same records over HTTP, so they work with
+PostgreSQL and from another machine.
+
 ## Audit
 
 `ml audit --user you` lists the last 50 command line and MCP calls.

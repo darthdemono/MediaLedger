@@ -15,6 +15,7 @@
 - Bengali, Devanagari, Gurmukhi and Arabic text shows on share cards and videos.
 - The share button on a song comment opens every option: video, lyric card and picture card.
 - `manage.py ml card` and `ml story` make the same pictures and videos from the command line.
+- Connections shows the UnENVerse vault and why a read failed, and warns when several accounts have no Navidrome mapping.
 - `manage.py ml web` does anything a page or button does, and `ml routes` lists them all.
 - Videos say ffmpeg is missing when it is; album mirrors follow the account mapping instead of the first account.
 - New status "Waiting": caught up, and the rest is not out yet. It has its own shelf on Home and returns to Up next when something new airs.
