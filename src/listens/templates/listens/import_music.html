@@ -17,7 +17,7 @@
     </form>
     <div class="grid sm:grid-cols-2 gap-3 text-gray-400">
       {% for key, label, how in adapters %}<div class="rounded-lg bg-[#2c3136] p-4"><div class="text-gray-200 font-medium mb-1">{{ label }}</div>{{ how }}</div>{% endfor %}
-      <div class="rounded-lg bg-[#2c3136] p-4"><div class="text-gray-200 font-medium mb-1">Live scrobbling</div>Navidrome: <code>ND_LISTENBRAINZ_BASEURL=http://medialedger:8000/1/</code> with your API token. See Connections.</div>
+      <div class="rounded-lg bg-[#2c3136] p-4"><div class="text-gray-200 font-medium mb-1">Live scrobbling</div>Navidrome: set <code>ND_LISTENBRAINZ_BASEURL</code> to an address it can reach this server at, such as <code class="break-all">{{ request.scheme }}://{{ request.get_host }}/1/</code>, and use your API token. See Connections.</div>
     </div>
     <p class="text-gray-500">The same listen seen twice is stored once, so repeating an import or mixing sources is safe.</p>
   </div>
