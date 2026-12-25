@@ -60,6 +60,7 @@ def playing(request):
         return _error(400, "Invalid JSON: needs a title.")
     _mark_seen(user)
     label = _label(body)
+    title = playtime.display(user, title)
     now = timezone.now()
     # Sessions whose watcher went quiet count up to their last heartbeat.
     ended = playtime.close_stale(user, label, now - timedelta(seconds=HEARTBEAT))
@@ -118,10 +119,7 @@ def alive(row):
 
 def _cover(user, title):
     """Return the cover of the game you track under this name, or an empty string."""
-    game = (
-        Game.objects.filter(user=user, item__title__iexact=title).first()
-        or Game.objects.filter(user=user, item__title__istartswith=title).first()
-    )
+    game = playtime.tracked(user, title)
     image = game.item.image if game else ""
     if image and image != settings.IMG_NONE:
         return image
