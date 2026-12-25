@@ -1,5 +1,6 @@
 """Playing now, shared links, Last.fm login and the service state."""
 
+from datetime import UTC, datetime
 from unittest import mock
 
 from django.contrib.auth import get_user_model
@@ -8,7 +9,8 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from integrations.models import ProviderKey
-from listens import games_live, live, lyrics
+from listens import games_live, live, lyrics, tasks
+from listens.models import Listen, ListenSource
 
 
 def _item(title, artist, source):
@@ -72,6 +74,21 @@ class NowIssueTests(TestCase):
             headers={"authorization": f"Token {self.user.token}"},
         )
         self.assertTrue(games_live.seen(self.user))
+
+    def test_first_lastfm_sync_starts_after_the_koito_history(self):
+        """An imported history is not fetched again."""
+        listen = Listen.objects.create(
+            user=self.user,
+            artist="a",
+            track="t",
+            listened_at=datetime(2026, 1, 1, tzinfo=UTC),
+        )
+        ListenSource.objects.create(listen=listen, source="koito")
+        with mock.patch("listens.tasks.sync_lastfm") as sync:
+            tasks.sync_lastfm_job()
+        self.assertEqual(
+            sync.call_args.args[-1], int(listen.listened_at.timestamp()) + 1
+        )
 
     def test_synced_lyrics_are_in_seconds(self):
         """Timed lines come out in seconds."""

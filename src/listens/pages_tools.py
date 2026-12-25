@@ -10,7 +10,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.html import escape
 
-from listens import covers, games_live, live, outbox, reader
+from listens import covers, games_live, live, outbox, reader, tasks
 from listens.accounts import sync_user
 from listens.models import Listen, ListenSource, Release
 from listens.reactions import REACTIONS
@@ -113,7 +113,9 @@ def _services(sources, playing, user):
             "Last.fm",
             bool(settings.LASTFM_API_KEY and settings.LASTFM_USER),
             (
-                f"Hourly history sync for {settings.LASTFM_USER}"
+                "Scrobbling works. Last.fm refuses history without a Pro subscription"
+                if cache.get(tasks.LASTFM_REFUSED)
+                else f"Hourly history sync for {settings.LASTFM_USER}"
                 if settings.LASTFM_USER
                 else "Log in below to sync and scrobble"
             ),
