@@ -165,6 +165,7 @@ class Progress(models.Model):
         IN_PROGRESS = "In progress", "In progress"
         COMPLETED = "Completed", "Completed"
         PAUSED = "Paused", "Paused"
+        WAITING = "Waiting", "Waiting"
         DROPPED = "Dropped", "Dropped"
         BACKLOG = "Backlog", "Backlog"
         WISHLIST = "Wishlist", "Wishlist"

@@ -341,6 +341,14 @@ STATUS_CONFIG = {
         "button_color": COLORS["orange"]["button"],
         "icon": "app/icons/states/paused.svg",
     },
+    Status.WAITING.value: {
+        "text_color": COLORS["cyan"]["text"],
+        "stats_color": COLORS["cyan"]["hex"],
+        "background_color": COLORS["cyan"]["background"],
+        "background_color_strong": COLORS["cyan"]["background_strong"],
+        "button_color": COLORS["cyan"]["button"],
+        "icon": "app/icons/states/waiting.svg",
+    },
     Status.PLANNING.value: {
         "text_color": COLORS["sky"]["text"],
         "stats_color": COLORS["sky"]["hex"],
@@ -604,6 +612,7 @@ def get_journal_accent(accent):
 # owning without playing. The Steam import lists unplayed games as Owned.
 GAME_STATUSES = (
     Status.IN_PROGRESS.value,
+    Status.WAITING.value,
     Status.PAUSED.value,
     Status.DROPPED.value,
     Status.COMPLETED.value,
@@ -615,6 +624,7 @@ GAME_STATUSES = (
 )
 BASIC_STATUSES = (
     Status.IN_PROGRESS.value,
+    Status.WAITING.value,
     Status.COMPLETED.value,
     Status.PLANNING.value,
     Status.PAUSED.value,

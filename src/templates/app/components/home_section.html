@@ -5,9 +5,11 @@
   <div class="space-y-4">
     <div class="flex items-center justify-between gap-4">
       <div class="flex items-center gap-3">
-        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#39404b] {% if section.key == Status.IN_PROGRESS.value %}{{ Status.IN_PROGRESS.value|status_color }}{% else %}{{ Status.PLANNING.value|status_color }}{% endif %}">
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#39404b] {{ section.key|status_color }}">
           {% if section.key == Status.IN_PROGRESS.value %}
             {% include "app/icons/states/in-progress.svg" with classes="h-5 w-5" %}
+          {% elif section.key == Status.WAITING.value %}
+            {% include "app/icons/states/waiting.svg" with classes="h-5 w-5" %}
           {% else %}
             {% include "app/icons/states/planning.svg" with classes="h-5 w-5" %}
           {% endif %}

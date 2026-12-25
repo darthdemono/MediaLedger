@@ -15,6 +15,7 @@ MAL_STATUS = {
     Status.IN_PROGRESS: "Watching",
     Status.ENDLESS: "Watching",
     Status.ACTIVE: "Watching",
+    Status.WAITING: "Watching",
     Status.PAUSED: "On-Hold",
     Status.LAPSED: "On-Hold",
     Status.DROPPED: "Dropped",
@@ -176,6 +177,7 @@ def simkl_csv(user):
 GOODREADS_SHELF = {
     Status.COMPLETED: "read",
     Status.IN_PROGRESS: "currently-reading",
+    Status.WAITING: "currently-reading",
     Status.PLANNING: "to-read",
     Status.BACKLOG: "to-read",
     Status.WISHLIST: "to-read",

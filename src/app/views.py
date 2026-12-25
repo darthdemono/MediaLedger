@@ -124,7 +124,17 @@ def home(request):
                 hide_unreleased=hide_unreleased,
             ),
         )
-        for section_key in (Status.IN_PROGRESS.value, Status.PLANNING.value)
+        for section_key in (
+            Status.IN_PROGRESS.value,
+            Status.WAITING.value,
+            Status.PLANNING.value,
+        )
+    ]
+    # an empty waiting shelf says nothing, so it is not shown at all
+    home_sections = [
+        section
+        for section in home_sections
+        if section["key"] != Status.WAITING.value or section["media_types"]
     ]
 
     context = {

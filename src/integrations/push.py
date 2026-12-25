@@ -23,6 +23,7 @@ GUARD = 600  # seconds a pushed Jellyfin item is ignored when its webhook echoes
 ANILIST_STATUS = {
     Status.COMPLETED.value: "COMPLETED",
     Status.IN_PROGRESS.value: "CURRENT",
+    Status.WAITING.value: "CURRENT",
     Status.PLANNING.value: "PLANNING",
     Status.PAUSED.value: "PAUSED",
     Status.DROPPED.value: "DROPPED",

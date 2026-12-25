@@ -52,6 +52,7 @@ MEDIA_STATUS_MAP = {
     Status.ACTIVE.value: 10,
     Status.LAPSED.value: 11,
     Status.RETIRED.value: 12,
+    Status.WAITING.value: 13,
 }
 
 MEDIA_STATUS_CHOICES = [

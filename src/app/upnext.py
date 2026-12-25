@@ -5,7 +5,7 @@ from datetime import timedelta
 from django.apps import apps
 from django.utils import timezone
 
-from app.models import MediaTypes, Status
+from app.models import ONGOING_STATUSES, MediaTypes
 from events.models import Event, SentinelDatetime
 
 WEEK = 7
@@ -13,7 +13,10 @@ ROWS = 12
 
 
 def up_next(user):
-    """List shows in progress with unwatched aired episodes, latest air first."""
+    """List followed shows with unwatched aired episodes, latest air first.
+
+    A show you are waiting on turns up here by itself once something new is out.
+    """
     now = timezone.now()
     enabled = user.get_enabled_media_types()
     rows = []
@@ -25,7 +28,7 @@ def up_next(user):
             continue
         model = apps.get_model("app", media_type)
         watching = model.objects.filter(
-            user=user, status=Status.IN_PROGRESS.value
+            user=user, status__in=ONGOING_STATUSES
         ).select_related("item")
         for media in watching:
             behind = list(

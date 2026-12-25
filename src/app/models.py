@@ -999,6 +999,8 @@ class Status(models.TextChoices):
     IN_PROGRESS = "In progress", _("In Progress")
     PLANNING = "Planning", _("Planning")
     PAUSED = "Paused", _("Paused")
+    # caught up with what exists; the rest is not out yet
+    WAITING = "Waiting", _("Waiting")
     DROPPED = "Dropped", _("Dropped")
     BACKLOG = "Backlog", _("Backlog")
     WISHLIST = "Wishlist", _("Wishlist")
@@ -1010,9 +1012,13 @@ class Status(models.TextChoices):
     RETIRED = "Retired", _("Retired")
 
 
+# Still being followed: new progress on these leaves the status as it is.
+ONGOING_STATUSES = frozenset({Status.IN_PROGRESS.value, Status.WAITING.value})
+
 # Statuses that never carry an end date: nothing has finished.
 NO_END_STATUSES = frozenset(
     {
+        Status.WAITING.value,
         Status.PLANNING.value,
         Status.BACKLOG.value,
         Status.WISHLIST.value,
@@ -1806,7 +1812,7 @@ class Season(Media):
         if not episodes:
             return 0
 
-        if self.status == Status.IN_PROGRESS.value:
+        if self.status in ONGOING_STATUSES:
             # Sort by most recently watched, then by episode number
             sorted_episodes = sorted(
                 episodes,
@@ -2141,7 +2147,7 @@ class Episode(models.Model):
                     level=UserMessageLevel.SUCCESS,
                 )
 
-        elif self.related_season.status != Status.IN_PROGRESS.value:
+        elif self.related_season.status not in ONGOING_STATUSES:
             self.related_season.status = Status.IN_PROGRESS.value
             bulk_update_with_history(
                 [self.related_season],
@@ -2153,7 +2159,7 @@ class Episode(models.Model):
             self.related_season.related_tv._handle_completed_season(season_number)
         elif (
             not is_finale
-            and self.related_season.related_tv.status != Status.IN_PROGRESS.value
+            and self.related_season.related_tv.status not in ONGOING_STATUSES
         ):
             self.related_season.related_tv.status = Status.IN_PROGRESS.value
             bulk_update_with_history(

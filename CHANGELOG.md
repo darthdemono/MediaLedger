@@ -15,6 +15,10 @@
 - Bengali, Devanagari, Gurmukhi and Arabic text shows on share cards and videos.
 - The share button on a song comment opens every option: video, lyric card and picture card.
 - `manage.py ml card` and `ml story` make the same pictures and videos from the command line.
+- `manage.py ml web` does anything a page or button does, and `ml routes` lists them all.
+- Videos say ffmpeg is missing when it is; album mirrors follow the account mapping instead of the first account.
+- New status "Waiting": caught up, and the rest is not out yet. It has its own shelf on Home and returns to Up next when something new airs.
+- A short launcher title ("Bloodborne") now finds the game you track, without mixing up two games of one series.
 - Your song rating shows on commentary cards and story videos.
 - Lyric cards take five lines, and a comment on a song has "Share with lyrics".
 - Last.fm says so when it refuses history without a Pro subscription; scrobbling is unaffected.

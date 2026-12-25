@@ -55,6 +55,7 @@ class MediaStatusChoices(models.TextChoices):
     IN_PROGRESS = Status.IN_PROGRESS.value, Status.IN_PROGRESS.label
     PLANNING = Status.PLANNING.value, Status.PLANNING.label
     PAUSED = Status.PAUSED.value, Status.PAUSED.label
+    WAITING = Status.WAITING.value, Status.WAITING.label
     DROPPED = Status.DROPPED.value, Status.DROPPED.label
     BACKLOG = Status.BACKLOG.value, Status.BACKLOG.label
     WISHLIST = Status.WISHLIST.value, Status.WISHLIST.label

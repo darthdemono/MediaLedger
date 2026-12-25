@@ -29,6 +29,7 @@ class StatusesPerType(TestCase):
             values,
             [
                 "In progress",
+                "Waiting",
                 "Paused",
                 "Dropped",
                 "Completed",
@@ -45,11 +46,12 @@ class StatusesPerType(TestCase):
         labels = dict(config.statuses_for(MediaTypes.GAME.value))
         self.assertEqual(str(labels["In progress"]), "Playing")
 
-    def test_other_types_keep_the_basic_five(self):
+    def test_other_types_keep_the_basic_six(self):
         """A movie has no owned, backlog or endless status."""
         values = {v for v, _label in config.statuses_for(MediaTypes.MOVIE.value)}
         self.assertEqual(
-            values, {"In progress", "Completed", "Planning", "Paused", "Dropped"}
+            values,
+            {"In progress", "Waiting", "Completed", "Planning", "Paused", "Dropped"},
         )
 
     def test_no_status_offered_is_missing_a_config(self):
