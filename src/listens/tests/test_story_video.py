@@ -10,11 +10,11 @@ from unittest import mock, skipUnless
 
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
-from django.test import TestCase, override_settings
+from django.test import RequestFactory, TestCase, override_settings
 
 from app import share_card
 from listens import lyrics, pages_lyrics, video
-from listens.models import Note, Track
+from listens.models import Note, Take, Track
 
 LINES = [[0.0, "first line"], [2.0, ""], [4.0, "a much longer line " * 5]]
 
@@ -99,6 +99,16 @@ class StoryVideoTests(TestCase):
                 )
             self.assertEqual(Path(path).read_bytes()[1:4], b"PNG")
         self.assertTrue(json.loads(out.getvalue())["ok"])
+
+    def test_commentary_carries_your_rating(self):
+        """The song's rating goes on the card with your words, and only then."""
+        Take.objects.create(user=self.user, track=self.track, rating=9, text="w")
+        for mode, score in (("commentary", 9), ("lyrics", None)):
+            media, _cover = lyrics.card(self.track, ["a"], "")
+            request = RequestFactory().get("/", {"mode": mode})
+            request.user = self.user
+            pages_lyrics._add_details(request, self.track, media)
+            self.assertEqual(media.score, score)
 
     def test_the_asked_note_wins(self):
         """Sharing from a comment uses that comment."""

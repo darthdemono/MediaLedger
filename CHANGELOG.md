@@ -15,6 +15,7 @@
 - Bengali, Devanagari, Gurmukhi and Arabic text shows on share cards and videos.
 - The share button on a song comment opens every option: video, lyric card and picture card.
 - `manage.py ml card` and `ml story` make the same pictures and videos from the command line.
+- Your song rating shows on commentary cards and story videos.
 - Lyric cards take five lines, and a comment on a song has "Share with lyrics".
 - Last.fm says so when it refuses history without a Pro subscription; scrobbling is unaffected.
 - The first Last.fm sync starts where the imported Koito history ends.

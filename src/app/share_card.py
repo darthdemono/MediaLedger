@@ -696,7 +696,7 @@ def _draw_card(media, user, *, spoilers=False, cover=None, story=False):  # noqa
     for index, row in enumerate(details):  # under the artist, beside the cover
         _put(
             draw,
-            (left, y + 62 + DETAIL_STEP * index),
+            (left, top + len(tlines) * int(tsize * 1.15) + 62 + DETAIL_STEP * index),
             row,
             _font("Bold", DETAIL_SIZE, row),
             fill=(214, 219, 226),

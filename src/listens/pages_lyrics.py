@@ -155,6 +155,9 @@ def lyrics_video(request, username, pk):
 
 
 def _add_details(request, track, media):
+    if request.GET.get("mode") == "commentary":  # your rating goes with your words
+        take = Take.objects.filter(user=request.user, track=track).first()
+        media.score = take.rating if take else None
     media.card_rows = lyrics.details(track, request.GET.getlist("detail"))
 
 

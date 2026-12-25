@@ -8,7 +8,7 @@ from PIL import Image, UnidentifiedImageError
 
 from app import share_card
 from listens import covers
-from listens.models import Listen, Release
+from listens.models import Listen, Release, Take
 from listens.reactions import REACTIONS
 
 
@@ -97,7 +97,13 @@ def note_card(note):
     track = note.track
     meta = ["Song comment", track.artist_text, dict(REACTIONS).get(note.reaction, "")]
     count = Listen.objects.filter(user=note.user, deleted_at=None, song=track).count()
+    take = Take.objects.filter(user=note.user, track=track).first()
     media = _media(
-        track.title, meta, note.text, None, note.created_at, [_plays_text(count)]
+        track.title,
+        meta,
+        note.text,
+        take.rating if take else None,
+        note.created_at,
+        [_plays_text(count)],
     )
     return media, release_cover(track.release)
