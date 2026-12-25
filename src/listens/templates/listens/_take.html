@@ -8,7 +8,7 @@
         {% if take.loved %}<span>loved</span>{% endif %}
         {% for tag in take.tags %}<span>#{{ tag }}</span>{% endfor %}
       </div>
-      {% if take.text %}<p class="text-sm mt-1" style="white-space: pre-wrap">{{ take.text|spoilers }}</p>{% endif %}
+      {% if take.text %}<div class="text-sm mt-1 ml-md">{{ take.text|md }}</div>{% endif %}
     </section>
   {% endif %}
 {% else %}
@@ -21,7 +21,7 @@
         <input name="rating" inputmode="decimal" placeholder="{{ user|rating_hint }}" value="{{ take.rating|rating_input:user }}" class="w-24">
       </label>
       <label><input type="checkbox" name="loved" {% if take.loved %}checked{% endif %}> Loved</label>
-      <label>Tags <input name="tags" value="{{ take.tags|join:', ' }}" placeholder="mood, place, era"></label>
+      <label class="flex w-full min-w-0 items-center gap-2">Tags <input class="min-w-0 flex-1" name="tags" value="{{ take.tags|join:', ' }}" placeholder="mood, place, era"></label>
       <label>Who can read it <select name="visibility" title="Who can read this" aria-label="Who can read this"><option value="private">Only me</option><option value="public"{% if take.visibility == "public" or not take and user.commentary_public %} selected{% endif %}>Public</option></select></label>
     </div>
     <textarea name="text" placeholder="What do you think of it?">{{ take.text }}</textarea>

@@ -7,6 +7,7 @@ import re
 from bisect import bisect_right
 from contextvars import ContextVar
 from decimal import Decimal
+from functools import lru_cache
 from pathlib import Path
 
 import requests
@@ -49,6 +50,11 @@ DIM = (255, 255, 255, 50)
 GREY = (170, 176, 184)
 SPOILER = (96, 104, 118)
 ELLIPSIS, BULLET, DOT = chr(0x2026), chr(0x2022), chr(0xB7)
+# style bits in a mask digit, and the marks _plain leaves for all but HIDE
+HIDE, BOLD, ITALIC, STRIKE, CODE = 1, 2, 4, 8, 16
+MARKS = (chr(1), chr(2), chr(4), chr(5))  # in bit order; none counts as a space
+CODE_FILL = (70, 78, 90)
+RULE = chr(0x2014) * 12
 SUFFIX = {
     formatters.TEN: "/10",
     formatters.TEN_DECIMAL: "/10",
@@ -68,6 +74,59 @@ def _has_cjk(text):
     return any(lo <= ord(c) <= hi for c in text for lo, hi in CJK_RANGES)
 
 
+# scripts the card fonts have no letters for; each has its own bundled Noto file
+SCRIPTS = (
+    (0x0600, 0x06FF, "Arabic"),
+    (0x0750, 0x077F, "Arabic"),
+    (0x0900, 0x097F, "Devanagari"),
+    (0x0980, 0x09FF, "Bengali"),
+    (0x0A00, 0x0A7F, "Gurmukhi"),
+)
+BIG_TEXT = 40
+DETAIL_SIZE, DETAIL_STEP = 26, 36  # song details beside the cover
+SCRIPT_WEIGHT = 600  # only the weight axis goes this high; width stays put
+SHARED_MARKS = (0x0964, 0x0965, 0x200C, 0x200D)  # stay with the run they follow
+
+
+@lru_cache(maxsize=64)
+def _script_font(script, size):
+    font = ImageFont.truetype(str(FONTS / f"NotoSans{script}.ttf"), size)
+    axes = font.get_variation_axes()
+    font.set_variation_by_axes(
+        [SCRIPT_WEIGHT if a["maximum"] > SCRIPT_WEIGHT else a["default"] for a in axes]
+    )
+    return font
+
+
+def _runs(text, font):
+    """Split text into (part, font) so every script is drawn with its letters."""
+    runs, last = [], None
+    for char in text:
+        code = ord(char)
+        script = next((s for lo, hi, s in SCRIPTS if lo <= code <= hi), None)
+        if code in SHARED_MARKS and runs:
+            script = last
+        if runs and script == last:
+            runs[-1][0] += char
+        else:
+            runs.append([char, script])
+        last = script
+    return [(part, _script_font(s, font.size) if s else font) for part, s in runs]
+
+
+def _length(draw, text, font):
+    return sum(draw.textlength(part, font=face) for part, face in _runs(text, font))
+
+
+def _put(draw, xy, text, font, **style):
+    """Like draw.text, one baseline, a fitting font for each script."""
+    x, y = xy
+    base = y + font.getmetrics()[0]
+    for part, face in _runs(text, font):
+        draw.text((x, base), part, font=face, anchor="ls", **style)
+        x += draw.textlength(part, font=face)
+
+
 def _font(name, size, text=""):
     """Return the chosen font, or the CJK subset for Japanese or Korean text."""
     if _has_cjk(text):
@@ -85,21 +144,77 @@ def _font(name, size, text=""):
     return ImageFont.truetype(str(FONTS / f"NotoSans-{name}.ttf"), size)
 
 
-def _plain(text):
-    """Turn the Markdown of a comment into plain paragraphs."""
-    text = re.sub(r"```[\s\S]*?```", "", str(text or "").replace("\r", ""))
+# *one* or _one_, not inside a word
+ITALIC_MD = (
+    r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])"
+    r"|(?<![\w_])_(?!\s)(.+?)(?<!\s)_(?![\w_])"
+)
+
+
+def _inline(text, marks):
+    """Swap one line's inline Markdown for style marks (or nothing)."""
+    bold, italic, strike, code = marks
     text = re.sub(r"!?\[([^\[\]]*)\]\([^()]*\)", r"\1", text)
-    text = re.sub(r"^\s{0,3}(#{1,6}|>)\s?", "", text, flags=re.MULTILINE)
-    text = re.sub(r"^\s*[-*+]\s+", BULLET + " ", text, flags=re.MULTILINE)
-    text = re.sub(r"(\*\*|__|\*|`)", "", text)
-    return re.sub(r"\n{3,}", "\n\n", text).strip()
+    parts = re.split(r"`([^`]+)`", text)  # odd parts are code, left as typed
+    swaps = (
+        (r"\*\*\*(.+?)\*\*\*", f"{bold}{italic}\\1{italic}{bold}"),
+        (r"\*\*(.+?)\*\*|__(.+?)__", f"{bold}\\1\\2{bold}"),
+        (r"~~(.+?)~~", f"{strike}\\1{strike}"),
+        (ITALIC_MD, f"{italic}\\1\\2{italic}"),
+        (r"\*\*|__|~~|`", ""),
+    )
+    for index in range(len(parts)):
+        if index % 2:
+            parts[index] = f"{code}{parts[index]}{code}"
+            continue
+        for pattern, swap in swaps:
+            parts[index] = re.sub(pattern, swap, parts[index])
+    return "".join(parts)
+
+
+def _block(line, marks):  # noqa: PLR0911
+    """Turn one line outside a code fence into plain text; None drops it."""
+    bold, italic = marks[0], marks[1]
+    if re.fullmatch(r"\s*(---+|\*\*\*+|___+)\s*", line):
+        return RULE
+    row = line.lstrip()
+    if row.startswith("|") and not row.startswith("||"):  # a table row, not a spoiler
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if all(re.fullmatch(r":?-{2,}:?", c) for c in cells):
+            return None
+        return "  |  ".join(_inline(c, marks) for c in cells)
+    if head := re.match(r"^\s{0,3}#{1,6}\s+(.*)", line):
+        # the whole heading is bold, so bold inside it must not switch it off
+        return f"{bold}{_inline(head[1].replace('**', ''), marks)}{bold}"
+    if quote := re.match(r"^\s{0,3}>\s?(.*)", line):
+        return f"| {italic}{_inline(quote[1], marks)}{italic}"
+    if bullet := re.match(r"^\s*[-*+]\s+(.*)", line):
+        return f"{BULLET} {_inline(bullet[1], marks)}"
+    return _inline(line, marks)
+
+
+def _plain(text, *, rich=False):
+    """Turn the Markdown of a comment into plain paragraphs.
+
+    With rich, style marks are left in for _tokens: bold, italic, strike, code.
+    """
+    marks = MARKS if rich else ("", "", "", "")
+    out, fenced = [], False
+    for line in str(text or "").replace("\r", "").split("\n"):
+        if line.lstrip().startswith("```"):
+            fenced = not fenced
+        elif fenced:
+            out.append(f"{marks[3]}{line}{marks[3]}" if line else "")
+        elif (done := _block(line, marks)) is not None:
+            out.append(done)
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip()
 
 
 def _tokens(para):
-    """Split into (word, mask) pairs; mask has one 1 per ||hidden|| character.
+    """Split into (word, mask) pairs, one mask digit per character.
 
-    A lone || stays text. Punctuation outside the tags keeps its mask of 0, so it
-    stays visible and sits exactly where it does in the revealed text.
+    The digit adds up HIDE (||spoiler||), BOLD, ITALIC, STRIKE and CODE; a lone
+    || stays text, and punctuation outside the tags stays visible.
     """
     parts = para.split("||")
     pairs = (len(parts) - 1) // 2
@@ -113,12 +228,21 @@ def _tokens(para):
         segs += [(tail, False)] if tail else []
     text = "".join(s for s, _ in segs)
     mask = "".join(("1" if h else "0") * len(s) for s, h in segs)
+    if any(mark in text for mark in MARKS):
+        kept, styled, style = [], [], 0
+        for char, hidden in zip(text, mask, strict=True):
+            if char in MARKS:
+                style ^= 2 << MARKS.index(char)
+                continue
+            kept.append(char)
+            styled.append(chr(ord(hidden) + style))
+        text, mask = "".join(kept), "".join(styled)
     return [(m.group(), mask[m.start() : m.end()]) for m in re.finditer(r"[^ ]+", text)]
 
 
 def _width(draw, tokens, font):
     space = draw.textlength(" ", font=font)
-    return sum(draw.textlength(w, font=font) for w, _ in tokens) + space * max(
+    return sum(_length(draw, w, font) for w, _ in tokens) + space * max(
         len(tokens) - 1, 0
     )
 
@@ -135,13 +259,13 @@ def _wrap(draw, text, font, width):
             if line:
                 lines.append(line)
             rest, mask = token
-            while draw.textlength(rest, font=font) > width:  # CJK or a huge word
+            while _length(draw, rest, font) > width:  # CJK or a huge word
                 # halve towards the longest fit: a long run has no spaces to use
                 cut = max(
                     bisect_right(
                         range(1, len(rest)),
                         width,
-                        key=lambda n: draw.textlength(rest[:n], font=font),
+                        key=lambda n: _length(draw, rest[:n], font),
                     ),
                     1,
                 )
@@ -177,6 +301,46 @@ def _fit(draw, text, name, box, sizes, spacing=1.28, *, grow=0):
     return font, lines, smallest
 
 
+def _draw_run(draw, xy, text, font, size, ink, style):  # noqa: PLR0917
+    """Draw characters of one style; bold and italic are made from the same font."""
+    x, y = xy
+    wide = _length(draw, text, font)
+    # large card text is already bold, so it needs a thicker outline to show
+    heavy = (2 if size >= BIG_TEXT else 1) if style & BOLD else 0
+    if style & CODE:
+        draw.rounded_rectangle(
+            (x - 4, y + size * 0.1, x + wide + 4, y + size * 1.2), 6, fill=CODE_FILL
+        )
+    stroke = {"stroke_width": heavy, "stroke_fill": 255}
+    if style & ITALIC:
+        lean = size // 4
+        mask = Image.new("L", (math.ceil(wide) + size, int(size * 1.7)))
+        _put(ImageDraw.Draw(mask), (lean, 0), text, font, fill=255, **stroke)
+        mask = mask.transform(
+            mask.size,
+            Image.Transform.AFFINE,
+            (1, 0.22, -0.22 * size, 0, 1, 0),
+            resample=Image.Resampling.BILINEAR,
+        )
+        draw.bitmap((round(x) - lean, round(y)), mask, fill=ink)
+    else:
+        _put(draw, xy, text, font, fill=ink, stroke_width=heavy, stroke_fill=ink)
+    if style & STRIKE:
+        mid = y + size * 0.68
+        draw.line((x, mid, x + wide, mid), fill=ink, width=max(2, size // 14))
+
+
+def _detail_lines(draw, rows, width):
+    """Wrap every song detail to the column beside the cover; nothing is cut."""
+    lines = []
+    for row in rows:
+        font = _font("Bold", DETAIL_SIZE, row)
+        lines.extend(
+            " ".join(word for word, _ in line) for line in _wrap(draw, row, font, width)
+        )
+    return lines
+
+
 def _draw_line(draw, xy, line, font, size, *, reveal=False, ink=INK):
     """Draw words; hidden characters become grey bars (or plain text if reveal).
 
@@ -191,18 +355,19 @@ def _draw_line(draw, xy, line, font, size, *, reveal=False, ink=INK):
             j = i
             while j < len(word) and mask[j] == mask[i]:
                 j += 1
-            x0 = x + draw.textlength(word[:i], font=font)
-            x1 = x + draw.textlength(word[:j], font=font)
-            if mask[i] == "1" and not reveal:
+            x0 = x + _length(draw, word[:i], font)
+            x1 = x + _length(draw, word[:j], font)
+            style = ord(mask[i]) - ord("0")
+            if style & HIDE and not reveal:
                 if i == 0 and joined:  # one bar across the space between words
                     spans[-1][1] = x1
                 else:
                     spans.append([x0, x1])
             else:
-                draw.text((x0, y), word[i:j], font=font, fill=ink)
+                _draw_run(draw, (x0, y), word[i:j], font, size, ink, style)
             i = j
-        joined = mask[-1:] == "1"
-        x += draw.textlength(word, font=font) + space
+        joined = bool(mask) and bool((ord(mask[-1]) - ord("0")) & HIDE)
+        x += _length(draw, word, font) + space
     for x0, x1 in spans:
         draw.rounded_rectangle(
             (x0, y + size * 0.2, x1, y + size * 1.02), size * 0.18, fill=SPOILER
@@ -382,7 +547,7 @@ def _draw_card(media, user, *, spoilers=False, cover=None, story=False):  # noqa
     canvas = Image.new("RGBA", (SIZE, STORY_HEIGHT + MAX_EXTRA), (0, 0, 0, 0))
     draw = ImageDraw.Draw(canvas)
     verbatim = getattr(media, "verbatim", False)
-    comment = media.notes if verbatim else _plain(media.notes)
+    comment = media.notes if verbatim else _plain(media.notes, rich=True)
     scale = getattr(user, "rating_scale", formatters.TEN)
     scored = media.score is not None and (not user.hide_zero_rating or media.score > 0)
 
@@ -403,6 +568,9 @@ def _draw_card(media, user, *, spoilers=False, cover=None, story=False):  # noqa
     ]
     meta_text = f"  {DOT}  ".join(p for p in meta if p)
     text_h = int(len(tlines) * tsize * 1.15) + 14 + 46  # title lines, gap, meta line
+    details = _detail_lines(draw, getattr(media, "card_rows", []), width)
+    if details:
+        text_h += 8 + DETAIL_STEP * len(details)
     # The header is as tall as its content, so no empty gap sits above the rating.
     base_h = max(cover_h, text_h + 30 + 175 if scored else text_h)
     facts = getattr(media, "card_facts", None)
@@ -414,7 +582,28 @@ def _draw_card(media, user, *, spoilers=False, cover=None, story=False):  # noqa
     aside = getattr(media, "aside", "")
     top, page_h, extra, panel_h = MARGIN, STORY_HEIGHT if story else SIZE, 0, 0
     above = below = MARGIN
-    if comment:
+    box = getattr(media, "lyric_box", 0)  # video: an empty box the lyrics move in
+    if box:
+        story, page_h = True, STORY_HEIGHT
+        above, below = ASIDE_TOP, ASIDE_BOTTOM
+        panels = [(None, [], 0, box, (0, 0, 0, 120), INK)]
+        panel_h = box
+        if aside:
+            free = page_h - above - below - 56 - header_h - 44 - box - ASIDE_GAP
+            font, lines, fsize = _fit(
+                draw,
+                aside,
+                "Regular",
+                (SIZE - 2 * MARGIN - 2 * pad, max(free - 2 * pad, 80)),
+                ASIDE_SIZES,
+            )
+            height = len(lines) * int(fsize * step_k) + 2 * pad
+            panels.append((font, lines, fsize, height, (255, 255, 255, 30), ASIDE_INK))
+            panel_h += height + ASIDE_GAP
+        spare = page_h - below - 56 - (above + header_h + 44 + panel_h)
+        top = above + max(0, spare // 2)
+        media.box_top = top + header_h + 44
+    elif comment:
         wide = SIZE - 2 * MARGIN - 2 * pad
         head = header_h + 44  # header, then the gap above the panel
 
@@ -490,10 +679,11 @@ def _draw_card(media, user, *, spoilers=False, cover=None, story=False):  # noqa
     for line in tlines:
         _draw_line(draw, (left, y), line, tfont, tsize)
         y += int(tsize * 1.15)
-    draw.text(
+    _put(
+        draw,
         (left, y + 14),
         meta_text,
-        font=_font("Regular", 30, meta_text),
+        _font("Regular", 30, meta_text),
         fill=(190, 196, 204),
     )
     if scored:
@@ -502,15 +692,22 @@ def _draw_card(media, user, *, spoilers=False, cover=None, story=False):  # noqa
         label = formatters.display(media.score, scale) + SUFFIX.get(scale, "")
         draw.text((left, y + 80), label, font=_font("ExtraBold", 84), fill=GOLD)
 
+    for index, row in enumerate(details):  # under the artist, beside the cover
+        _put(
+            draw,
+            (left, y + 62 + DETAIL_STEP * index),
+            row,
+            _font("Bold", DETAIL_SIZE, row),
+            fill=(214, 219, 226),
+        )
+
     if facts_text:  # ID or username, play time: one line above the comment
         ffont = _font("Bold", 22, facts_text)
         for size in range(34, 21, -2):
             ffont = _font("Bold", size, facts_text)
-            if draw.textlength(facts_text, font=ffont) <= SIZE - 2 * MARGIN:
+            if _length(draw, facts_text, ffont) <= SIZE - 2 * MARGIN:
                 break
-        draw.text(
-            (MARGIN, top + base_h + 12), facts_text, font=ffont, fill=(214, 219, 226)
-        )
+        _put(draw, (MARGIN, top + base_h + 12), facts_text, ffont, fill=(214, 219, 226))
 
     edge = top + header_h + 44
     for font, lines, fsize, height, fill, ink in panels:

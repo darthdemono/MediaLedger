@@ -438,6 +438,7 @@ _MD_INLINE = [
         lambda m: f"<strong>{m.group(1) or m.group(2)}</strong>",
     ),
     (re.compile(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])"), r"<em>\1</em>"),
+    (re.compile(r"(?<![\w_])_(?!\s)(.+?)(?<!\s)_(?![\w_])"), r"<em>\1</em>"),
     (re.compile(r"~~(.+?)~~"), r"<s>\1</s>"),
     (
         re.compile(r"\[([^\]]+)\]\((https?://[^\s)]+)\)"),
@@ -510,7 +511,13 @@ def md(text):  # noqa: C901, PLR0912, PLR0915
             out.append("</ul>")
             in_list = False
         head = re.match(r"^(#{1,4})\s+(.*)", line)
-        if head:
+        item = re.match(r"^\s*(\d{1,4})[.)]\s+(.*)", line)
+        quote = re.match(r"^\s*&gt;\s?(.*)", line)
+        if item:  # each keeps its typed number, so a split list still counts on
+            out.append(f'<ol start="{item.group(1)}"><li>{item.group(2)}</li></ol>')
+        elif quote:
+            out.append(f"<blockquote>{quote.group(1) or '&nbsp;'}</blockquote>")
+        elif head:
             level = len(head.group(1)) + 1
             out.append(f'<h{level} class="ml-md-h">{head.group(2)}</h{level}>')
         elif line.lstrip().startswith("|"):
