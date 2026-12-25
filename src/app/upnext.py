@@ -1,5 +1,6 @@
 """What the home page answers first: what is behind and what airs this week."""
 
+from collections import defaultdict
 from datetime import timedelta
 
 from django.apps import apps
@@ -30,17 +31,22 @@ def up_next(user):
         watching = model.objects.filter(
             user=user, status__in=ONGOING_STATUSES
         ).select_related("item")
-        for media in watching:
-            behind = list(
-                Event.objects.filter(
-                    item=media.item,
-                    content_number__gt=media.progress,
-                    datetime__lte=now,
-                )
-                .exclude(datetime__year=SentinelDatetime.MAX_YEAR)
-                .order_by("content_number")
-                .values_list("content_number", "datetime")
+        if media_type == MediaTypes.SEASON.value:
+            watching = watching.prefetch_related("episodes__item")  # for progress
+        watching = list(watching)
+        aired = defaultdict(list)  # one query for every followed show
+        for item_id, number, when in (
+            Event.objects.filter(
+                item__in=[media.item_id for media in watching], datetime__lte=now
             )
+            .exclude(datetime__year=SentinelDatetime.MAX_YEAR)
+            .order_by("content_number")
+            .values_list("item_id", "content_number", "datetime")
+        ):
+            if number is not None:
+                aired[item_id].append((number, when))
+        for media in watching:
+            behind = [e for e in aired[media.item_id] if e[0] > media.progress]
             if behind:
                 rows.append(
                     {
