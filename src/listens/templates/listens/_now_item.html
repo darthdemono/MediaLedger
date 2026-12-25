@@ -1,5 +1,5 @@
 {% load listens_tags %}
-<div class="ml-now-item {% if hero %}ml-now-hero{% endif %}">
+<div class="ml-now-item {% if hero %}ml-now-hero{% endif %}" data-position="{{ item.position|stringformat:'s' }}" data-total="{{ item.total|default:0 }}" data-rate="{% if item.playing %}{{ item.rate|default:1 }}{% else %}0{% endif %}">
   {% if hero and item.art %}<div class="ml-now-backdrop" style="background-image: url('{{ item.art }}')"></div>{% endif %}
   <div class="ml-now-cover{% if item.kind != 'music' %} ml-now-tall{% endif %}"><span>{{ item.title|slice:":1"|upper }}</span>{% if item.art %}<img src="{{ item.art }}" alt="" loading="lazy">{% endif %}</div>
   <div class="ml-now-main">
@@ -11,5 +11,6 @@
       <div class="mm-prog ml-now-bar"><div class="{% if item.playing and item.left %}mm-run{% endif %}" style="--from: {{ item.percent|stringformat:'.1f' }}%; --left: {{ item.left|default:0 }}s; width: {{ item.percent|stringformat:'.1f' }}%"></div></div>
       <div class="mm-clock">{{ item.label }}</div>
     {% elif item.label %}<div class="mm-clock">{{ item.label }}</div>{% endif %}
+    {% if item.lyrics %}<div class="ml-now-lyrics mt-2 text-sm text-gray-500 [&>p:nth-child(2)]:text-white [&>p:nth-child(2)]:font-semibold" data-lyrics="{{ item.lyrics_json }}"><p></p><p></p><p></p></div>{% endif %}
   </div>
 </div>

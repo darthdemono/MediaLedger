@@ -1,14 +1,17 @@
-"""Lyrics from Navidrome and the 9:16 lyric share card."""
+"""Lyrics from Navidrome: timed lines for Playing now and the 9:16 share card."""
 
+import hashlib
 import re
 
 import requests
+from django.core.cache import cache
 
 from listens import covers, share
 from listens.models import Note, Take
 
 MAX_PICK = 4
 MAX_LINE = 200
+CACHE_SECONDS = 3600
 # Far more than the card can show; the renderer sizes and trims what fits.
 MAX_COMMENT = 2500
 LRC_TAG = re.compile(r"^(\s*\[[^\]]*\])+")
@@ -32,10 +35,10 @@ def _call(path, **params):
         raise UnreachableError from None
 
 
-def _song_id(track, names):
+def _find(name, names):
     """Find the Navidrome song with this title by one of these artists."""
-    found = _call("search3", query=track.title, songCount=20).get("searchResult3")
-    title = track.title.casefold()
+    found = _call("search3", query=name, songCount=20).get("searchResult3")
+    title = name.casefold()
     for song in (found or {}).get("song") or []:
         who = (song.get("artist") or "").casefold()
         if (song.get("title") or "").casefold() == title and (
@@ -55,7 +58,7 @@ def fetch(track):
     """Return the song's lyric lines, [] when there are none."""
     artists = [a.name for a in track.artists.all()] or [track.artist_text]
     names = [n.casefold() for n in artists if n]
-    song_id = _song_id(track, names)
+    song_id = _find(track.title, names)
     if song_id:
         found = _call("getLyricsBySongId", id=song_id).get("lyricsList") or {}
         sets = found.get("structuredLyrics") or []
@@ -66,6 +69,37 @@ def fetch(track):
                 return lines
     plain = _call("getLyrics", artist=artists[0] or "", title=track.title)
     return _clean(str((plain.get("lyrics") or {}).get("value") or "").splitlines())
+
+
+def synced(artist, title, song_id=None):
+    """Return [[seconds, line]] for a playing song, [] without timed lyrics."""
+    key = "ml-lrc-" + hashlib.sha256(f"{song_id}|{artist}|{title}".encode()).hexdigest()
+    found = cache.get(key)
+    if found is not None:
+        return found
+    try:
+        ident = song_id or _find(title, [artist.casefold()] if artist else [])
+        sets = []
+        if ident:
+            body = _call("getLyricsBySongId", id=ident).get("lyricsList") or {}
+            sets = body.get("structuredLyrics") or []
+    except UnreachableError:
+        return []  # not cached: ask again on the next refresh
+    found = []
+    for entry in sets:
+        if entry.get("synced"):
+            offset = entry.get("offset") or 0
+            found = [
+                [
+                    round(max(0, row["start"] - offset) / 1000, 2),
+                    str(row.get("value", ""))[:MAX_LINE],
+                ]
+                for row in entry.get("line") or []
+                if "start" in row
+            ]
+            break
+    cache.set(key, found, CACHE_SECONDS)
+    return found
 
 
 def commentary(user, track):

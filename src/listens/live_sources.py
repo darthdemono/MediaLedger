@@ -58,6 +58,7 @@ def navidrome_items(get=None):
                 "playing": e.get("state", "playing") == "playing",
                 "art": art,
                 "track_id": None,
+                "song_id": e.get("id"),
                 "key": fold_text(f"{artist} {title}"),
                 "owner": who,
             }

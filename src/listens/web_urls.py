@@ -80,6 +80,7 @@ urlpatterns = [
     path("<str:username>/music/now/card", t.now_card, name="ml_now_card"),
     path("<str:username>/connections", t.connections, name="ml_connections"),
     path("ml/lastfm/connect", lastfm_connect.connect, name="ml_lastfm_connect"),
+    path("ml/lastfm/login", lastfm_connect.password_login, name="ml_lastfm_login"),
     path("ml/lastfm/callback", lastfm_connect.callback, name="ml_lastfm_callback"),
     path(
         "<str:username>/music/connections",

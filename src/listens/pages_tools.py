@@ -10,7 +10,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.html import escape
 
-from listens import covers, live, outbox, reader
+from listens import covers, games_live, live, outbox, reader
 from listens.accounts import sync_user
 from listens.models import Listen, ListenSource, Release
 from listens.reactions import REACTIONS
@@ -78,7 +78,7 @@ def _last(sources, name):
     return row["last"] if row else None
 
 
-def _services(sources, playing):
+def _services(sources, playing, user):
     """List every service MediaLedger talks to, with a state and a plain detail."""
     games = [p for p in playing if p["kind"] == "game"]
     steam = bool(settings.ML_STEAM_USERS)
@@ -100,7 +100,7 @@ def _services(sources, playing):
         ),
         (
             "ML service on this PC",
-            bool(games),
+            bool(games) or games_live.seen(user),
             (
                 f"Reporting {games[0]['title']}"
                 if games
@@ -112,7 +112,11 @@ def _services(sources, playing):
         (
             "Last.fm",
             bool(settings.LASTFM_API_KEY and settings.LASTFM_USER),
-            "Hourly history sync",
+            (
+                f"Hourly history sync for {settings.LASTFM_USER}"
+                if settings.LASTFM_USER
+                else "Log in below to sync and scrobble"
+            ),
             _last(sources, "lastfm"),
         ),
         (
@@ -142,7 +146,7 @@ def connections(request, username):
         {
             "sources": sources,
             "endpoint": request.build_absolute_uri("/1/").rstrip("/"),
-            "services": _services(sources, playing),
+            "services": _services(sources, playing, request.user),
             "outgoing": outbox.summary(request.user),
             "can_connect_lastfm": request.user.is_superuser
             or request.user == sync_user(),
