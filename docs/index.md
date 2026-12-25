@@ -69,6 +69,21 @@ Private until you open it, and you choose which sections and fields show.
 - Sign in with a password, OIDC or social login, and use API tokens.
 - Import from Trakt, Simkl, MyAnimeList, AniList, Kitsu, IMDb, Goodreads and Jellyfin, and record new plays from Jellyfin, Plex, Emby and Kodi.
 - Export everything as JSONL (exact, re-importable) or Markdown (readable), and keep automatic backups.
+- Mark an ongoing title as **Waiting** when you are caught up; it returns to Up next when something new airs.
+- Share a song as a picture or a 15 to 60 second video with timed lyrics and your commentary.
+- Do all of it from the [command line](cli.md).
+
+## What each feature needs
+
+| Feature | Needs |
+| ------- | ----- |
+| Tracking, journal, imports, public pages | Nothing beyond the container |
+| Search and artwork | Built in keys; your own avoid rate limits |
+| Lyrics, lyric cards, story videos with song, file details | Navidrome |
+| Story videos | ffmpeg (in the Docker image) |
+| Listening history | Any ListenBrainz or Last.fm style scrobbler |
+| Playing now for films and shows | Jellyfin |
+| Game playtime | The small PC watcher in `tools/` |
 
 ## Start here
 
