@@ -1,11 +1,16 @@
 """The story video and picking lyrics for a comment."""
 
+import json
 import shutil
 import subprocess
+import tempfile
+from io import StringIO
+from pathlib import Path
 from unittest import mock, skipUnless
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.core.management import call_command
+from django.test import TestCase, override_settings
 
 from app import share_card
 from listens import lyrics, pages_lyrics, video
@@ -71,6 +76,29 @@ class StoryVideoTests(TestCase):
         }
         with mock.patch.object(lyrics, "_call", return_value=found):
             self.assertEqual(lyrics._find("Song", ["a with b"]), "9")
+
+    @override_settings(NAVIDROME_URL="http://nav", NAVIDROME_API_KEY="k")
+    def test_the_command_line_makes_the_same_card(self):
+        """The ml card command runs the share page and writes the file."""
+        Note.objects.create(user=self.user, track=self.track, text="my words")
+        out = StringIO()
+        with tempfile.TemporaryDirectory() as folder:
+            path = f"{folder}/c.png"
+            with mock.patch.object(lyrics, "fetch", return_value=[]):
+                call_command(
+                    "ml",
+                    "card",
+                    "--user",
+                    "v",
+                    "--track",
+                    "Song",
+                    "--commentary",
+                    "--out",
+                    path,
+                    stdout=out,
+                )
+            self.assertEqual(Path(path).read_bytes()[1:4], b"PNG")
+        self.assertTrue(json.loads(out.getvalue())["ok"])
 
     def test_the_asked_note_wins(self):
         """Sharing from a comment uses that comment."""

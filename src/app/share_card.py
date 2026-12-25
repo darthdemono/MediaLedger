@@ -82,7 +82,7 @@ SCRIPTS = (
     (0x0980, 0x09FF, "Bengali"),
     (0x0A00, 0x0A7F, "Gurmukhi"),
 )
-BIG_TEXT = 40
+BIG_TEXT = 48  # the comment box tops out at 40, where one pixel is enough
 DETAIL_SIZE, DETAIL_STEP = 26, 36  # song details beside the cover
 SCRIPT_WEIGHT = 600  # only the weight axis goes this high; width stays put
 SHARED_MARKS = (0x0964, 0x0965, 0x200C, 0x200D)  # stay with the run they follow

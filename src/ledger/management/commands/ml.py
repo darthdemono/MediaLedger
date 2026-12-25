@@ -15,6 +15,7 @@ from apikeys import access
 from apikeys.models import AccessLog
 from ledger import plans
 from ledger.models import Plan
+from listens import cli_share
 
 CONTRACT = {
     "commands": {
@@ -24,6 +25,11 @@ CONTRACT = {
         "apply": "ml apply --user U PLAN_ID [--yes]: one transaction",
         "undo": "ml undo --user U PLAN_ID: restores the old values",
         "audit": "ml audit --user U: the last 50 ml and MCP calls",
+        "card": "ml card --user U --track T [--line N]... [--commentary]: PNG",
+        "story": (
+            "ml story --user U --track T [--from 1:02] [--seconds 15..60] "
+            "[--sound none|song] [--commentary] [--detail artists|composer|file]: MP4"
+        ),
     },
     "selector": ["kind=", "status=", "title~", "rating>=", "rating<=", "rating="],
     "settable": list(plans.FIELDS),
@@ -52,6 +58,17 @@ class Command(BaseCommand):
         parser.add_argument("--select", default="")
         parser.add_argument("--set", action="append", default=[])
         parser.add_argument("--yes", action="store_true")
+        parser.add_argument("--track", help="song id or title")
+        parser.add_argument("--from", dest="start", default="0", help="1:02 or 62")
+        parser.add_argument("--seconds", type=int, default=30)
+        parser.add_argument("--sound", choices=["none", "song"], default="none")
+        parser.add_argument("--commentary", action="store_true")
+        parser.add_argument("--detail", action="append", default=[])
+        parser.add_argument(
+            "--line", action="append", default=[], help="plain line number"
+        )
+        parser.add_argument("--font", default="")
+        parser.add_argument("--out")
 
     def _out(self, action, data, *, ok=True):
         self.stdout.write(json.dumps({"ok": ok, "command": action, "data": data}))
@@ -77,7 +94,7 @@ class Command(BaseCommand):
             access.record(user, key, "ml", action, ok=False, detail=str(e))
             self._fail(action, str(e), e.code)
         else:
-            detail = o["plan_id"] or o["select"]
+            detail = o["plan_id"] or o["select"] or o["track"] or ""
             access.record(user, key, "ml", action, ok=True, detail=detail)
         return None
 
@@ -93,7 +110,9 @@ class Command(BaseCommand):
         return plan
 
     def _run(self, action, user, o):
-        if action == "audit":
+        if action in ("card", "story"):
+            self._out(action, cli_share.run(user, action, o))
+        elif action == "audit":
             self._out(
                 action,
                 [
