@@ -1223,12 +1223,11 @@ class Media(models.Model):
                     now = timezone.now().replace(second=0, microsecond=0)
                     self.end_date = now
                     self.date_precision = ""
-            else:
-                self.status = (
-                    Status.WAITING.value
-                    if app.waiting.caught_up(self.item, self.progress)
-                    else Status.IN_PROGRESS.value
-                )
+            elif app.waiting.caught_up(self.item, self.progress):
+                self.status = Status.WAITING.value
+            elif not self.tracker.has_changed("status"):
+                # moved on while waiting; a status picked in this save stays
+                self.status = Status.IN_PROGRESS.value
 
     def process_status(self):
         """Update fields depending on the status of the media."""

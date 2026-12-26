@@ -78,6 +78,13 @@ class AutomaticWaiting(TestCase):
         behind.refresh_from_db()
         self.assertEqual(behind.status, Status.IN_PROGRESS.value)
 
+    def test_added_as_waiting_stays_waiting(self):
+        """Adding by hand keeps the status that was picked."""
+        entry = Anime.objects.create(
+            user=self.user, item=self.item, status=Status.WAITING.value
+        )
+        self.assertEqual(entry.status, Status.WAITING.value)
+
     def test_nothing_announced_stays_in_progress(self):
         """Caught up with no more announced is not waiting."""
         Event.objects.filter(content_number=3).delete()
