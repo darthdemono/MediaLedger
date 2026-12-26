@@ -4,11 +4,13 @@ from collections import defaultdict
 from datetime import timedelta
 
 from django.apps import apps
+from django.urls import reverse
 from django.utils import timezone
 
 from app.models import ONGOING_STATUSES, MediaTypes
 from events.models import Event, SentinelDatetime
-from ownership import standing
+from ownership import spending, standing
+from sports.services import followed_events
 
 WEEK = 7
 ROWS = 12
@@ -66,6 +68,26 @@ def up_next(user):
     for row in rows:
         row["held"] = held.get(row["item"].pk, "")
     return rows
+
+
+def also_this_week(user):
+    """Followed events and subscription titles that leave in the next seven days."""
+    today = timezone.localdate()
+    end = today + timedelta(days=WEEK)
+    rows = [
+        {"title": e.title, "url": reverse("ml_event", args=[e.id]), "when": day}
+        for e in followed_events(user)
+        if today <= (day := timezone.localdate(e.starts_at)) <= end
+    ]
+    rows += [
+        {
+            "title": f"{e.work.title} leaves {e.store}",
+            "url": reverse("ml_work", args=[e.work_id]),
+            "when": e.leaves_on,
+        }
+        for e in spending.leaving(user, WEEK)
+    ]
+    return sorted(rows, key=lambda r: r["when"])[:ROWS]
 
 
 def airing(user):

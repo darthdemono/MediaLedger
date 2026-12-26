@@ -146,6 +146,7 @@ def home(request):
         "items_limit": items_limit,
         "up_next": upnext.up_next(request.user),
         "airing": upnext.airing(request.user),
+        "soon": upnext.also_this_week(request.user),
         "elsewhere": public.elsewhere(request.user),
         "recent_days": history_processor.build_journal_days(
             activity.recent(request.user), request.user

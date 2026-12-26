@@ -49,7 +49,7 @@
       <a class="px-3 py-1 rounded-full bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]" href="{% url 'ml_connections' user.username %}">{% trans "Connections" %}</a>
       <a class="px-3 py-1 rounded-full bg-[#2a2f35] text-gray-300 hover:bg-[#30363d]" href="{% url 'ml_import_music' user.username %}">{% trans "Import" %}</a>
     </p>
-    {% if up_next or airing %}
+    {% if up_next or airing or soon %}
       <div class="grid md:grid-cols-2 gap-4">
         {% if up_next %}
           <section class="bg-[#2a2f35] rounded-xl p-4">
@@ -67,7 +67,7 @@
             </ul>
           </section>
         {% endif %}
-        {% if airing %}
+        {% if airing or soon %}
           <section class="bg-[#2a2f35] rounded-xl p-4">
             <h2 class="text-xl font-semibold mb-2">{% trans "Airing this week" %}</h2>
             <ul class="space-y-1 text-sm">
@@ -75,6 +75,12 @@
                 <li class="flex justify-between gap-3">
                   <a class="truncate hover:underline" href="{{ event.item|media_url }}">{{ event.item.title }}{% if event.item.season_number %} S{{ event.item.season_number }}{% endif %}{% if event.content_number %} #{{ event.content_number }}{% endif %}</a>
                   <span class="shrink-0 text-gray-400">{{ event.datetime|date:"D j M" }}</span>
+                </li>
+              {% endfor %}
+              {% for row in soon %}
+                <li class="flex justify-between gap-3">
+                  <a class="truncate hover:underline" href="{{ row.url }}">{{ row.title }}</a>
+                  <span class="shrink-0 text-gray-400">{{ row.when|date:"D j M" }}</span>
                 </li>
               {% endfor %}
             </ul>

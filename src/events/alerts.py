@@ -15,7 +15,8 @@ from django.utils import timezone
 from django_celery_results.models import TaskResult
 
 from app.models import MediaTypes, Status
-from catalog.models import Work
+from catalog import radar
+from catalog.models import CreatorFollow, Work
 from config.jobs import shared_task
 from events.notifications import send_user_notification
 from ledger.models import Progress
@@ -147,6 +148,37 @@ def leaving_soon():
             f"{row.work.title} leaves {row.store} on {row.leaves_on:%d %b}",
         )
         told += 1
+    return told or None
+
+
+@shared_task(name="Release radar alerts")
+def radar_alerts():
+    """Say once when a followed creator has something dated but not yet out."""
+    told = 0
+    users = get_user_model().objects.filter(
+        release_notifications_enabled=True, creatorfollow__isnull=False
+    )
+    for user in users.distinct():
+        if not _urls(user):
+            continue
+        # "coming" only: the first run must not announce the back catalogue
+        rows, _ = radar.releases(user, CreatorFollow.objects.filter(user=user))
+        fresh = [
+            r
+            for r in rows
+            if r["coming"]
+            and cache.add(
+                f"radar_told:{user.pk}:{r['by']}:{r['title']}".replace(" ", "_"),
+                1,
+                None,
+            )
+        ]
+        if fresh:
+            body = "\n".join(
+                f"New from {r['by']}: {r['title']} ({r['date']})" for r in fresh
+            )
+            send_user_notification(user, _urls(user), "MediaLedger: coming", body)
+            told += len(fresh)
     return told or None
 
 

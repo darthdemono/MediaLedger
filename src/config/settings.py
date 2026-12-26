@@ -827,6 +827,7 @@ JOBS_SCHEDULE = {
         "schedule": crontab(hour=20, minute=30),
     },
     "leaving_soon": {"task": "Leaving subscriptions", "schedule": 60 * 60 * 24},
+    "radar_alerts": {"task": "Release radar alerts", "schedule": 60 * 60 * 24},
     "sync_navidrome": {"task": "Sync Navidrome listens", "schedule": 60 * 10},
     "sync_loved": {"task": "Sync loved songs", "schedule": 60 * 60},
     "sync_jellyfin_history": {"task": "Sync Jellyfin history", "schedule": 60 * 10},
