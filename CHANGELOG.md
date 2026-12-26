@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Waiting now works by itself: catching up on an ongoing title moves it there, and a new episode moves it back to In progress. See docs/statuses.md.
+- A show marked Completed while episodes are still to come says Waiting, not In progress.
+- The Waiting shelf is ordered by what is due soonest and says when no date is announced.
 - Work pages say how far you are in a franchise ("3 of 5 done"), Rewind lists the franchises you completed, and unreleased entries, soundtracks and add-ons no longer count against you.
 - Home and the calendar file include followed matches and concerts and subscription titles about to leave.
 - The release radar sends a notification once when a followed creator has something coming.
