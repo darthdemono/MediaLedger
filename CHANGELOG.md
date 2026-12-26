@@ -4,6 +4,9 @@
 
 - Marking a whole season played in Jellyfin no longer counts as watching it: the timed sync leaves bulk marks out.
 - Deleting an entry now removes it from the diary and statistics at the next hourly pass.
+- Up next, What next and Catch up say when a title is on your server or owned, and "Owned only" counts server copies.
+- Finishing something in a franchise shows "Next in order" on its page and in the finished notification.
+- Catch up and Release radar rows have a "+ Want" button.
 - The Jellyfin history sync reads the anime mapping once per run, so deleting a title no longer makes it take hours.
 - Mark an entry as a rewatch, replay or reread. Earlier entries stay as they were, and a rewatch that runs past where you stopped shows how much is new.
 - Playing now shows each song once, its clock moves without waiting for a refresh, and timed lyrics follow along.

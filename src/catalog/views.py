@@ -19,6 +19,7 @@ from catalog.models import (
     Work,
 )
 from catalog.normalize import fold_text
+from social import wants
 
 
 @login_required
@@ -85,10 +86,11 @@ def release_radar(request):
     """Show new and coming releases of followed creators."""
     follows = list(CreatorFollow.objects.filter(user=request.user))
     rows, failed = radar.releases(request.user, follows)
+    wanted = set(wants.wanted(request.user).values_list("work_id", flat=True))
     return render(
         request,
         "catalog/radar.html",
-        {"follows": follows, "rows": rows, "failed": failed},
+        {"follows": follows, "rows": rows, "failed": failed, "wanted": wanted},
     )
 
 

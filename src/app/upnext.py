@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from app.models import ONGOING_STATUSES, MediaTypes
 from events.models import Event, SentinelDatetime
+from ownership import standing
 
 WEEK = 7
 ROWS = 12
@@ -60,7 +61,11 @@ def up_next(user):
                     }
                 )
     rows.sort(key=lambda row: row["latest"], reverse=True)
-    return rows[:ROWS]
+    rows = rows[:ROWS]
+    held = standing.on_hand_by_item(user, [row["item"] for row in rows])
+    for row in rows:
+        row["held"] = held.get(row["item"].pk, "")
+    return rows
 
 
 def airing(user):

@@ -9,6 +9,7 @@
 {% if relations or franchise_works %}
   <section class="rounded-lg bg-[#2c3136] p-4 mb-4" id="relations">
     <h2 class="font-medium mb-2">Connections</h2>
+    {% if next_in_order %}<p class="text-sm mb-2">Next in order: <a class="hover:underline" href="{% url 'ml_work' next_in_order.work.id %}">{{ next_in_order.work.title }}</a>{% if next_in_order.held %} <span class="text-gray-500">{{ next_in_order.held }}</span>{% endif %}</p>{% endif %}
     <ul class="text-sm space-y-1">
       {% for r in relations %}<li>{{ r.get_type_display }}: <a class="hover:underline" href="{% url 'ml_work' r.to_work.id %}">{{ r.to_work.title }}</a></li>{% endfor %}
       {% for m in franchise_works %}<li>{{ m.franchise.name }}: <a class="hover:underline" href="{% url 'ml_work' m.work.id %}">{{ m.work.title }}</a></li>{% endfor %}

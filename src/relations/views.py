@@ -1,7 +1,5 @@
 """Relation editing, the review queue, and franchise pages."""
 
-import datetime
-
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
@@ -20,7 +18,7 @@ from relations import map as tree_map
 from relations.models import Franchise, FranchiseMembership, Relation
 from relations.sources import link
 
-DONE = ("Completed", "Finished")
+DONE = tree_map.DONE
 MAX_DEPTH = 8
 
 
@@ -103,7 +101,7 @@ def _card(node, mine):
     """Summary of a franchise or series: posters, counts and how much is done."""
     works = {m.work for m in node.members.all()}
     for child in node.children.all():
-        for sub in Franchise.objects.filter(pk__in=_subtree_ids(child)):
+        for sub in Franchise.objects.filter(pk__in=tree_map.subtree_ids(child)):
             works |= {m.work for m in sub.members.all()}
     done = sum(mine.get(w.pk, "") in DONE for w in works)
     return {
@@ -112,28 +110,13 @@ def _card(node, mine):
         "done": done,
         "percent": round(100 * done / len(works)) if works else 0,
         "series": node.children.count(),
-        "posters": [w.cover for w in _order(works) if w.cover][:4],
+        "posters": [w.cover for w in tree_map.order(works) if w.cover][:4],
     }
-
-
-def _order(works, ranks=None):
-    """Order by saved place, then first release date, undated last, then title."""
-    ranks = ranks or {}
-    return sorted(
-        works,
-        key=lambda w: (
-            w.pk not in ranks,
-            ranks.get(w.pk, 0),
-            w.first_release_date is None,
-            w.first_release_date or datetime.date.max,
-            w.title,
-        ),
-    )
 
 
 def _tree(node, mine, ranks=None):
     """Return a node with its own works, child trees and rolled-up progress."""
-    own = _order((m.work for m in node.members.select_related("work")), ranks)
+    own = tree_map.order((m.work for m in node.members.select_related("work")), ranks)
     kids = [_tree(c, mine, ranks) for c in node.children.order_by("name")]
     ids = {w.pk for w in own}
     for kid in kids:
@@ -163,13 +146,14 @@ def franchise(request, franchise_id):
         mode = "release"
     request.session["franchise_order"] = mode
     mine = _mine(request.user)
-    ids = _subtree_ids(node)
+    ids = tree_map.subtree_ids(node)
     ranks = tree_map.ranks(ids, mode)
     tree = _tree(node, mine, ranks)
-    works = _order(
+    works = tree_map.order(
         Work.objects.filter(pk__in=tree["ids"]).select_related("item"), ranks
     )
-    tree["next"] = next((w for w in works if mine.get(w.pk, "") not in DONE), None)
+    done = {pk for pk, status in mine.items() if status in DONE}
+    tree["next"] = tree_map.next_in_order(works, done)
     trail, up = [], node.parent
     while up is not None and len(trail) < MAX_DEPTH:
         trail.insert(0, up)
@@ -188,19 +172,6 @@ def franchise(request, franchise_id):
     return render(request, "relations/franchise.html", context)
 
 
-def _subtree_ids(node):
-    """Ids of a node and everything below it."""
-    ids, frontier = {node.pk}, [node.pk]
-    while frontier:
-        frontier = list(
-            Franchise.objects.filter(parent__in=frontier)
-            .exclude(pk__in=ids)
-            .values_list("pk", flat=True)
-        )
-        ids.update(frontier)
-    return ids
-
-
 @login_required
 @require_POST
 def save_order(request, franchise_id):
@@ -210,7 +181,7 @@ def save_order(request, franchise_id):
     if mode not in tree_map.FIELDS:
         return HttpResponseBadRequest("Release order cannot be changed")
     ids = [int(i) for i in request.POST.getlist("ids") if i.isdigit()]
-    tree_map.save_order(_subtree_ids(node), mode, ids)
+    tree_map.save_order(tree_map.subtree_ids(node), mode, ids)
     return HttpResponse(status=204)
 
 
@@ -221,7 +192,7 @@ def set_parent(request, franchise_id):
     node = get_object_or_404(Franchise, pk=franchise_id)
     pick = request.POST.get("parent", "")
     parent = Franchise.objects.filter(pk=pick).first() if pick.isdigit() else None
-    if parent and parent.pk in _subtree_ids(node):
+    if parent and parent.pk in tree_map.subtree_ids(node):
         messages.error(request, "A franchise cannot sit inside itself.")
     else:
         node.parent = parent

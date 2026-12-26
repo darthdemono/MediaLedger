@@ -8,7 +8,8 @@ from app import formatters
 from catalog.models import Kind, Work
 from ledger import insight
 from ledger.models import Experience, Fit, Progress
-from ownership.models import Entitlement, Possession
+from ownership import standing
+from ownership.models import Availability, Entitlement, Possession
 from social import wants
 
 TOP = 30
@@ -75,7 +76,10 @@ def _candidates(user, *, owned_only):
     )
     pool = (wanted | planned | owned) - started
     if owned_only:
-        pool &= owned
+        server = Availability.objects.filter(user=user).values_list(
+            "work_id", flat=True
+        )
+        pool &= owned | set(server)
     return wanted, planned, owned, pool
 
 
@@ -107,6 +111,7 @@ def what_next(user, kind="", *, owned_only=False, mood="", length=""):
         group["name"]: {row["label"]: row["average"] for row in group["rows"]}
         for group in insight.taste(user)
     }
+    on_hand = standing.on_hand(user, list(pool))
     rows = []
     for work in works:
         fit = fits.get(work.pk)
@@ -123,8 +128,8 @@ def what_next(user, kind="", *, owned_only=False, mood="", length=""):
             why.append("on your wants")
         elif work.pk in planned:
             why.append("planned")
-        if work.pk in owned:
-            why.append("owned")
+        if held := on_hand.get(work.pk, "owned" if work.pk in owned else ""):
+            why.append(held)
         if minutes:
             why.append(f"about {max(1, round(minutes / 60))} h")
         if fit and fit.moods:

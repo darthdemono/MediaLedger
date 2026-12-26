@@ -61,7 +61,7 @@
               {% for row in up_next %}
                 <li class="flex justify-between gap-3">
                   <a class="truncate hover:underline" href="{{ row.item|media_url }}">{% shown_title row.item row.item.title %}{% if row.item.season_number %} S{{ row.item.season_number }}{% endif %}</a>
-                  <span class="shrink-0 text-gray-400">{% trans "next" %} {{ row.next }}, {{ row.behind }} {% trans "behind" %}</span>
+                  <span class="shrink-0 text-gray-400">{% trans "next" %} {{ row.next }}, {{ row.behind }} {% trans "behind" %}{% if row.held %}, {{ row.held }}{% endif %}</span>
                 </li>
               {% endfor %}
             </ul>
