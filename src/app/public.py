@@ -43,6 +43,7 @@ from listens import stats as listen_stats
 from listens.views import _bars, cover_ids
 from lists.models import CustomList
 from ownership.models import Entitlement, Possession
+from relations import map as tree_map
 from relations.models import Franchise
 from relations.views import DONE, _mine
 from social import privacy
@@ -194,8 +195,16 @@ def franchise(request, username, franchise_id):
         {"work": work, "status": mine.get(work.pk, "")}
         for work in sorted(works, key=lambda w: w.title.casefold())
     ]
-    done = sum(row["status"] in DONE for row in rows)
-    context = {"target_user": user, "franchise": node, "rows": rows, "done": done}
+    # the same entries count as on the owner's own franchise page
+    main = {w.pk for w in tree_map.counted(works)}
+    done = sum(row["status"] in DONE for row in rows if row["work"].pk in main)
+    context = {
+        "target_user": user,
+        "franchise": node,
+        "rows": rows,
+        "done": done,
+        "total": len(main),
+    }
     return render(request, "app/public_franchise.html", context)
 
 

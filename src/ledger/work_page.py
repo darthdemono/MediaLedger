@@ -36,6 +36,7 @@ def context(user, work):
         .select_related("from_work")
         .order_by("from_work__title"),
         "next_in_order": tree_map.next_after(user, work),
+        "completion": tree_map.completion(user, work),
         "franchise_works": FranchiseMembership.objects.filter(
             franchise__in=franchise_ids
         )

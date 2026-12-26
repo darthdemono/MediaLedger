@@ -5,6 +5,10 @@
     {% for w in m.best %}<li>{{ w.title }}{% if w.rating %} <span class="text-gray-500">{{ w.rating|rating_stars:user }}</span>{% endif %}</li>{% endfor %}
   </ol>
 {% endfor %}
+{% if data.franchises %}
+  <h2 class="text-lg font-semibold mt-4">Franchises completed</h2>
+  <ul class="text-sm">{% for name in data.franchises %}<li>{{ name }}</li>{% endfor %}</ul>
+{% endif %}
 {% if data.artists %}
   <h2 class="text-lg font-semibold mt-4">Top artists</h2>
   <ol class="list-decimal ml-5 text-sm">{% for a in data.artists %}<li>{{ a.artist }} <span class="text-gray-500">{{ a.n }}</span></li>{% endfor %}</ol>

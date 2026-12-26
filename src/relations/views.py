@@ -12,8 +12,9 @@ from app.models import CHILD_TYPES, Item, MediaTypes, Sources
 from app.providers import services
 from catalog.backfill import work_for_item
 from catalog.models import Kind, Work
-from ledger.models import Progress
+from ledger.models import Opinion, Progress
 from listens.stats import listens
+from ownership import standing
 from relations import map as tree_map
 from relations.models import Franchise, FranchiseMembership, Relation
 from relations.sources import link
@@ -86,6 +87,11 @@ def franchises(request):
     """List franchises, then series that belong to none."""
     top = Franchise.objects.filter(parent=None).prefetch_related("members__work")
     mine = _mine(request.user)
+    tracked = tree_map.done_ids(
+        request.user,
+        Work.objects.filter(franchises__isnull=False).select_related("item").distinct(),
+    )
+    mine |= {pk: "Completed" for pk in tracked if mine.get(pk) not in DONE}
     cards = [_card(f, mine) for f in top.order_by("name")]
     return render(
         request,
@@ -103,12 +109,13 @@ def _card(node, mine):
     for child in node.children.all():
         for sub in Franchise.objects.filter(pk__in=tree_map.subtree_ids(child)):
             works |= {m.work for m in sub.members.all()}
-    done = sum(mine.get(w.pk, "") in DONE for w in works)
+    main = tree_map.counted(list(works))
+    done = sum(mine.get(w.pk, "") in DONE for w in main)
     return {
         "node": node,
-        "total": len(works),
+        "total": len(main),
         "done": done,
-        "percent": round(100 * done / len(works)) if works else 0,
+        "percent": round(100 * done / len(main)) if main else 0,
         "series": node.children.count(),
         "posters": [w.cover for w in tree_map.order(works) if w.cover][:4],
     }
@@ -121,14 +128,16 @@ def _tree(node, mine, ranks=None):
     ids = {w.pk for w in own}
     for kid in kids:
         ids |= kid["ids"]
+    main = {w.pk for w in tree_map.counted(list(Work.objects.filter(pk__in=ids)))}
+    done = sum(mine.get(pk, "") in DONE for pk in main)
     return {
         "node": node,
         "own": [{"work": w, "status": mine.get(w.pk, "")} for w in own],
         "children": kids,
         "ids": ids,
-        "done": (done := sum(mine.get(pk, "") in DONE for pk in ids)),
-        "count": len(ids),
-        "percent": round(100 * done / len(ids)) if ids else 0,
+        "done": done,
+        "count": len(main),
+        "percent": round(100 * done / len(main)) if main else 0,
     }
 
 
@@ -148,12 +157,23 @@ def franchise(request, franchise_id):
     mine = _mine(request.user)
     ids = tree_map.subtree_ids(node)
     ranks = tree_map.ranks(ids, mode)
+    tracked = tree_map.done_ids(
+        request.user,
+        Work.objects.filter(franchises__franchise__in=ids)
+        .select_related("item")
+        .distinct(),
+    )
+    mine |= {pk: "Completed" for pk in tracked if mine.get(pk) not in DONE}
     tree = _tree(node, mine, ranks)
     works = tree_map.order(
         Work.objects.filter(pk__in=tree["ids"]).select_related("item"), ranks
     )
     done = {pk for pk, status in mine.items() if status in DONE}
-    tree["next"] = tree_map.next_in_order(works, done)
+    main = [w for w in works if w.kind != Kind.ALBUM]
+    tree["next"] = tree_map.next_in_order(main, done)
+    held = tree["next"] and standing.on_hand(request.user, [tree["next"].pk])
+    tree["held"] = held.get(tree["next"].pk, "") if held else ""
+    tree["left"] = tree["count"] - tree["done"]
     trail, up = [], node.parent
     while up is not None and len(trail) < MAX_DEPTH:
         trail.insert(0, up)
@@ -270,6 +290,25 @@ def soundtrack(request, work_id):
     album = album or Work.objects.create(kind=Kind.ALBUM, title=title)
     link(work, album, Relation.Type.SOUNDTRACK)
     return redirect("ml_work", work_id=work.id)
+
+
+def soundtrack_of(user, album_id):
+    """Return [{work, rating}]: what this album is the linked soundtrack of."""
+    if not album_id:
+        return []
+    links = (
+        Relation.objects.filter(to_work_id=album_id, type=Relation.Type.SOUNDTRACK)
+        .exclude(status="rejected")
+        .select_related("from_work")
+        .order_by("from_work__title")
+    )
+    works = [link_.from_work for link_ in links]
+    ratings = dict(
+        Opinion.objects.filter(
+            user=user, work__in=works, experience=None, rating__isnull=False
+        ).values_list("work_id", "rating")
+    )
+    return [{"work": w, "rating": ratings.get(w.pk)} for w in works]
 
 
 def soundtrack_plays(user, work):

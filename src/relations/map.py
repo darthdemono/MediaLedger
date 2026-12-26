@@ -1,6 +1,7 @@
 """A franchise as a watch order, a timeline of your dates and a graph."""
 
 import datetime
+from collections import defaultdict
 
 from django.apps import apps
 from django.db.models import Max
@@ -9,7 +10,7 @@ from django.utils import timezone
 from app.models import Episode, MediaTypes
 from catalog.models import Kind, Work
 from ledger.models import Experience, Progress
-from ownership import standing
+from ownership import addons, standing
 from relations.models import Franchise, FranchiseMembership, Relation
 
 ORDERS = (
@@ -153,6 +154,86 @@ def _closest_franchise(work):
     return min(
         Franchise.objects.filter(members__work=work).distinct(), key=rank, default=None
     )
+
+
+def counted(works):
+    """Entries that count towards completing a franchise.
+
+    Unreleased works, soundtracks and add-ons of another entry are left out.
+    """
+    today = timezone.localdate()
+    extra = addons.addon_ids(list(works))
+    return [
+        w
+        for w in works
+        if w.kind != Kind.ALBUM
+        and w.pk not in extra
+        and not (w.first_release_date and w.first_release_date > today)
+    ]
+
+
+def completion(user, work):
+    """Return the closest franchise of a work and how much of it is done."""
+    node = _closest_franchise(work)
+    if node is None:
+        return None
+    works = counted(
+        Work.objects.filter(franchises__franchise__in=subtree_ids(node))
+        .select_related("item")
+        .distinct()
+    )
+    if len(works) < 2:  # noqa: PLR2004 - one entry is not a set
+        return None
+    done = _done_ids(user, works)
+    return {
+        "franchise": node,
+        "done": sum(w.pk in done for w in works),
+        "total": len(works),
+    }
+
+
+def done_ids(user, works):
+    """Return ids of works this user has finished, by ledger or tracker."""
+    return _done_ids(user, list(works))
+
+
+def finished_between(user, start, end):
+    """Return franchises whose last missing entry was finished in the range."""
+    children = defaultdict(list)
+    for pk, parent in Franchise.objects.values_list("pk", "parent_id"):
+        children[parent].append(pk)
+    members = defaultdict(set)
+    for node_id, work_id in FranchiseMembership.objects.values_list(
+        "franchise_id", "work_id"
+    ):
+        members[node_id].add(work_id)
+    works = list(
+        Work.objects.filter(pk__in=set().union(*members.values())).select_related(
+            "item"
+        )
+    )
+    keep = {w.pk for w in counted(works)}
+    done = _done_ids(user, works)
+    dates = _finished(user, works)
+
+    def below(pk, seen):
+        if pk in seen:
+            return set()
+        seen.add(pk)
+        found = set(members.get(pk, ()))
+        for child in children.get(pk, ()):
+            found |= below(child, seen)
+        return found
+
+    found = []
+    for node in Franchise.objects.order_by("name"):
+        ids = below(node.pk, set()) & keep
+        if len(ids) < 2 or not ids <= done:  # noqa: PLR2004 - one is not a set
+            continue
+        whens = [dates[i] for i in ids if i in dates]
+        if whens and start <= max(whens) < end:
+            found.append(node)
+    return found
 
 
 def next_after(user, work):
