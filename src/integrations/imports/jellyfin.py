@@ -209,6 +209,24 @@ def _is_anime_special(user, item, series):
     return bool(mal_id)
 
 
+def _anime_already(user, mal_id, number):
+    """Tell whether your latest entry already covers this episode.
+
+    Without this every run hands a finished show to the webhook path, which
+    starts a rewatch entry that survives whenever the run dies before cleanup.
+    """
+    latest = (
+        Anime.objects.filter(
+            user=user, item__source=Sources.MAL.value, item__media_id=mal_id
+        )
+        .order_by("-created_at")
+        .first()
+    )
+    return bool(latest) and (
+        latest.status == Status.COMPLETED.value or latest.progress >= int(number)
+    )
+
+
 def _removed_since(user, item, series, when):
     """Tell whether you deleted this title after Jellyfin last saw it played.
 
@@ -287,6 +305,7 @@ def _import_item(item, user, series, processor):  # noqa: PLR0911
         return UNMAPPED
     if (
         not show
+        or (anime and _anime_already(user, *anime))
         or Episode.objects.filter(
             related_season__user=user,
             item__media_id=show,
