@@ -480,6 +480,9 @@ class MediaManager(models.Manager):
         specific_media_type=None,
     ):
         """Get a home media list for a specific status grouped by media type."""
+        # on the waiting shelf what is due soonest reads first
+        waiting = status == Status.WAITING.value
+        sort_by = users.models.HomeSortChoices.UPCOMING if waiting else sort_by
         list_by_type = {}
         media_types = self._get_media_types_to_process(user, specific_media_type)
 
@@ -1200,7 +1203,7 @@ class Media(models.Model):
         """Update fields depending on the progress of the media."""
         if self.progress < 0:
             self.progress = 0
-        elif self.status == Status.IN_PROGRESS.value:
+        elif self.status in ONGOING_STATUSES:
             max_progress = providers.services.get_media_metadata(
                 self.item.media_type,
                 self.item.media_id,
@@ -1210,16 +1213,22 @@ class Media(models.Model):
             if max_progress:
                 self.progress = min(self.progress, max_progress)
 
-                if self.progress == max_progress:
-                    self.status = Status.COMPLETED.value
+            if max_progress and self.progress == max_progress:
+                self.status = Status.COMPLETED.value
 
-                    # a form that asks "today?" and got no is not a finish today
-                    # a date you typed stays, unless you say you finished today
-                    today = getattr(self, "watched_today", None)
-                    if today or (today is None and not self.end_date):
-                        now = timezone.now().replace(second=0, microsecond=0)
-                        self.end_date = now
-                        self.date_precision = ""
+                # a form that asks "today?" and got no is not a finish today
+                # a date you typed stays, unless you say you finished today
+                today = getattr(self, "watched_today", None)
+                if today or (today is None and not self.end_date):
+                    now = timezone.now().replace(second=0, microsecond=0)
+                    self.end_date = now
+                    self.date_precision = ""
+            else:
+                self.status = (
+                    Status.WAITING.value
+                    if app.waiting.caught_up(self.item, self.progress)
+                    else Status.IN_PROGRESS.value
+                )
 
     def process_status(self):
         """Update fields depending on the status of the media."""
@@ -1429,12 +1438,10 @@ class TV(Media):
                     item=item,
                     user=self.user,
                 )
-                target_status = season_instance.get_completion_status(
+                target_status = season_instance.status_after_watching_all(
                     season_metadata,
-                    unreleased_only_status=Status.PLANNING.value,
-                    current_date=current_date,
+                    current_date,
                 )
-
                 if season_instance.status != target_status:
                     season_instance.status = target_status
                     seasons_to_update.append(season_instance)
@@ -1447,10 +1454,9 @@ class TV(Media):
                     related_tv=self,
                     user=self.user,
                 )
-                target_status = season_instance.get_completion_status(
+                target_status = season_instance.status_after_watching_all(
                     season_metadata,
-                    unreleased_only_status=Status.PLANNING.value,
-                    current_date=current_date,
+                    current_date,
                 )
                 season_instance.status = target_status
                 seasons_to_create.append(
@@ -1490,7 +1496,7 @@ class TV(Media):
             )
 
         if not tv_completed:
-            self.status = Status.IN_PROGRESS.value
+            self.status = Status.WAITING.value
             bulk_update_with_history(
                 [self],
                 TV,
@@ -1498,8 +1504,7 @@ class TV(Media):
             )
             self.create_user_message(
                 _(
-                    "%(title)s was left in progress because unreleased episodes or "
-                    "seasons remain.",
+                    "%(title)s is waiting: unreleased episodes or seasons remain.",
                 ),
                 level=UserMessageLevel.WARNING,
             )
@@ -1637,7 +1642,15 @@ class TV(Media):
             .exists()
         )
 
-        if incomplete_seasons_exist and self.status != Status.IN_PROGRESS.value:
+        if app.waiting.more_coming(self.item):
+            if self.status != Status.WAITING.value:
+                self.status = Status.WAITING.value
+                bulk_update_with_history([self], TV, fields=["status"])
+                self.create_user_message(
+                    _("%(title)s is waiting for more to be released."),
+                    level=UserMessageLevel.INFO,
+                )
+        elif incomplete_seasons_exist and self.status != Status.IN_PROGRESS.value:
             self.status = Status.IN_PROGRESS.value
             bulk_update_with_history(
                 [self],
@@ -1743,22 +1756,20 @@ class Season(Media):
                         self.item.season_number,
                     )
                 else:
-                    self.status = target_status
+                    # everything out was just marked watched
+                    self.status = Status.WAITING.value
                     bulk_update_with_history(
                         [self],
                         Season,
                         fields=["status"],
                     )
                     self.create_user_message(
-                        _(
-                            "%(title)s was left in progress because unreleased "
-                            "episodes remain.",
-                        ),
+                        _("%(title)s is waiting: unreleased episodes remain."),
                         level=UserMessageLevel.WARNING,
                     )
 
-                    if self.related_tv.status != Status.IN_PROGRESS.value:
-                        self.related_tv.status = Status.IN_PROGRESS.value
+                    if self.related_tv.status != Status.WAITING.value:
+                        self.related_tv.status = Status.WAITING.value
                         bulk_update_with_history(
                             [self.related_tv],
                             TV,
@@ -1800,6 +1811,16 @@ class Season(Media):
         )["latest_watched_ep_num"]
 
         return latest_watched_ep_num or 0
+
+    def status_after_watching_all(self, season_metadata, current_date):
+        """Return the status once every released episode is marked watched."""
+        status = self.get_completion_status(
+            season_metadata,
+            unreleased_only_status=Status.PLANNING.value,
+            current_date=current_date,
+        )
+        in_progress = status == Status.IN_PROGRESS.value
+        return Status.WAITING.value if in_progress else status
 
     def get_completion_status(
         self,
@@ -2157,40 +2178,37 @@ class Episode(models.Model):
 
         is_finale = self.item.episode_number == max_progress
         season_just_completed = False
-        if is_finale:
-            if self.related_season.status != Status.COMPLETED.value:
-                self.related_season.status = Status.COMPLETED.value
-                bulk_update_with_history(
-                    [self.related_season],
-                    Season,
-                    fields=["status"],
-                )
-                season_just_completed = True
-                self.related_season.create_user_message(
-                    _("%(title)s was marked as completed automatically."),
-                    level=UserMessageLevel.SUCCESS,
-                )
-
-        elif self.related_season.status not in ONGOING_STATUSES:
-            self.related_season.status = Status.IN_PROGRESS.value
+        if is_finale and self.related_season.status != Status.COMPLETED.value:
+            self.related_season.status = Status.COMPLETED.value
             bulk_update_with_history(
                 [self.related_season],
                 Season,
                 fields=["status"],
             )
+            season_just_completed = True
+            self.related_season.create_user_message(
+                _("%(title)s was marked as completed automatically."),
+                level=UserMessageLevel.SUCCESS,
+            )
 
         if season_just_completed:
             self.related_season.related_tv._handle_completed_season(season_number)
-        elif (
-            not is_finale
-            and self.related_season.related_tv.status not in ONGOING_STATUSES
-        ):
-            self.related_season.related_tv.status = Status.IN_PROGRESS.value
-            bulk_update_with_history(
-                [self.related_season.related_tv],
-                TV,
-                fields=["status"],
+        elif not is_finale:
+            status = (
+                Status.WAITING.value
+                if app.waiting.caught_up(
+                    self.related_season.item,
+                    self.related_season._get_latest_watched_episode_number(),
+                )
+                else Status.IN_PROGRESS.value
             )
+            for parent, model in (
+                (self.related_season, Season),
+                (self.related_season.related_tv, TV),
+            ):
+                if parent.status != status:
+                    parent.status = status
+                    bulk_update_with_history([parent], model, fields=["status"])
 
     def delete(self, *args, **kwargs):
         """Delete the episode instance and update parent statuses if needed."""

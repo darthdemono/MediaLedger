@@ -795,6 +795,7 @@ JOBS_SCHEDULE = {
         "task": "Send release notifications",
         "schedule": 60 * 10,  # every 10 minutes
     },
+    "wake_waiting": {"task": "Wake waiting", "schedule": 60 * 10},
     "send_daily_digest": {
         "task": "Send daily digest",
         "schedule": crontab(hour=DAILY_DIGEST_HOUR, minute=0),
