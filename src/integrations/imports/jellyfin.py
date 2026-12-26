@@ -1,6 +1,7 @@
 """Import the watch history of a Jellyfin account (movies and episodes)."""
 
 import logging
+from collections import defaultdict
 from datetime import timedelta
 
 import requests
@@ -23,6 +24,9 @@ PAGE = 500
 UNMAPPED = "unmapped"
 SHOWN_LOST = 10  # titles named in the import note
 TIMEOUT = 30
+
+
+BULK_MARK = 5  # more than this flagged within one minute is a mark, not watching
 
 
 def jellyfin_name(user):
@@ -109,10 +113,9 @@ def importer(_identifier, user, _mode, recent_days=None):
     lost = []  # titles no tracker entry could be found for
     started = timezone.now()
     cutoff = started - timedelta(days=recent_days) if recent_days else None
-    for item in _played(jf_user):
-        when = _when(item)
-        if cutoff and (not when or when < cutoff):
-            continue
+    items, marked = _to_import(_played(jf_user), cutoff)
+    skipped += marked
+    for item in items:
         try:
             result = _import_item(item, user, series, processor)
         except ProviderAPIError:  # one episode TMDB cannot find must not stop the rest
@@ -144,6 +147,28 @@ def importer(_identifier, user, _mode, recent_days=None):
             + (" ..." if len(lost) > SHOWN_LOST else "")
         }
     return {k: v for k, v in counts.items() if v}, note if skipped + failed else ""
+
+
+def _marked_in_bulk(items):
+    """Return ids of items flagged together: nobody watches that many in a minute."""
+    minutes = defaultdict(list)
+    for item in items:
+        if when := _when(item):
+            minutes[when.replace(second=0, microsecond=0)].append(item.get("Id"))
+    return {i for ids in minutes.values() if len(ids) > BULK_MARK for i in ids}
+
+
+def _to_import(played, cutoff):
+    """Return the items to import and how many were held back as bulk marks.
+
+    The timed run has a cutoff and takes plays only. A full import you start
+    yourself has none and takes marks too.
+    """
+    if not cutoff:
+        return list(played), 0
+    items = [i for i in played if (when := _when(i)) and when >= cutoff]
+    marked = _marked_in_bulk(items)
+    return [i for i in items if i.get("Id") not in marked], len(marked)
 
 
 def _label(item):
