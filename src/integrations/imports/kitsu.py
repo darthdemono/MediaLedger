@@ -240,7 +240,7 @@ class KitsuImporter:
             "notes": attributes["notes"] or "",
         }
         if attributes["reconsuming"]:
-            current["status"] = Status.IN_PROGRESS.value
+            current["status"] = Status.REWATCHING.value
 
         # Handle completed repeats
         repeats_count = attributes["reconsumeCount"]

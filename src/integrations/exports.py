@@ -19,6 +19,7 @@ UPSTREAM_STATUS = {
     Status.ACTIVE: Status.IN_PROGRESS,
     Status.LAPSED: Status.PAUSED,
     Status.WAITING: Status.IN_PROGRESS,
+    Status.REWATCHING: Status.IN_PROGRESS,
     Status.RETIRED: Status.COMPLETED,
 }
 

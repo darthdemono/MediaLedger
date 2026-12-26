@@ -300,7 +300,9 @@ class AniListImporter:
         ):
             return
 
-        if content["status"] in ("CURRENT", "REPEATING"):
+        if content["status"] == "REPEATING":
+            status = Status.REWATCHING.value
+        elif content["status"] == "CURRENT":
             status = Status.IN_PROGRESS.value
         else:
             status = content["status"].capitalize()

@@ -62,7 +62,14 @@ class AnimeWebhookMixin:
 
         now = self._now()
         is_completed = episode_number == anime_metadata["max_progress"]
-        status = Status.COMPLETED.value if is_completed else Status.IN_PROGRESS.value
+        # playing something already finished once is a rewatch
+        going = Status.IN_PROGRESS.value
+        if current_instance and (
+            current_instance.status == Status.COMPLETED.value
+            or current_instance.rewatch
+        ):
+            going = Status.REWATCHING.value
+        status = Status.COMPLETED.value if is_completed else going
 
         if current_instance and current_instance.status != Status.COMPLETED.value:
             current_instance.progress = episode_number
@@ -110,7 +117,7 @@ class AnimeWebhookMixin:
             return
 
         current_instance.progress = episode_number
-        current_instance.status = Status.IN_PROGRESS.value
+        current_instance.status = current_instance.active_status()
         current_instance.end_date = None
 
         if current_instance.tracker.changed():

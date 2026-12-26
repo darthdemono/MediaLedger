@@ -275,7 +275,7 @@ class MyAnimeListImporter:
         if repeating:
             if repeats == 0:
                 repeats = 1
-            status = Status.IN_PROGRESS.value
+            status = Status.REWATCHING.value
 
         return progress, repeats, status
 

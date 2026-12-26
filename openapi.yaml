@@ -4142,6 +4142,7 @@ paths:
           - 11
           - 12
           - 13
+          - 14
           - 2
           - 3
           - 4
@@ -4153,8 +4154,8 @@ paths:
         description: 'Filter by tracking status, with the integer values of the `status`
           field: `0` Planning, `1` In Progress, `2` Paused, `3` Completed, `4` Dropped,
           `5` Backlog, `6` Wishlist, `7` Owned, not planned, `8` Available, not planned,
-          `9` Endless, `10` Active, `11` Lapsed, `12` Retired, `13` Waiting. Omit
-          it to return all the statuses.'
+          `9` Endless, `10` Active, `11` Lapsed, `12` Retired, `13` Waiting, `14`
+          Rewatching. Omit it to return all the statuses.'
       tags:
       - media
       security:
@@ -4346,6 +4347,7 @@ paths:
           - 11
           - 12
           - 13
+          - 14
           - 2
           - 3
           - 4
@@ -4357,8 +4359,8 @@ paths:
         description: 'Filter by tracking status, with the integer values of the `status`
           field: `0` Planning, `1` In Progress, `2` Paused, `3` Completed, `4` Dropped,
           `5` Backlog, `6` Wishlist, `7` Owned, not planned, `8` Available, not planned,
-          `9` Endless, `10` Active, `11` Lapsed, `12` Retired, `13` Waiting. Omit
-          it to return all the statuses.'
+          `9` Endless, `10` Active, `11` Lapsed, `12` Retired, `13` Waiting, `14`
+          Rewatching. Omit it to return all the statuses.'
       tags:
       - media
       security:
@@ -16084,6 +16086,7 @@ components:
       - 11
       - 12
       - 13
+      - 14
       type: integer
       description: |-
         * `0` - Planning
@@ -16100,6 +16103,7 @@ components:
         * `11` - Lapsed
         * `12` - Retired
         * `13` - Waiting
+        * `14` - Rewatching
     MediaTypeCompleteEnum:
       enum:
       - tv
