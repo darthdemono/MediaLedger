@@ -275,7 +275,9 @@ def homepage_summary(request):
             "last_listen": f"{last.artist} - {last.track}" if last else "",
             "games_backlog": games.filter(status="Backlog").count(),
             "games_wishlist": games.filter(status="Wishlist").count(),
-            "games_playing": games.filter(status="In progress").count(),
+            "games_playing": games.filter(
+                status__in=("In progress", "Rewatching")
+            ).count(),
             "games_owned": Entitlement.objects.filter(user=user)
             .values("work")
             .distinct()

@@ -1000,6 +1000,8 @@ class Status(models.TextChoices):
 
     COMPLETED = "Completed", _("Completed")
     IN_PROGRESS = "In progress", _("In Progress")
+    # going over something again; past where you stopped before it is In progress
+    REWATCHING = "Rewatching", _("Rewatching")
     PLANNING = "Planning", _("Planning")
     PAUSED = "Paused", _("Paused")
     # caught up with what exists; the rest is not out yet
@@ -1016,7 +1018,11 @@ class Status(models.TextChoices):
 
 
 # Still being followed: new progress on these leaves the status as it is.
-ONGOING_STATUSES = frozenset({Status.IN_PROGRESS.value, Status.WAITING.value})
+ONGOING_STATUSES = frozenset(
+    {Status.IN_PROGRESS.value, Status.REWATCHING.value, Status.WAITING.value}
+)
+# actively being watched, read or played
+ACTIVE_STATUSES = frozenset({Status.IN_PROGRESS.value, Status.REWATCHING.value})
 
 # Statuses that never carry an end date: nothing has finished.
 NO_END_STATUSES = frozenset(
@@ -1152,6 +1158,8 @@ class Media(models.Model):
             self.process_progress()
 
         if self.tracker.has_changed("status"):
+            if self.status == Status.REWATCHING.value:
+                self.rewatch = True
             self.process_status()
             if self.status in NO_END_STATUSES:
                 self.end_date = None
@@ -1164,6 +1172,14 @@ class Media(models.Model):
             self.date_precision = ""
 
         super().save(*args, **kwargs)
+
+    def active_status(self):
+        """Rewatching while going over old ground, In progress past it."""
+        if not self.rewatch:
+            return Status.IN_PROGRESS.value
+        split = self.rewatch_split()
+        new = split and split[1] > 0
+        return Status.IN_PROGRESS.value if new else Status.REWATCHING.value
 
     def rewatch_split(self):
         """Return (gone over again, new) for a rewatch that counts in parts.
@@ -1226,8 +1242,8 @@ class Media(models.Model):
             elif app.waiting.caught_up(self.item, self.progress):
                 self.status = Status.WAITING.value
             elif not self.tracker.has_changed("status"):
-                # moved on while waiting; a status picked in this save stays
-                self.status = Status.IN_PROGRESS.value
+                # moved on; a status picked in this save stays
+                self.status = self.active_status()
 
     def process_status(self):
         """Update fields depending on the status of the media."""
@@ -1309,6 +1325,9 @@ class TV(Media):
     @tracker  # postpone field reset until after the save
     def save(self, *args, **kwargs):
         """Save the media instance."""
+        picked = self.tracker.has_changed("status")
+        if picked and self.status == Status.REWATCHING.value:
+            self.rewatch = True
         super(Media, self).save(*args, **kwargs)
 
         if self.tracker.has_changed("status"):
@@ -1319,8 +1338,8 @@ class TV(Media):
                 self._mark_in_progress_seasons_as_dropped()
 
             elif (
-                self.status == Status.IN_PROGRESS.value
-                and not self.seasons.filter(status=Status.IN_PROGRESS.value).exists()
+                self.status in ACTIVE_STATUSES
+                and not self.seasons.filter(status__in=ACTIVE_STATUSES).exists()
             ):
                 self._start_next_available_season()
 
@@ -1511,7 +1530,7 @@ class TV(Media):
     def _mark_in_progress_seasons_as_dropped(self):
         """Mark all in-progress seasons as dropped."""
         in_progress_seasons = list(
-            self.seasons.filter(status=Status.IN_PROGRESS.value),
+            self.seasons.filter(status__in=ACTIVE_STATUSES),
         )
 
         for season in in_progress_seasons:
@@ -1531,6 +1550,7 @@ class TV(Media):
         """Find the next available season to watch and set it to in-progress."""
         min_season_number = int(min_season_number or 0)
         current_date = timezone.localdate()
+        going = self.status if self.status in ACTIVE_STATUSES else Status.IN_PROGRESS
         existing_seasons = {
             season.item.season_number: season
             for season in self.seasons.filter(
@@ -1581,15 +1601,15 @@ class TV(Media):
                     item=item,
                     user=self.user,
                     related_tv=self,
-                    status=Status.IN_PROGRESS.value,
+                    status=going,
                 )
                 bulk_create_with_history([next_unwatched_season], Season)
                 season_started = True
                 started_season_number = season_number
                 break
 
-            if next_unwatched_season.status != Status.IN_PROGRESS.value:
-                next_unwatched_season.status = Status.IN_PROGRESS.value
+            if next_unwatched_season.status not in ACTIVE_STATUSES:
+                next_unwatched_season.status = going
                 bulk_update_with_history(
                     [next_unwatched_season],
                     Season,
@@ -1601,8 +1621,8 @@ class TV(Media):
                 season_started = True
             break
 
-        if season_started and self.status != Status.IN_PROGRESS.value:
-            self.status = Status.IN_PROGRESS.value
+        if season_started and self.status not in ACTIVE_STATUSES:
+            self.status = going
             bulk_update_with_history(
                 [self],
                 TV,
@@ -1649,7 +1669,7 @@ class TV(Media):
                     _("%(title)s is waiting for more to be released."),
                     level=UserMessageLevel.INFO,
                 )
-        elif incomplete_seasons_exist and self.status != Status.IN_PROGRESS.value:
+        elif incomplete_seasons_exist and self.status not in ACTIVE_STATUSES:
             self.status = Status.IN_PROGRESS.value
             bulk_update_with_history(
                 [self],
@@ -1713,6 +1733,9 @@ class Season(Media):
         if self.related_tv_id is None:
             self.related_tv = self.get_tv()
 
+        picked = self.tracker.has_changed("status")
+        if picked and self.status == Status.REWATCHING.value:
+            self.rewatch = True
         super(Media, self).save(*args, **kwargs)
 
         if self.tracker.has_changed("status"):
@@ -1788,14 +1811,14 @@ class Season(Media):
                 )
 
             elif (
-                self.status == Status.IN_PROGRESS.value
-                and self.related_tv.status != Status.IN_PROGRESS.value
+                self.status in ACTIVE_STATUSES and self.related_tv.status != self.status
             ):
-                self.related_tv.status = Status.IN_PROGRESS.value
+                self.related_tv.status = self.status
+                self.related_tv.rewatch = self.rewatch
                 bulk_update_with_history(
                     [self.related_tv],
                     TV,
-                    fields=["status"],
+                    fields=["status", "rewatch"],
                 )
 
             self.item.fetch_releases(delay=True)
@@ -2193,21 +2216,34 @@ class Episode(models.Model):
         if season_just_completed:
             self.related_season.related_tv._handle_completed_season(season_number)
         elif not is_finale:
-            status = (
-                Status.WAITING.value
-                if app.waiting.caught_up(
-                    self.related_season.item,
-                    self.related_season._get_latest_watched_episode_number(),
-                )
-                else Status.IN_PROGRESS.value
-            )
+            status = self._parent_status()
             for parent, model in (
                 (self.related_season, Season),
                 (self.related_season.related_tv, TV),
             ):
                 if parent.status != status:
                     parent.status = status
-                    bulk_update_with_history([parent], model, fields=["status"])
+                    again = status == Status.REWATCHING.value
+                    parent.rewatch = parent.rewatch or again
+                    bulk_update_with_history(
+                        [parent], model, fields=["status", "rewatch"]
+                    )
+
+    def _parent_status(self):
+        """Return what this play makes of its season and show."""
+        season = self.related_season
+        if season.status == Status.REWATCHING.value:
+            return season.status
+        earlier = Episode.objects.filter(related_season=season, item=self.item)
+        if earlier.exclude(pk=self.pk).exists() and (
+            season.rewatch
+            or season.history.filter(status=Status.COMPLETED.value).exists()
+        ):
+            return Status.REWATCHING.value
+        latest = season._get_latest_watched_episode_number()
+        if app.waiting.caught_up(season.item, latest):
+            return Status.WAITING.value
+        return Status.IN_PROGRESS.value
 
     def delete(self, *args, **kwargs):
         """Delete the episode instance and update parent statuses if needed."""

@@ -333,6 +333,14 @@ STATUS_CONFIG = {
         "button_color": COLORS["indigo"]["button"],
         "icon": "app/icons/states/in-progress.svg",
     },
+    Status.REWATCHING.value: {
+        "text_color": COLORS["fuchsia"]["text"],
+        "stats_color": COLORS["fuchsia"]["hex"],
+        "background_color": COLORS["fuchsia"]["background"],
+        "background_color_strong": COLORS["fuchsia"]["background_strong"],
+        "button_color": COLORS["fuchsia"]["button"],
+        "icon": "app/icons/states/in-progress.svg",
+    },
     Status.PAUSED.value: {
         "text_color": COLORS["orange"]["text"],
         "stats_color": COLORS["orange"]["hex"],
@@ -612,6 +620,7 @@ def get_journal_accent(accent):
 # owning without playing. The Steam import lists unplayed games as Owned.
 GAME_STATUSES = (
     Status.IN_PROGRESS.value,
+    Status.REWATCHING.value,
     Status.WAITING.value,
     Status.PAUSED.value,
     Status.DROPPED.value,
@@ -624,6 +633,7 @@ GAME_STATUSES = (
 )
 BASIC_STATUSES = (
     Status.IN_PROGRESS.value,
+    Status.REWATCHING.value,
     Status.WAITING.value,
     Status.COMPLETED.value,
     Status.PLANNING.value,
@@ -637,6 +647,14 @@ def status_labels(media_type):
     labels = dict(Status.choices)
     if media_type == MediaTypes.GAME.value:
         labels[Status.IN_PROGRESS.value] = pgettext_lazy("status", "Playing")
+    if media_type in (MediaTypes.GAME.value, MediaTypes.BOARDGAME.value):
+        labels[Status.REWATCHING.value] = pgettext_lazy("status", "Replaying")
+    elif media_type in (
+        MediaTypes.BOOK.value,
+        MediaTypes.MANGA.value,
+        MediaTypes.COMIC.value,
+    ):
+        labels[Status.REWATCHING.value] = pgettext_lazy("status", "Rereading")
     return labels
 
 

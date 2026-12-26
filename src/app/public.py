@@ -24,6 +24,7 @@ from django.views.decorators.http import require_safe
 
 from app import overview, platforms
 from app.models import (
+    ACTIVE_STATUSES,
     CHILD_TYPES,
     BasicMedia,
     GameRecord,
@@ -147,7 +148,9 @@ def _recent(user, viewer, status=None, limit=RECENT, only=None, words=None):
             mine = mine.filter(hidden=False)
         mine = mine.exclude(hidden)
         if status:
-            mine = mine.filter(status=status)
+            mine = mine.filter(
+                status__in=[status] if isinstance(status, str) else status
+            )
         if words:
             mine = mine.exclude(notes="")
         if words == "best":
@@ -382,7 +385,7 @@ def home(request, username):
             "show_music": privacy.publishes(user, "music", request.user),
             "preview": _preview(request, recent),
             "recent": recent,
-            "in_progress": _recent(user, request.user, Status.IN_PROGRESS.value),
+            "in_progress": _recent(user, request.user, ACTIVE_STATUSES),
             "best": _recent(user, request.user, limit=3, words="best"),
             "latest_takes": _recent(user, request.user, limit=REVIEWS, words="new"),
             "favourites": _favourites(user, request.user),

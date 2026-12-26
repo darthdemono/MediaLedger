@@ -28,7 +28,7 @@ from django_celery_results.models import TaskResult
 
 from apikeys.auth import calendar_user
 from app import formatters, public
-from app.models import CHILD_TYPES, Item, MediaTypes, Sources, Status
+from app.models import ACTIVE_STATUSES, CHILD_TYPES, Item, MediaTypes, Sources, Status
 from app.providers import services
 from app.templatetags.app_tags import media_url
 from catalog.models import ExternalId, Kind
@@ -349,7 +349,7 @@ def _now(request, user):
         if privacy.publishes(user, sections.get(i["kind"], "media"), request.user)
     ]
     playing = privacy.public_playing(user, request.user, playing)
-    doing = public._recent(user, request.user, Status.IN_PROGRESS.value, limit=5)
+    doing = public._recent(user, request.user, ACTIVE_STATUSES, limit=5)
     return {
         "playing": [i["title"] for i in playing if i.get("playing")],
         "in_progress": [m.item.title for m in doing],

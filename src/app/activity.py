@@ -6,7 +6,7 @@ from django.utils import timezone
 from django.utils.translation import pgettext
 
 from app import helpers, history_processor
-from app.models import MediaTypes, Status
+from app.models import ACTIVE_STATUSES, MediaTypes, Status
 from ledger import events_feed
 from listens import journal as music_journal
 
@@ -51,7 +51,7 @@ def _consumed(entry, change):
         return "old" in change and (new or 0) > (change["old"] or 0)
     if field == "status":
         # setting a status is bookkeeping unless it says when you did it
-        return new in (Status.IN_PROGRESS.value, Status.COMPLETED.value) and any(
+        return new in (*ACTIVE_STATUSES, Status.COMPLETED.value) and any(
             _about_then(entry, c.get("new"))
             for c in entry["changes"]
             if c["field"] in ("start_date", "end_date")

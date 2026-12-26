@@ -9,7 +9,7 @@ from django.utils.dateparse import parse_datetime
 from django.utils.translation import gettext, pgettext, pgettext_lazy
 
 from app import config, helpers, journal_kind
-from app.models import DATE_PRECISIONS, MediaTypes, Status
+from app.models import ACTIVE_STATUSES, DATE_PRECISIONS, MediaTypes, Status
 from app.templatetags import app_tags
 from ledger import richtext
 
@@ -533,7 +533,7 @@ def apply_date_status_integration(changes, user):
     if (
         date_changes["start_date"]
         and status_change
-        and status_change["new"] == Status.IN_PROGRESS.value
+        and status_change["new"] in ACTIVE_STATUSES
     ):
         date_changes["start_date"]["description"] = pgettext(
             "history",

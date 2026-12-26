@@ -2,7 +2,7 @@
 
 import re
 
-from app.models import Game, Status
+from app.models import ACTIVE_STATUSES, Game
 from listens.models import NowPlaying
 
 MIN_SECONDS = 60
@@ -42,9 +42,7 @@ def tracked(user, title):
     found = exact or close_enough
     if not found:
         return None
-    return max(
-        found, key=lambda g: (g.status == Status.IN_PROGRESS.value, g.created_at)
-    )
+    return max(found, key=lambda g: (g.status in ACTIVE_STATUSES, g.created_at))
 
 
 def display(user, title):

@@ -53,6 +53,7 @@ class MediaStatusChoices(models.TextChoices):
     ALL = "All", _("All")
     COMPLETED = Status.COMPLETED.value, Status.COMPLETED.label
     IN_PROGRESS = Status.IN_PROGRESS.value, Status.IN_PROGRESS.label
+    REWATCHING = Status.REWATCHING.value, Status.REWATCHING.label
     PLANNING = Status.PLANNING.value, Status.PLANNING.label
     PAUSED = Status.PAUSED.value, Status.PAUSED.label
     WAITING = Status.WAITING.value, Status.WAITING.label
