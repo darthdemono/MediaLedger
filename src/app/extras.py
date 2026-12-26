@@ -1,7 +1,9 @@
 """Small read-only pages and feeds: to-do lists, health, RSS, widgets, arr lists."""
 
 import random
+from collections import defaultdict
 from datetime import timedelta
+from decimal import Decimal
 from urllib.parse import urlencode
 
 from django.apps import apps
@@ -34,7 +36,8 @@ from events.models import Event
 from integrations import arr
 from ledger import richtext, suggest
 from listens import live
-from listens.models import Artist, Listen, ListenSource, Outbound
+from listens.models import Artist, Listen, ListenSource, Note, Outbound
+from ownership import spending
 from ownership.models import Entitlement, Possession
 from social import access, privacy
 from social.share_views import _wants
@@ -42,6 +45,8 @@ from social.share_views import _wants
 FEED_SIZE = 30
 ARR_LIMIT = 200  # ponytail: each title may cost one cached provider call
 FAILED_DAYS = 7
+DAY_SONGS = 10
+LINE = 120
 
 
 def _models(user):
@@ -80,8 +85,47 @@ def on_this_day(request):
     # "about 2023" is kept as 1 July, which is not an anniversary
     found = [m for m in found if not getattr(m, "date_precision", "")]
     found.sort(key=lambda m: m.end_date, reverse=True)
-    rows = [_row(m, str(timezone.localtime(m.end_date).year)) for m in found]
-    return _page(request, "On this day", [("", rows)])
+    rows = []
+    for media in found:
+        note = str(timezone.localtime(media.end_date).year)
+        if line := richtext.redact(media.notes or "").strip().split("\n")[0]:
+            note += f": {line[:LINE]}"
+        rows.append(_row(media, note))
+    heard = (
+        Listen.objects.filter(
+            user=request.user,
+            deleted_at=None,
+            listened_at__month=today.month,
+            listened_at__day=today.day,
+            listened_at__year__lt=today.year,
+        )
+        .values("track", "artist")
+        .annotate(n=Count("id"), last=Max("listened_at"))
+        .order_by("-n", "track")[:DAY_SONGS]
+    )
+    songs = [
+        {
+            "title": f"{r['artist']} - {r['track']}",
+            "url": "",
+            "note": f"{r['n']} in {timezone.localtime(r['last']).year}",
+        }
+        for r in heard
+    ]
+    notes = [
+        {
+            "title": f"{n.track.title} {n.reaction}".strip(),
+            "url": reverse("ml_track_page", args=[request.user.username, n.track_id]),
+            "note": f"{n.created_at.year}: {n.text[:LINE]}".rstrip(": "),
+        }
+        for n in Note.objects.filter(
+            user=request.user,
+            created_at__month=today.month,
+            created_at__day=today.day,
+            created_at__year__lt=today.year,
+        ).select_related("track")
+    ]
+    sections = [("Finished", rows), ("Most played", songs), ("Song notes", notes)]
+    return _page(request, "On this day", [(h, r) for h, r in sections if r])
 
 
 @login_required
@@ -106,7 +150,29 @@ def unplayed(request):
         .select_related("item")
         .order_by(F("score").desc(nulls_last=True), "item__title")
     )
-    return _page(request, "Owned and unplayed", [("", [_row(g) for g in games])])
+    facts, leaves = defaultdict(list), {}
+    for model in (Entitlement, Possession):
+        for item_id, price, currency in model.objects.filter(
+            user=request.user, work__item_id__in=owned, price__gt=0
+        ).values_list("work__item_id", "price", "currency"):
+            facts[item_id].append((price, currency))
+    for row in spending.leaving(request.user):
+        leaves[row.work.item_id] = f"leaves {row.leaves_on:%d %b}"
+    rows, totals = [], defaultdict(Decimal)
+    for game in games:
+        notes = []
+        for price, currency in facts.get(game.item_id, []):
+            totals[currency] += price
+            notes.append(f"{price:,.2f} {currency}".strip())
+        if game.item_id in leaves:
+            notes.append(leaves[game.item_id])
+        rows.append(_row(game, ", ".join(notes)))
+    spent = [
+        {"title": currency or "No currency", "url": "", "note": f"{total:,.2f}"}
+        for currency, total in sorted(totals.items())
+    ]
+    sections = [("Paid for, never played", spent)] if spent else []
+    return _page(request, "Owned and unplayed", [*sections, ("", rows)])
 
 
 @login_required

@@ -1,5 +1,5 @@
 {% extends base %}
-{% load app_tags %}
+{% load app_tags ledger_tags %}
 {% block title %}{{ subject.title }}{% endblock title %}
 {% block content %}
   {% include "listens/_nav.html" %}
@@ -9,6 +9,7 @@
       <h1 class="text-3xl font-bold">{{ subject.title }}</h1>
       <p class="text-sm text-gray-300">{% for a in artists %}<a class="hover:underline" href="{% url 'ml_artist_page' owner.username|default:user.username a.pk %}">{{ a.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}
         {% if release %} on <a class="hover:underline" href="{% url 'ml_album_page' owner.username|default:user.username release.pk %}">{{ release.title }}</a>{% endif %}</p>
+      {% for row in from_works %}<p class="text-sm text-gray-300">From <a class="text-indigo-300 hover:underline" href="{% url 'ml_work' row.work.id %}">{{ row.work.title }}</a>{% if row.rating %} <span class="text-gray-500">you rated it {{ row.rating|rating_stars:user }}</span>{% endif %}</p>{% endfor %}
       <p class="text-sm text-gray-400">{{ total }} listens, {{ hours|hours_for:owner }}. {% if not readonly or show_dates %}First {{ span.first|date:"Y-m-d" }}, latest {{ span.last|date:"Y-m-d" }}.{% endif %}</p>
       {% if not readonly %}<p class="mt-2"><a class="mm-btn" href="{% url 'ml_lyrics' owner.username|default:user.username subject.pk %}">Share card and story video</a></p>{% endif %}
     </div>

@@ -15,17 +15,29 @@ from integrations import provider_keys
 from integrations.unv import UnvSource
 from listens import covers, games_live, live, outbox, reader, tasks
 from listens.accounts import sync_user
-from listens.models import Listen, ListenSource, Release
+from listens.models import Listen, ListenSource, Release, Track
 from listens.reactions import REACTIONS
 from listens.views import _own
+from relations.views import soundtrack_of
 
 MISS_SECONDS = 3600
 CACHE = "private, max-age=86400"
 
 
+def _add_sources(user, playing):
+    """Name the film or game behind a song from a linked soundtrack."""
+    ids = [i["track_id"] for i in playing if i.get("track_id")]
+    albums = dict(
+        Track.objects.filter(user=user, pk__in=ids).values_list("pk", "release__work")
+    )
+    for item in playing:
+        item["from_works"] = soundtrack_of(user, albums.get(item.get("track_id")))
+
+
 def _card(request):
     """Context for the now playing page: every live item, else the last listen."""
     playing = live.items(request.user)
+    _add_sources(request.user, playing)
     ctx = {"items": playing, "reactions": REACTIONS}
     if not playing:
         ctx["last"] = (
