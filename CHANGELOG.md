@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Work pages say how far you are in a franchise ("3 of 5 done"), Rewind lists the franchises you completed, and unreleased entries, soundtracks and add-ons no longer count against you.
+- Home and the calendar file include followed matches and concerts and subscription titles about to leave.
+- The release radar sends a notification once when a followed creator has something coming.
+- On this day adds the songs you played, your song notes and the line you wrote on a finished title.
+- A linked soundtrack song says which film or game it is from, on its page and in Now playing.
+- Owned and unplayed shows what you paid and when a title leaves.
+- Creators suggests people you rate highly or play most.
 - Marking a whole season played in Jellyfin no longer counts as watching it: the timed sync leaves bulk marks out.
 - Deleting an entry now removes it from the diary and statistics at the next hourly pass.
 - Up next, What next and Catch up say when a title is on your server or owned, and "Owned only" counts server copies.
