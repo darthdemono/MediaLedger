@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New status "Rewatching" (Rereading, Replaying). Choosing it on a finished entry opens a second one and keeps the first; playing a finished title starts it by itself, and it becomes In progress once you pass where you stopped before.
 - Waiting now works by itself: catching up on an ongoing title moves it there, and a new episode moves it back to In progress. See docs/statuses.md.
 - A show marked Completed while episodes are still to come says Waiting, not In progress.
 - The Waiting shelf is ordered by what is due soonest and says when no date is announced.
