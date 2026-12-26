@@ -14,7 +14,7 @@ from django.utils.translation import gettext_lazy as _
 from simple_history.utils import bulk_update_with_history
 
 from app.models import MediaTypes, Status
-from events.models import Event, SentinelDatetime
+from events.models import Event
 
 # the order matters: a season that wakes takes its show with it
 WAKEABLE = ("season", "tv", "anime", "manga", "comic", "book", "game", "movie")
@@ -62,13 +62,9 @@ def parked_since(entry):
 
 def _new_status(entry):
     """Return the status a waiting entry should take now, or None to keep it."""
-    fresh = (
-        events_of(entry.item)
-        .filter(
-            datetime__lte=timezone.now(),
-            datetime__gte=parked_since(entry) - DATE_ONLY_SLACK,
-        )
-        .exclude(datetime__year=SentinelDatetime.MIN_YEAR)
+    fresh = events_of(entry.item).filter(
+        datetime__lte=timezone.now(),
+        datetime__gte=parked_since(entry) - DATE_ONLY_SLACK,
     )
     if entry.item.media_type == MediaTypes.TV.value:
         return Status.IN_PROGRESS.value if fresh.exists() else None
