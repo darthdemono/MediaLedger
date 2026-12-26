@@ -1,11 +1,16 @@
 """A franchise as a watch order, a timeline of your dates and a graph."""
 
+import datetime
+
 from django.apps import apps
 from django.db.models import Max
+from django.utils import timezone
 
 from app.models import Episode, MediaTypes
-from ledger.models import Experience
-from relations.models import FranchiseMembership, Relation
+from catalog.models import Kind, Work
+from ledger.models import Experience, Progress
+from ownership import standing
+from relations.models import Franchise, FranchiseMembership, Relation
 
 ORDERS = (
     ("release", "Release"),
@@ -15,6 +20,35 @@ ORDERS = (
 FIELDS = {"story": "story_order", "recommended": "rec_order"}
 COL, ROW, NODE_W, NODE_H = 230, 46, 190, 30
 TITLE = 28
+DONE = ("Completed", "Finished")
+
+
+def order(works, ranks=None):
+    """Order by saved place, then first release date, undated last, then title."""
+    ranks = ranks or {}
+    return sorted(
+        works,
+        key=lambda w: (
+            w.pk not in ranks,
+            ranks.get(w.pk, 0),
+            w.first_release_date is None,
+            w.first_release_date or datetime.date.max,
+            w.title,
+        ),
+    )
+
+
+def subtree_ids(node):
+    """Ids of a node and everything below it."""
+    ids, frontier = {node.pk}, [node.pk]
+    while frontier:
+        frontier = list(
+            Franchise.objects.filter(parent__in=frontier)
+            .exclude(pk__in=ids)
+            .values_list("pk", flat=True)
+        )
+        ids.update(frontier)
+    return ids
 
 
 def ranks(node_ids, mode):
@@ -72,6 +106,77 @@ def _finished(user, works):
     ).values_list("work_id", "ended_at"):
         note(work_id, when)
     return found
+
+
+def next_in_order(works, done_ids):
+    """Return the first released work, in the given order, not yet finished."""
+    today = timezone.localdate()
+    return next(
+        (
+            w
+            for w in works
+            if w.pk not in done_ids
+            and not (w.first_release_date and w.first_release_date > today)
+        ),
+        None,
+    )
+
+
+def _done_ids(user, works):
+    """Return ids marked finished in the ledger or on the tracker."""
+    done = set(
+        Progress.objects.filter(user=user, work__in=works, status__in=DONE).values_list(
+            "work_id", flat=True
+        )
+    )
+    by_type = {}
+    for work in works:
+        if work.item_id and work.item.media_type != MediaTypes.EPISODE.value:
+            by_type.setdefault(work.item.media_type, {})[work.item_id] = work.pk
+    for media_type, ids in by_type.items():
+        rows = apps.get_model("app", media_type).objects.filter(
+            user=user, item_id__in=ids, status__in=DONE
+        )
+        done.update(ids[pk] for pk in rows.values_list("item_id", flat=True))
+    return done
+
+
+def _closest_franchise(work):
+    """Return the most specific franchise of a work: deepest, then smallest."""
+
+    def rank(node):
+        depth, up = 0, node.parent
+        while up is not None and depth < 8:  # noqa: PLR2004 - a loop guard
+            depth, up = depth + 1, up.parent
+        return (-depth, node.members.count(), node.name)
+
+    return min(
+        Franchise.objects.filter(members__work=work).distinct(), key=rank, default=None
+    )
+
+
+def next_after(user, work):
+    """Return the entry to follow a finished work, with what you hold of it.
+
+    None when the work is not finished, not in a franchise or nothing is left.
+    Release order; soundtracks are not an entry to move on to.
+    """
+    node = _closest_franchise(work)
+    if node is None:
+        return None
+    works = order(
+        Work.objects.filter(franchises__franchise__in=subtree_ids(node))
+        .select_related("item")
+        .distinct()
+    )
+    done = _done_ids(user, works)
+    if work.pk not in done:
+        return None
+    found = next_in_order([w for w in works if w.kind != Kind.ALBUM], done)
+    if found is None:
+        return None
+    held = standing.on_hand(user, [found.pk]).get(found.pk, "")
+    return {"work": found, "held": held}
 
 
 def timeline(user, works):
