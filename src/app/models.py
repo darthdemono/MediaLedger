@@ -1939,6 +1939,10 @@ class Season(Media):
         )
         episodes = season_metadata["episodes"]
 
+        if not episodes:
+            logger.info("No episodes to watch.")
+            return
+
         if self.progress == 0:
             # start watching from the first episode
             next_episode_number = episodes[0]["episode_number"]

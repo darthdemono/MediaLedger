@@ -7,7 +7,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from app import config
-from app.models import Anime, Item, MediaTypes, Sources, Status
+from app.models import Anime, Item, MediaTypes, Season, Sources, Status
 
 
 class Rewatching(TestCase):
@@ -78,6 +78,18 @@ class Rewatching(TestCase):
         entry.save()
         self.assertEqual(entry.status, Status.COMPLETED.value)
         self.assertTrue(entry.rewatch)
+
+    def test_add_one_on_a_season_without_episodes(self):
+        """A hand-made season with no episodes left does nothing, not a crash."""
+        season = Season(
+            item=Item(source=Sources.MANUAL.value, media_id="9", season_number=1),
+            user=self.user,
+        )
+        with patch(
+            "app.providers.services.get_media_metadata",
+            return_value={"episodes": []},
+        ):
+            self.assertIsNone(season.increase_progress())
 
     def test_shelf_and_words(self):
         """Home has a shelf for it, and each medium says it its own way."""
