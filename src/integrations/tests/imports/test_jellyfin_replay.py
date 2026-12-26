@@ -5,6 +5,7 @@ from django.test import TestCase
 
 from app.models import Anime, Item, MediaTypes, Sources, Status
 from integrations.imports import jellyfin
+from integrations.webhooks import anime_mappings
 
 
 class ReplayTests(TestCase):
@@ -35,3 +36,17 @@ class ReplayTests(TestCase):
         self.assertIsNone(result)
         processor._process_media.assert_not_called()
         processor._handle_anime.assert_not_called()
+
+
+class MappingReadTests(TestCase):
+    """A sync asks for the large mapping file over and over."""
+
+    def test_read_once_inside_a_run(self):
+        """One cache read however many episodes ask for it."""
+        with patch.object(anime_mappings.cache, "get", return_value={}) as read:
+            with anime_mappings.held():
+                anime_mappings.fetch_mapping_data()
+                anime_mappings.fetch_mapping_data()
+            anime_mappings.fetch_mapping_data()
+
+        self.assertEqual(read.call_count, 2)

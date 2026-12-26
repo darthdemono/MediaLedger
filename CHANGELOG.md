@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The Jellyfin history sync reads the anime mapping once per run, so deleting a title no longer makes it take hours.
 - Mark an entry as a rewatch, replay or reread. Earlier entries stay as they were, and a rewatch that runs past where you stopped shows how much is new.
 - Playing now shows each song once, its clock moves without waiting for a refresh, and timed lyrics follow along.
 - Visitors see the cover of what is playing.

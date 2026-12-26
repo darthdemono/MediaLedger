@@ -82,6 +82,7 @@ def _when(item):
     return parse_datetime((item.get("UserData") or {}).get("LastPlayedDate") or "")
 
 
+@anime_mappings.held()
 def importer(_identifier, user, _mode, recent_days=None):
     """Import played movies and episodes; what is already tracked stays as it is.
 
