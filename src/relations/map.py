@@ -230,8 +230,8 @@ def finished_between(user, start, end):
         ids = below(node.pk, set()) & keep
         if len(ids) < 2 or not ids <= done:  # noqa: PLR2004 - one is not a set
             continue
-        whens = [dates[i] for i in ids if i in dates]
-        if whens and start <= max(whens) < end:
+        # one undated entry and the day the set was completed is unknown
+        if ids <= dates.keys() and start <= max(dates[i] for i in ids) < end:
             found.append(node)
     return found
 

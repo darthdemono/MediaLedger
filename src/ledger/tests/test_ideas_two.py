@@ -60,6 +60,9 @@ class SecondIdeaTests(TestCase):
         Progress.objects.create(user=self.user, work=two, status="Completed")
         Experience.objects.create(user=self.user, work=two, ended_at=now)
         start, end = now - timedelta(days=1), now + timedelta(days=1)
+        # an undated finish leaves the completion day unknown
+        self.assertEqual(tree_map.finished_between(self.user, start, end), [])
+        Experience.objects.create(user=self.user, work=one, ended_at=now)
         self.assertEqual(tree_map.finished_between(self.user, start, end), [node])
         self.assertEqual(insight.rewind(self.user, now.year)["franchises"], ["Saga"])
         page = self.client.get(reverse("ml_franchise", args=[node.pk]))
