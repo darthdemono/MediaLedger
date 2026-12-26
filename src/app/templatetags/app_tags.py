@@ -858,6 +858,28 @@ def show_progress(media):
 
 
 @register.filter
+def rewatch_note(media):
+    """Say that an entry is a repeat, and how much of it is new."""
+    if not media.rewatch:
+        return ""
+    name = {
+        MediaTypes.GAME.value: gettext("Replay"),
+        MediaTypes.BOARDGAME.value: gettext("Replay"),
+        MediaTypes.BOOK.value: gettext("Reread"),
+        MediaTypes.MANGA.value: gettext("Reread"),
+        MediaTypes.COMIC.value: gettext("Reread"),
+    }.get(media.item.media_type, gettext("Rewatch"))
+    split = media.rewatch_split()
+    if not split or media.item.media_type == MediaTypes.GAME.value or not split[1]:
+        return name
+    return gettext("%(name)s: %(again)s again, %(new)s new") % {
+        "name": name,
+        "again": split[0],
+        "new": split[1],
+    }
+
+
+@register.filter
 def shown_progress(media, user):
     """Return a media's progress, with game playtime in the user's time unit."""
     unit = getattr(user, "time_unit", "")

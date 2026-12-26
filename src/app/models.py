@@ -1091,6 +1091,7 @@ class Media(models.Model):
             "item",
             "progressed_at",
             "show_parts",  # a display choice, not tracking history
+            "rewatch",  # what kind of entry this is, not something that happened
             "user",
             "related_tv",
             "created_at",
@@ -1129,6 +1130,8 @@ class Media(models.Model):
         max_length=7, blank=True, default="", choices=DATE_PRECISIONS
     )
     notes = models.TextField(blank=True, default="")
+    # a further pass through the title; your earlier entries stay as you left them
+    rewatch = models.BooleanField(default=False)
 
     class Meta:
         """Meta options for the model."""
@@ -1158,6 +1161,27 @@ class Media(models.Model):
             self.date_precision = ""
 
         super().save(*args, **kwargs)
+
+    def rewatch_split(self):
+        """Return (gone over again, new) for a rewatch that counts in parts.
+
+        A rewatch starts from zero and may run past where you stopped before:
+        1000 after an earlier 500 is 500 again and 500 new.
+        """
+        whole = (MediaTypes.TV.value, MediaTypes.SEASON.value, MediaTypes.MOVIE.value)
+        if not (self.rewatch and self.pk) or self.item.media_type in whole:
+            return None
+        reached = (
+            type(self)
+            .objects.filter(
+                user=self.user_id, item=self.item_id, created_at__lt=self.created_at
+            )
+            .aggregate(most=models.Max("progress"))["most"]
+        )
+        if reached is None:  # nothing earlier to compare with
+            return None
+        again = min(self.progress, reached)
+        return again, self.progress - again
 
     def create_user_message(self, message, level, **params):
         """Create a persistent user notification."""

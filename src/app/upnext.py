@@ -33,7 +33,10 @@ def up_next(user):
         ).select_related("item")
         if media_type == MediaTypes.SEASON.value:
             watching = watching.prefetch_related("episodes__item")  # for progress
-        watching = list(watching)
+        # one row per title: the newest entry is the pass you are on
+        watching = list(
+            {m.item_id: m for m in watching.order_by("created_at")}.values()
+        )
         aired = defaultdict(list)  # one query for every followed show
         for item_id, number, when in (
             Event.objects.filter(

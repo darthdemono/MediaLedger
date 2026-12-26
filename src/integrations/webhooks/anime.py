@@ -89,6 +89,7 @@ class AnimeWebhookMixin:
                 )
         else:
             app.models.Anime.objects.create(
+                rewatch=current_instance is not None,
                 item=anime_item,
                 user=user,
                 progress=episode_number,

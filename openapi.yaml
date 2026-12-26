@@ -15323,6 +15323,8 @@ components:
         notes:
           type: string
           nullable: true
+        rewatch:
+          type: boolean
         lists:
           type: array
           items:
@@ -16049,6 +16051,8 @@ components:
         notes:
           type: string
           nullable: true
+        rewatch:
+          type: boolean
         lists:
           type: array
           items:
@@ -16759,6 +16763,8 @@ components:
         notes:
           type: string
           nullable: true
+        rewatch:
+          type: boolean
     PatchedUpdateBoardGameRequest:
       type: object
       description: Serializer for updating board game media items.
@@ -16785,6 +16791,8 @@ components:
         notes:
           type: string
           nullable: true
+        rewatch:
+          type: boolean
     PatchedUpdateBookRequest:
       type: object
       description: Serializer for updating book media items.
@@ -16811,6 +16819,8 @@ components:
         notes:
           type: string
           nullable: true
+        rewatch:
+          type: boolean
     PatchedUpdateComicRequest:
       type: object
       description: Serializer for updating comic media items.
@@ -16837,6 +16847,8 @@ components:
         notes:
           type: string
           nullable: true
+        rewatch:
+          type: boolean
     PatchedUpdateEpisodeRequest:
       type: object
       description: Serializer for updating episode media items.
@@ -16873,6 +16885,8 @@ components:
         notes:
           type: string
           nullable: true
+        rewatch:
+          type: boolean
     PatchedUpdateMangaRequest:
       type: object
       description: Serializer for updating manga media items.
@@ -16899,6 +16913,8 @@ components:
         notes:
           type: string
           nullable: true
+        rewatch:
+          type: boolean
     PatchedUpdateMovieRequest:
       type: object
       description: Serializer for updating movie media items.
@@ -16922,6 +16938,8 @@ components:
         notes:
           type: string
           nullable: true
+        rewatch:
+          type: boolean
     PatchedUpdateSeasonRequest:
       type: object
       description: Serializer for updating season media items.
@@ -16937,6 +16955,8 @@ components:
         notes:
           type: string
           nullable: true
+        rewatch:
+          type: boolean
     PatchedUpdateTVRequest:
       type: object
       description: Serializer for updating TV media items.
@@ -16952,6 +16972,8 @@ components:
         notes:
           type: string
           nullable: true
+        rewatch:
+          type: boolean
     PlanAnswerRequest:
       type: object
       description: Whether I am in.
@@ -17702,6 +17724,8 @@ components:
           type: string
           nullable: true
           minLength: 1
+        rewatch:
+          type: boolean
         season_number:
           type: integer
           nullable: true

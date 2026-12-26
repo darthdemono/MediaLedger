@@ -272,12 +272,14 @@ class KitsuImporter:
                     **current,
                     "progress": max_progress or attributes["progress"],
                     "status": Status.COMPLETED.value,
+                    "rewatch": bool(existing) or _count > 0,
                 },
             )
             instance._history_date = updated_at
             self.bulk_media[media_type].append(instance)
 
-        instance = model(item=item, user=self.user, **current)
+        repeated = bool(existing) or repeats_count > 0
+        instance = model(item=item, rewatch=repeated, user=self.user, **current)
         instance._history_date = updated_at
         self.bulk_media[media_type].append(instance)
 

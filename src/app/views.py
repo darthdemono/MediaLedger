@@ -939,6 +939,11 @@ def track_modal(
         "instance_id": instance_id,
     }
 
+    if not instance_id:  # another entry for something you track is a repeat
+        initial_data["rewatch"] = BasicMedia.objects.filter_media(
+            request.user, media_id, media_type, source, season_number=season_number
+        ).exists()
+
     platform_names = []
     if media:
         title = media.item

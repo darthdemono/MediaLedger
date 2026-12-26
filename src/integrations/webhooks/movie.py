@@ -135,6 +135,7 @@ class MovieWebhookMixin:
                 )
         else:
             app.models.Movie.objects.create(
+                rewatch=current_instance is not None,
                 item=movie_item,
                 user=user,
                 progress=progress,
