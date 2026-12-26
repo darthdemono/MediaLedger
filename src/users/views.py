@@ -7,6 +7,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import update_session_auth_hash
 from django.core.cache import cache
+from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError
 from django.db.models import Q
 from django.http import HttpResponse
@@ -22,6 +23,7 @@ from app import config
 from app.models import CHILD_TYPES, Item, MediaTypes, Status
 from app.providers import tmdb
 from config import diagnostics
+from integrations import provider_keys
 from ledger import navigation
 from listens.models import Note, Take
 from social import privacy
@@ -514,7 +516,30 @@ def catch_up_settings(request):
 @require_GET
 def advanced(request):
     """Render the advanced settings page."""
-    return render(request, "users/advanced.html", {"report": diagnostics.report()})
+    return render(
+        request,
+        "users/advanced.html",
+        {"report": diagnostics.report(), "public_url": settings.PUBLIC_URL},
+    )
+
+
+@require_POST
+def public_url(request):
+    """Save or clear the address the site is shared under (administrators only)."""
+    if not request.user.is_superuser:
+        raise PermissionDenied
+    value = request.POST.get("public_url", "").strip().rstrip("/")
+    parts = urlsplit(value)
+    if value and (parts.scheme not in ("http", "https") or not parts.netloc):
+        messages.error(request, _("Enter a full address such as https://example.com"))
+        return redirect("advanced")
+    if value:
+        provider_keys.save("PUBLIC_URL", value)
+    else:
+        provider_keys.remove("PUBLIC_URL")
+    provider_keys.apply()
+    messages.success(request, _("Public address saved."))
+    return redirect("advanced")
 
 
 @require_GET

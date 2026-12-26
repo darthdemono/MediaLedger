@@ -2,6 +2,7 @@
 
 import requests
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_not_required, login_required
 from django.core.cache import cache
 from django.db.models import Count, Max
@@ -10,19 +11,33 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.html import escape
 
-from listens import covers, live, outbox, reader
+from integrations import provider_keys
+from integrations.unv import UnvSource
+from listens import covers, games_live, live, outbox, reader, tasks
 from listens.accounts import sync_user
-from listens.models import Listen, ListenSource, Release
+from listens.models import Listen, ListenSource, Release, Track
 from listens.reactions import REACTIONS
 from listens.views import _own
+from relations.views import soundtrack_of
 
 MISS_SECONDS = 3600
 CACHE = "private, max-age=86400"
 
 
+def _add_sources(user, playing):
+    """Name the film or game behind a song from a linked soundtrack."""
+    ids = [i["track_id"] for i in playing if i.get("track_id")]
+    albums = dict(
+        Track.objects.filter(user=user, pk__in=ids).values_list("pk", "release__work")
+    )
+    for item in playing:
+        item["from_works"] = soundtrack_of(user, albums.get(item.get("track_id")))
+
+
 def _card(request):
     """Context for the now playing page: every live item, else the last listen."""
     playing = live.items(request.user)
+    _add_sources(request.user, playing)
     ctx = {"items": playing, "reactions": REACTIONS}
     if not playing:
         ctx["last"] = (
@@ -78,18 +93,30 @@ def _last(sources, name):
     return row["last"] if row else None
 
 
-def _services(sources, playing):
+def _services(sources, playing, user):
     """List every service MediaLedger talks to, with a state and a plain detail."""
     games = [p for p in playing if p["kind"] == "game"]
     steam = bool(settings.ML_STEAM_USERS)
     jf_on = bool(settings.JELLYFIN_URL and settings.JELLYFIN_NOW_KEY)
+    navidrome = "Library link, live players and play history"
+    if settings.ML_NAVIDROME_DB:
+        navidrome += ", read from its database"
+    if not settings.ML_NAVIDROME_USERS and get_user_model().objects.count() > 1:
+        navidrome = "Set ML_NAVIDROME_USERS: with several accounts, plays go to nobody"
+    vault = next(s for s in provider_keys.SOURCES if isinstance(s, UnvSource))
+    held = vault.values()
     rows = [
+        ("Navidrome", covers.configured(), navidrome, _last(sources, "navidrome")),
         (
-            "Navidrome",
-            covers.configured(),
-            "Library link, live players and play history"
-            + (", read from its database" if settings.ML_NAVIDROME_DB else ""),
-            _last(sources, "navidrome"),
+            "UnENVerse",
+            bool(held),
+            vault.problem
+            or (
+                f"{len(held)} provider keys read from the vault"
+                if held
+                else "Set UNV_URL to read provider keys from a vault"
+            ),
+            None,
         ),
         ("Jellyfin", jf_on, "Video and music sessions playing now", None),
         (
@@ -100,7 +127,7 @@ def _services(sources, playing):
         ),
         (
             "ML service on this PC",
-            bool(games),
+            bool(games) or games_live.seen(user),
             (
                 f"Reporting {games[0]['title']}"
                 if games
@@ -112,7 +139,13 @@ def _services(sources, playing):
         (
             "Last.fm",
             bool(settings.LASTFM_API_KEY and settings.LASTFM_USER),
-            "Hourly history sync",
+            (
+                "Scrobbling works. Last.fm refuses history without a Pro subscription"
+                if cache.get(tasks.LASTFM_REFUSED)
+                else f"Hourly history sync for {settings.LASTFM_USER}"
+                if settings.LASTFM_USER
+                else "Log in below to sync and scrobble"
+            ),
             _last(sources, "lastfm"),
         ),
         (
@@ -142,7 +175,7 @@ def connections(request, username):
         {
             "sources": sources,
             "endpoint": request.build_absolute_uri("/1/").rstrip("/"),
-            "services": _services(sources, playing),
+            "services": _services(sources, playing, request.user),
             "outgoing": outbox.summary(request.user),
             "can_connect_lastfm": request.user.is_superuser
             or request.user == sync_user(),

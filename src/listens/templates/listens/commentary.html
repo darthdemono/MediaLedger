@@ -29,7 +29,7 @@
   {% endif %}
   <div class="ml-take-grid">
   {% for item in items %}
-    <div class="mm-row ml-take-card" id="feed-{% if item.take %}take-{{ item.take.pk }}{% else %}note-{{ item.note.pk }}{% endif %}" style="align-items: flex-start" x-data="{ shareOpen: false, editOpen: false, showSpoilers: false, story: false }">
+    <div class="mm-row ml-take-card" id="feed-{% if item.take %}take-{{ item.take.pk }}{% else %}note-{{ item.note.pk }}{% endif %}" style="align-items: flex-start; flex-wrap: wrap" :style="{ 'grid-column': editOpen ? '1 / -1' : '' }" x-data="{ shareOpen: false, editOpen: false, showSpoilers: false, story: false }">
       {% include "listens/_cover.html" with cover_id=item.cover label=item.label size="take" %}
       {% if item.take %}
         {% with t=item.take %}
@@ -45,12 +45,11 @@
               {% for tag in t.tags %}<span>#{{ tag }}</span>{% endfor %}
               <span>{{ t.updated_at|date:"Y-m-d" }}</span>
             </div>
-            {% if t.text %}<p class="text-sm mt-1" style="white-space: pre-wrap">{{ t.text|spoilers }}</p>{% endif %}
-            {% if not readonly %}<div x-show="editOpen" x-cloak class="mt-2">{% include "listens/_take.html" with kind=t.kind subject=t.subject take=t %}</div>{% endif %}
+            {% if t.text %}<div class="text-sm mt-1 ml-md">{{ t.text|md }}</div>{% endif %}
           </div>
           {% if not readonly %}
           <div class="ml-take-tools">
-            <button type="button" class="ml-icon-btn" title="Make a share card" aria-label="Make a share card" @click="shareOpen = true">{% include "app/icons/image.svg" with classes="w-4 h-4" %}</button>
+            {% if t.track_id %}<a class="ml-icon-btn" title="Share as picture or video" aria-label="Share as picture or video" href="{% url 'ml_lyrics' owner.username|default:user.username t.track_id %}?mode=commentary">{% include "app/icons/image.svg" with classes="w-4 h-4" %}</a>{% else %}<button type="button" class="ml-icon-btn" title="Make a share card" aria-label="Make a share card" @click="shareOpen = true">{% include "app/icons/image.svg" with classes="w-4 h-4" %}</button>{% endif %}
             <button type="button" class="ml-icon-btn" title="Edit this take" aria-label="Edit this take" @click="editOpen = !editOpen">{% include "app/icons/edit.svg" with classes="w-4 h-4" %}</button>
             <button type="button" class="ml-icon-btn ml-take-del" title="Delete this take" aria-label="Delete this take"
                     hx-delete="{% url 'ml_take_remove' owner.username|default:user.username t.pk %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
@@ -58,6 +57,7 @@
           </div>
           {% url 'ml_take_share' owner.username|default:user.username t.pk as share_url %}
           {% include "app/components/share_modal.html" with share_url=share_url notes=t.text %}
+          <div x-show="editOpen" x-cloak style="flex-basis: 100%">{% include "listens/_take.html" with kind=t.kind subject=t.subject take=t %}</div>
           {% endif %}
         {% endwith %}
       {% else %}
@@ -65,7 +65,7 @@
           <div class="mm-main">
             <span class="mm-chip mm-react ml-take-kind">{% if n.reaction %}{{ n.reaction }}{% else %}note{% endif %}</span>
             <a class="mm-title" style="display:block" href="{% url 'ml_track_page' owner.username|default:user.username n.track_id %}">{{ n.track.title }}</a> <span class="block text-gray-400 text-sm">{% artist_links n.track.artist_text %}</span>
-            {% if n.text %}<p class="text-sm mt-1">{{ n.text|spoilers }}</p>{% endif %}
+            {% if n.text %}<div class="text-sm mt-1 ml-md">{{ n.text|md }}</div>{% endif %}
             <div class="mm-facts"><span>{{ item.plays }} listen{{ item.plays|pluralize }}</span><span>{{ n.created_at|date:"Y-m-d H:i" }}</span></div>
             {% if not readonly %}<form x-show="editOpen" x-cloak method="post" action="{% url 'ml_note_edit' owner.username|default:user.username n.pk %}" class="mm-form space-y-2 mt-2">{% csrf_token %}
               <input type="hidden" name="next" value="{{ request.get_full_path }}">
@@ -80,7 +80,7 @@
           </div>
           {% if not readonly %}
           <div class="ml-take-tools">
-            <button type="button" class="ml-icon-btn" title="Make a share card" aria-label="Make a share card" @click="shareOpen = true">{% include "app/icons/image.svg" with classes="w-4 h-4" %}</button>
+            <a class="ml-icon-btn" title="Share as picture or video" aria-label="Share as picture or video" href="{% url 'ml_lyrics' owner.username|default:user.username n.track_id %}?note={{ n.pk }}">{% include "app/icons/image.svg" with classes="w-4 h-4" %}</a>
             <button type="button" class="ml-icon-btn" title="Edit this comment" aria-label="Edit this comment" @click="editOpen = !editOpen">{% include "app/icons/edit.svg" with classes="w-4 h-4" %}</button>
             <button type="button" class="ml-icon-btn ml-take-del" title="Delete this comment" aria-label="Delete this comment"
                     hx-delete="{% url 'ml_note_remove' owner.username|default:user.username n.pk %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'

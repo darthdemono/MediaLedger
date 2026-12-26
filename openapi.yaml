@@ -4141,6 +4141,8 @@ paths:
           - 10
           - 11
           - 12
+          - 13
+          - 14
           - 2
           - 3
           - 4
@@ -4152,8 +4154,8 @@ paths:
         description: 'Filter by tracking status, with the integer values of the `status`
           field: `0` Planning, `1` In Progress, `2` Paused, `3` Completed, `4` Dropped,
           `5` Backlog, `6` Wishlist, `7` Owned, not planned, `8` Available, not planned,
-          `9` Endless, `10` Active, `11` Lapsed, `12` Retired. Omit it to return all
-          the statuses.'
+          `9` Endless, `10` Active, `11` Lapsed, `12` Retired, `13` Waiting, `14`
+          Rewatching. Omit it to return all the statuses.'
       tags:
       - media
       security:
@@ -4344,6 +4346,8 @@ paths:
           - 10
           - 11
           - 12
+          - 13
+          - 14
           - 2
           - 3
           - 4
@@ -4355,8 +4359,8 @@ paths:
         description: 'Filter by tracking status, with the integer values of the `status`
           field: `0` Planning, `1` In Progress, `2` Paused, `3` Completed, `4` Dropped,
           `5` Backlog, `6` Wishlist, `7` Owned, not planned, `8` Available, not planned,
-          `9` Endless, `10` Active, `11` Lapsed, `12` Retired. Omit it to return all
-          the statuses.'
+          `9` Endless, `10` Active, `11` Lapsed, `12` Retired, `13` Waiting, `14`
+          Rewatching. Omit it to return all the statuses.'
       tags:
       - media
       security:
@@ -15321,6 +15325,8 @@ components:
         notes:
           type: string
           nullable: true
+        rewatch:
+          type: boolean
         lists:
           type: array
           items:
@@ -16047,6 +16053,8 @@ components:
         notes:
           type: string
           nullable: true
+        rewatch:
+          type: boolean
         lists:
           type: array
           items:
@@ -16077,6 +16085,8 @@ components:
       - 10
       - 11
       - 12
+      - 13
+      - 14
       type: integer
       description: |-
         * `0` - Planning
@@ -16092,6 +16102,8 @@ components:
         * `10` - Active
         * `11` - Lapsed
         * `12` - Retired
+        * `13` - Waiting
+        * `14` - Rewatching
     MediaTypeCompleteEnum:
       enum:
       - tv
@@ -16755,6 +16767,8 @@ components:
         notes:
           type: string
           nullable: true
+        rewatch:
+          type: boolean
     PatchedUpdateBoardGameRequest:
       type: object
       description: Serializer for updating board game media items.
@@ -16781,6 +16795,8 @@ components:
         notes:
           type: string
           nullable: true
+        rewatch:
+          type: boolean
     PatchedUpdateBookRequest:
       type: object
       description: Serializer for updating book media items.
@@ -16807,6 +16823,8 @@ components:
         notes:
           type: string
           nullable: true
+        rewatch:
+          type: boolean
     PatchedUpdateComicRequest:
       type: object
       description: Serializer for updating comic media items.
@@ -16833,6 +16851,8 @@ components:
         notes:
           type: string
           nullable: true
+        rewatch:
+          type: boolean
     PatchedUpdateEpisodeRequest:
       type: object
       description: Serializer for updating episode media items.
@@ -16869,6 +16889,8 @@ components:
         notes:
           type: string
           nullable: true
+        rewatch:
+          type: boolean
     PatchedUpdateMangaRequest:
       type: object
       description: Serializer for updating manga media items.
@@ -16895,6 +16917,8 @@ components:
         notes:
           type: string
           nullable: true
+        rewatch:
+          type: boolean
     PatchedUpdateMovieRequest:
       type: object
       description: Serializer for updating movie media items.
@@ -16918,6 +16942,8 @@ components:
         notes:
           type: string
           nullable: true
+        rewatch:
+          type: boolean
     PatchedUpdateSeasonRequest:
       type: object
       description: Serializer for updating season media items.
@@ -16933,6 +16959,8 @@ components:
         notes:
           type: string
           nullable: true
+        rewatch:
+          type: boolean
     PatchedUpdateTVRequest:
       type: object
       description: Serializer for updating TV media items.
@@ -16948,6 +16976,8 @@ components:
         notes:
           type: string
           nullable: true
+        rewatch:
+          type: boolean
     PlanAnswerRequest:
       type: object
       description: Whether I am in.
@@ -17698,6 +17728,8 @@ components:
           type: string
           nullable: true
           minLength: 1
+        rewatch:
+          type: boolean
         season_number:
           type: integer
           nullable: true

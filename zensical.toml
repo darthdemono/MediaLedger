@@ -5,7 +5,7 @@ site_author = "darthdemono"
 site_description = "One self-hosted tracker for everything you watch, play, read and listen to: movies, shows, anime, games, books, comics, board games and music in a single journal, with ratings, reviews, progress, links between works and a listen history."
 repo_name = "darthdemono/MediaLedger"
 repo_url = "https://github.com/darthdemono/MediaLedger"
-copyright = "Copyright &copy; 2022 - 2026 FuzzyGrim"
+copyright = "Copyright &copy; 2022 - 2026 FuzzyGrim and the MediaLedger contributors"
 edit_uri = "edit/dev/docs/"
 extra_css = ["stylesheets/extra.css"]
 
@@ -22,6 +22,7 @@ nav = [
     "backup.md",
   ]},
   { "Your ledger" = "ledger.md" },
+  { "Command line" = "cli.md" },
   { "Development" = "development.md" },
   { "Project" = [
     "project/governance.md",

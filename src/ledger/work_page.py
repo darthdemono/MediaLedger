@@ -3,6 +3,7 @@
 from catalog.models import Work
 from ledger.models import Opinion
 from ownership import standing, state
+from relations import map as tree_map
 from relations.models import FranchiseMembership, Relation
 
 
@@ -34,6 +35,8 @@ def context(user, work):
         .exclude(status="rejected")
         .select_related("from_work")
         .order_by("from_work__title"),
+        "next_in_order": tree_map.next_after(user, work),
+        "completion": tree_map.completion(user, work),
         "franchise_works": FranchiseMembership.objects.filter(
             franchise__in=franchise_ids
         )

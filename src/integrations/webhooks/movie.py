@@ -1,7 +1,7 @@
 import logging
 
 import app
-from app.models import MediaTypes, Sources, Status
+from app.models import ACTIVE_STATUSES, MediaTypes, Sources, Status
 
 from . import anime_mappings
 
@@ -118,9 +118,9 @@ class MovieWebhookMixin:
                 current_instance.end_date = now
                 current_instance.status = Status.COMPLETED.value
 
-            elif current_instance.status != Status.IN_PROGRESS.value:
+            elif current_instance.status not in ACTIVE_STATUSES:
                 current_instance.start_date = now
-                current_instance.status = Status.IN_PROGRESS.value
+                current_instance.status = current_instance.active_status()
 
             if current_instance.tracker.changed():
                 current_instance.save()
@@ -134,17 +134,16 @@ class MovieWebhookMixin:
                     current_instance.item,
                 )
         else:
+            again = current_instance is not None
+            going = Status.REWATCHING if again else Status.IN_PROGRESS
+            status = Status.COMPLETED if movie_played else going
             app.models.Movie.objects.create(
+                rewatch=again,
                 item=movie_item,
                 user=user,
                 progress=progress,
-                status=Status.COMPLETED.value
-                if movie_played
-                else Status.IN_PROGRESS.value,
+                status=status.value,
                 start_date=now if not movie_played else None,
                 end_date=now if movie_played else None,
             )
-            logger.info(
-                "Created new movie instance with status: %s",
-                Status.COMPLETED.value if movie_played else Status.IN_PROGRESS.value,
-            )
+            logger.info("Created new movie instance with status: %s", status.value)

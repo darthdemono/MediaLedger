@@ -10,6 +10,25 @@
 
 **Settings, Integrations, Sync** can also push watched state back to Jellyfin and turn a franchise into a Jellyfin collection. Everything there is off until you choose it.
 
+### Who writes what
+
+MediaLedger is the record. The media server tells it what you played.
+
+| When | Direction | What moves | What never happens |
+|---|---|---|---|
+| You press play or stop (webhook) | server to MediaLedger | the episode or film in progress, or finished | it never lowers progress |
+| Every 10 minutes (Jellyfin) | server to MediaLedger | finished plays of the last two days | more than five flagged within one minute are a bulk mark, so they are left out |
+| Import, Jellyfin, started by you | server to MediaLedger | everything flagged played, bulk marks included | a title you track as finished gets no second copy |
+| Every 6 hours | server to MediaLedger | what the server holds | holding a title never marks it watched |
+| You finish a film or TV episode, with push on | MediaLedger to Jellyfin | the played flag | nothing is ever unmarked |
+
+Rules that always hold:
+
+- What you do by hand wins. A title you delete stays deleted until you play it again.
+- Push is off until you turn it on.
+- Anime entries are not pushed to Jellyfin yet. Plex and Emby send webhooks and are never written to.
+- The Jellyfin "mark played" and "mark unplayed" webhook events are ignored unless you enable them.
+
 ## Navidrome
 
 1. Create an API key in **Settings, API keys** with the `listens:submit` scope (on by default).

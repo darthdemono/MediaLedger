@@ -28,13 +28,19 @@
   border-bottom-color: var(--md-primary-bg-color);
 }
 
+/* the app's own near-black surfaces */
 [data-md-color-scheme="slate"] {
-  --md-default-bg-color: #202428;
-  --md-default-bg-color--light: #202428b3;
-  --md-default-bg-color--lighter: #2024284d;
-  --md-default-bg-color--lightest: #2024281f;
-  --md-code-bg-color: #2a2f35;
-  --color-background: 32 36 40;
-  --color-background-subtle: 39 43 53;
-  --color-backdrop: 22 24 30;
+  --md-default-bg-color: #000000;
+  --md-default-bg-color--light: #000000b3;
+  --md-default-bg-color--lighter: #0000004d;
+  --md-default-bg-color--lightest: #0000001f;
+  --md-code-bg-color: #0c0c0d;
+  --color-background: 0 0 0;
+  --color-background-subtle: 12 12 13;
+  --color-backdrop: 8 8 9;
+}
+
+[data-md-color-scheme="slate"][data-md-color-primary="indigo"] .md-header,
+[data-md-color-scheme="slate"][data-md-color-primary="indigo"] .md-tabs {
+  background-color: #0c0c0d;
 }

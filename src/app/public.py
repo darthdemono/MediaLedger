@@ -24,6 +24,7 @@ from django.views.decorators.http import require_safe
 
 from app import overview, platforms
 from app.models import (
+    ACTIVE_STATUSES,
     CHILD_TYPES,
     BasicMedia,
     GameRecord,
@@ -43,6 +44,7 @@ from listens import stats as listen_stats
 from listens.views import _bars, cover_ids
 from lists.models import CustomList
 from ownership.models import Entitlement, Possession
+from relations import map as tree_map
 from relations.models import Franchise
 from relations.views import DONE, _mine
 from social import privacy
@@ -146,7 +148,9 @@ def _recent(user, viewer, status=None, limit=RECENT, only=None, words=None):
             mine = mine.filter(hidden=False)
         mine = mine.exclude(hidden)
         if status:
-            mine = mine.filter(status=status)
+            mine = mine.filter(
+                status__in=[status] if isinstance(status, str) else status
+            )
         if words:
             mine = mine.exclude(notes="")
         if words == "best":
@@ -194,8 +198,16 @@ def franchise(request, username, franchise_id):
         {"work": work, "status": mine.get(work.pk, "")}
         for work in sorted(works, key=lambda w: w.title.casefold())
     ]
-    done = sum(row["status"] in DONE for row in rows)
-    context = {"target_user": user, "franchise": node, "rows": rows, "done": done}
+    # the same entries count as on the owner's own franchise page
+    main = {w.pk for w in tree_map.counted(works)}
+    done = sum(row["status"] in DONE for row in rows if row["work"].pk in main)
+    context = {
+        "target_user": user,
+        "franchise": node,
+        "rows": rows,
+        "done": done,
+        "total": len(main),
+    }
     return render(request, "app/public_franchise.html", context)
 
 
@@ -373,7 +385,7 @@ def home(request, username):
             "show_music": privacy.publishes(user, "music", request.user),
             "preview": _preview(request, recent),
             "recent": recent,
-            "in_progress": _recent(user, request.user, Status.IN_PROGRESS.value),
+            "in_progress": _recent(user, request.user, ACTIVE_STATUSES),
             "best": _recent(user, request.user, limit=3, words="best"),
             "latest_takes": _recent(user, request.user, limit=REVIEWS, words="new"),
             "favourites": _favourites(user, request.user),
@@ -394,8 +406,33 @@ def _public_art(user, items):
         if art.startswith("/ml/now/art/cover/"):
             release = art.rsplit("/", 1)[-1]
             item["art"] = reverse("ml_cover", args=[user.username, release])
+        elif art.startswith("/ml/now/art/"):
+            kind, ident = art.rstrip("/").split("/")[-2:]
+            item["art"] = reverse("public_now_art", args=[user.username, kind, ident])
         elif not art.startswith(("https://", "http://")):
             item["art"] = ""
+
+
+@login_not_required
+@require_safe
+def now_art(request, username, kind, ident):
+    """Serve the poster of an item a visitor can see playing now, and no other."""
+    user = _profile(request, username, "home")
+    wanted = f"/ml/now/art/{kind}/{ident}"
+    sections = {"music": "music", "game": "game"}
+    shown = privacy.public_playing(
+        user,
+        request.user,
+        [
+            i
+            for i in live.items(user)
+            if privacy.publishes(user, sections.get(i["kind"], "media"), request.user)
+        ],
+    )
+    found = any(i["art"] == wanted for i in shown) and live.art(kind, ident)
+    if not found:
+        raise Http404
+    return HttpResponse(found[0], content_type=found[1])
 
 
 def _line(text):
@@ -501,6 +538,16 @@ def journal(request, username):
     """Public Journal: the same overview, for a public profile."""
     user = _profile(request, username, "journal")
     period = request.GET.get("period", "month")
+    hidden = set(
+        Item.objects.filter(
+            privacy.item_q(privacy.hidden_works(user, request.user), prefix="")
+        ).values_list("id", flat=True)
+    )
+    if request.user != user:
+        secret = apps.get_model("app", MediaTypes.GAME.value).objects.filter(
+            user=user, hidden=True
+        )
+        hidden |= set(secret.values_list("item_id", flat=True))
     context = overview.build(
         user,
         period if period in overview.KEYS else "month",
@@ -510,11 +557,7 @@ def journal(request, username):
             if not privacy.publishes(user, key, request.user)
         },
         listens=lambda qs: privacy.public_listens(user, request.user, qs),
-    )
-    hidden = set(
-        Item.objects.filter(
-            privacy.item_q(privacy.hidden_works(user, request.user), prefix="")
-        ).values_list("id", flat=True)
+        hidden=hidden,
     )
     context["top_games"] = [g for g in context["top_games"] if g.item_id not in hidden]
     return render(

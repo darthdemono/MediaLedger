@@ -81,7 +81,11 @@ class ReadOnlyTests(TestCase):
         items = [{"art": "/ml/now/art/cover/7"}, {"art": "/ml/now/art/nd/x"}]
         _public_art(self.user, items)
         self.assertEqual(items[0]["art"], reverse("ml_cover", args=["joy", 7]))
-        self.assertEqual(items[1]["art"], "")
+        self.assertEqual(
+            items[1]["art"], reverse("public_now_art", args=["joy", "nd", "x"])
+        )
+        # only art of something playing now is served
+        self.assertEqual(self.client.get(items[1]["art"]).status_code, 404)
 
     def test_sidebar_has_icons_and_marks_music(self):
         """The visitor sidebar is grouped like the owner's one."""

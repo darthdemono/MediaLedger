@@ -151,6 +151,8 @@ form.htmx-request button, button.htmx-request { opacity: 0.5; pointer-events: no
 .ml-snip-text.ml-snip-open { max-height: none; }
 .ml-md p { margin: 0 0 0.35rem; line-height: 1.35; } .ml-md p:last-child { margin-bottom: 0; }
 .ml-md ul { margin: 0 0 0.35rem 1rem; list-style: disc; } .ml-md strong { color: #fff; } .ml-md em { color: #e5e7eb; }
+.ml-md ol { margin: 0 0 0.35rem 1.25rem; list-style: decimal; } .ml-md blockquote { border-left: 3px solid #4f46e5; padding-left: 0.6rem; color: #cbd5e1; margin: 0; }
+.ml-md s { opacity: 0.75; } .ml-md pre { white-space: pre-wrap; }
 .ml-md code { background: rgba(255,255,255,0.08); padding: 0 0.25rem; border-radius: 0.25rem; }
 .ml-md a { color: #818cf8; text-decoration: underline; } .ml-md hr { border-color: rgba(255,255,255,0.12); margin: 0.4rem 0; }
 .ml-tab { padding: 0.2rem 0.7rem; border-radius: 999px; font-size: 0.8rem; color: #9ca3af; cursor: pointer; background: rgba(255,255,255,0.05); }
@@ -273,7 +275,7 @@ body.htmx-swapping, body.htmx-settling { overflow-anchor: none; }
 .ml-take-card { position: relative; }
 .ml-take-kind { position: absolute; top: 0.6rem; right: 0.8rem; }
 .ml-take-tools { position: absolute; top: 2.6rem; right: 0.6rem; display: flex; flex-direction: column; gap: 0.25rem; }
-.ml-take-card .mm-main { padding-right: 3.5rem; }
+.ml-take-card .mm-main { padding-right: 3.5rem; min-height: 10.25rem; } /* as tall as its four buttons */
 .ml-take-card { margin-bottom: 0; background: #2a2f35 !important; }
 .ml-take-card:hover { background: #30363d !important; }
 .ml-take-grid > p { grid-column: 1 / -1; }

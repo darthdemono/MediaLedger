@@ -1,3 +1,6 @@
+from contextlib import contextmanager
+from contextvars import ContextVar
+
 from django.core.cache import cache
 
 import app
@@ -9,8 +12,28 @@ URL = (
 )
 
 
+_held = ContextVar("anime_mapping", default=None)
+
+
+@contextmanager
+def held():
+    """Read the mapping at most once inside this block.
+
+    It is large, so unpickling it from the cache for every episode of a
+    library sync takes hours.
+    """
+    token = _held.set({})
+    try:
+        yield
+    finally:
+        _held.reset(token)
+
+
 def fetch_mapping_data():
     """Fetch anime mapping data with caching."""
+    box = _held.get()
+    if box:
+        return box["data"]
     data = cache.get(CACHE_KEY)
     if data is None:
         data = app.providers.services.api_request(
@@ -19,6 +42,8 @@ def fetch_mapping_data():
             URL,
         )
         cache.set(CACHE_KEY, data)
+    if box is not None:
+        box["data"] = data
     return data
 
 

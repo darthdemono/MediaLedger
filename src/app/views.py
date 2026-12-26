@@ -124,7 +124,19 @@ def home(request):
                 hide_unreleased=hide_unreleased,
             ),
         )
-        for section_key in (Status.IN_PROGRESS.value, Status.PLANNING.value)
+        for section_key in (
+            Status.IN_PROGRESS.value,
+            Status.REWATCHING.value,
+            Status.WAITING.value,
+            Status.PLANNING.value,
+        )
+    ]
+    # an empty rewatching or waiting shelf says nothing, so it is not shown
+    quiet = (Status.REWATCHING.value, Status.WAITING.value)
+    home_sections = [
+        section
+        for section in home_sections
+        if section["key"] not in quiet or section["media_types"]
     ]
 
     context = {
@@ -136,6 +148,7 @@ def home(request):
         "items_limit": items_limit,
         "up_next": upnext.up_next(request.user),
         "airing": upnext.airing(request.user),
+        "soon": upnext.also_this_week(request.user),
         "elsewhere": public.elsewhere(request.user),
         "recent_days": history_processor.build_journal_days(
             activity.recent(request.user), request.user
@@ -929,6 +942,11 @@ def track_modal(
         "instance_id": instance_id,
     }
 
+    if not instance_id:  # another entry for something you track is a repeat
+        initial_data["rewatch"] = BasicMedia.objects.filter_media(
+            request.user, media_id, media_type, source, season_number=season_number
+        ).exists()
+
     platform_names = []
     if media:
         title = media.item
@@ -1013,7 +1031,16 @@ def media_save(request):
 
     instance = helpers.get_owned_media_or_404(request, media_type, instance_id)
     data = stored_score(request.POST, instance.score)
-    form = get_form_class(media_type)(data, instance=instance)
+    form_class = get_form_class(media_type)
+    if again := tracking.repeat_of(instance, data.get("status")):
+        # what the form was prefilled with belongs to the finished entry
+        typed = form_class(data, instance=instance).changed_data
+        data = data.copy()
+        for field in ("start_date", "end_date", "score", "notes", "progress"):
+            if field not in typed:
+                data[field] = "0" if field == "progress" else ""
+        instance = again
+    form = form_class(data, instance=instance)
     if form.is_valid():
         tracking.note_today(form.instance, data)
         form.save()

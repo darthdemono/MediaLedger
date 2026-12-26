@@ -438,6 +438,7 @@ _MD_INLINE = [
         lambda m: f"<strong>{m.group(1) or m.group(2)}</strong>",
     ),
     (re.compile(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])"), r"<em>\1</em>"),
+    (re.compile(r"(?<![\w_])_(?!\s)(.+?)(?<!\s)_(?![\w_])"), r"<em>\1</em>"),
     (re.compile(r"~~(.+?)~~"), r"<s>\1</s>"),
     (
         re.compile(r"\[([^\]]+)\]\((https?://[^\s)]+)\)"),
@@ -510,7 +511,13 @@ def md(text):  # noqa: C901, PLR0912, PLR0915
             out.append("</ul>")
             in_list = False
         head = re.match(r"^(#{1,4})\s+(.*)", line)
-        if head:
+        item = re.match(r"^\s*(\d{1,4})[.)]\s+(.*)", line)
+        quote = re.match(r"^\s*&gt;\s?(.*)", line)
+        if item:  # each keeps its typed number, so a split list still counts on
+            out.append(f'<ol start="{item.group(1)}"><li>{item.group(2)}</li></ol>')
+        elif quote:
+            out.append(f"<blockquote>{quote.group(1) or '&nbsp;'}</blockquote>")
+        elif head:
             level = len(head.group(1)) + 1
             out.append(f'<h{level} class="ml-md-h">{head.group(2)}</h{level}>')
         elif line.lstrip().startswith("|"):
@@ -848,6 +855,28 @@ def show_progress(media):
         MediaTypes.BOOK.value,
         MediaTypes.COMIC.value,
     )
+
+
+@register.filter
+def rewatch_note(media):
+    """Say that an entry is a repeat, and how much of it is new."""
+    if not media.rewatch:
+        return ""
+    name = {
+        MediaTypes.GAME.value: gettext("Replay"),
+        MediaTypes.BOARDGAME.value: gettext("Replay"),
+        MediaTypes.BOOK.value: gettext("Reread"),
+        MediaTypes.MANGA.value: gettext("Reread"),
+        MediaTypes.COMIC.value: gettext("Reread"),
+    }.get(media.item.media_type, gettext("Rewatch"))
+    split = media.rewatch_split()
+    if not split or media.item.media_type == MediaTypes.GAME.value or not split[1]:
+        return name
+    return gettext("%(name)s: %(again)s again, %(new)s new") % {
+        "name": name,
+        "again": split[0],
+        "new": split[1],
+    }
 
 
 @register.filter

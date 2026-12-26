@@ -595,16 +595,15 @@ class SeasonStatusTests(TestCase):
         self.season.refresh_from_db()
         self.tv.refresh_from_db()
 
-        self.assertEqual(self.season.status, Status.IN_PROGRESS.value)
-        self.assertEqual(self.tv.status, Status.IN_PROGRESS.value)
+        self.assertEqual(self.season.status, Status.WAITING.value)
+        self.assertEqual(self.tv.status, Status.WAITING.value)
         self.assertEqual(self.season.episodes.count(), 1)
         self.assertEqual(self.season.progress, 1)
         self.assertTrue(
             UserMessage.objects.filter(
                 user=self.user,
                 level=UserMessageLevel.WARNING,
-                message=f"{self.season} was left in progress because unreleased "
-                "episodes remain.",
+                message=f"{self.season} is waiting: unreleased episodes remain.",
             ).exists(),
         )
         self.assertTrue(

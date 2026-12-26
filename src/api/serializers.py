@@ -512,6 +512,7 @@ class UntrackedMedia:
     start_date = None
     end_date = None
     notes = None
+    rewatch = False
 
     def __init__(self, item):
         """Wrap the untracked item."""
@@ -537,6 +538,7 @@ class MediaSerializer(serializers.Serializer):
     start_date = UTCDateTimeField(allow_null=True)
     end_date = UTCDateTimeField(allow_null=True)
     notes = serializers.CharField(allow_null=True)
+    rewatch = serializers.BooleanField(required=False)
     lists = serializers.SerializerMethodField()
 
     def get_tracked(self, obj) -> bool:
@@ -559,6 +561,7 @@ class EpisodeMedia:
 
     score = None
     notes = None
+    rewatch = False
 
     def __init__(self, item, episode=None):
         """Wrap the episode item and its tracked episode, if any."""
@@ -1069,6 +1072,7 @@ class BaseUpdateMediaSerializer(serializers.Serializer):
     start_date = UTCDateTimeField(required=False, allow_null=True)
     end_date = UTCDateTimeField(required=False, allow_null=True)
     notes = serializers.CharField(required=False, allow_null=True, allow_blank=True)
+    rewatch = serializers.BooleanField(required=False)
 
 
 class UpdateAnimeSerializer(BaseUpdateMediaSerializer):
@@ -1214,6 +1218,7 @@ class TrackMediaSerializer(serializers.Serializer):
     start_date = UTCDateTimeField(required=False, allow_null=True)
     end_date = UTCDateTimeField(required=False, allow_null=True)
     notes = serializers.CharField(required=False, allow_null=True)
+    rewatch = serializers.BooleanField(required=False)
     season_number = serializers.IntegerField(
         required=False,
         allow_null=True,

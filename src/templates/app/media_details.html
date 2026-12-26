@@ -303,6 +303,9 @@
                 </div>
               {% endif %}
 
+              {% if current_instance.rewatch %}
+                <p class="text-sm text-indigo-300">{{ current_instance|rewatch_note }}</p>
+              {% endif %}
               {% if media_type != MediaTypes.MOVIE.value %}
                 <div class="flex @max-[210px]:flex-col justify-between text-sm">
                   <span class="text-gray-400">{% trans "Progress" %}:</span>
@@ -613,6 +616,9 @@
                     </div>
                   </div>
 
+                  {% if user_media.rewatch %}
+                    <p class="text-xs text-indigo-300 mt-1">{{ user_media|rewatch_note }}</p>
+                  {% endif %}
                   {% if media.media_type != MediaTypes.MOVIE.value %}
                     <p class="text-xs text-gray-400 mt-1">
                       {{ user_media|shown_progress:user }}

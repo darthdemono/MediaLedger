@@ -15,6 +15,7 @@ from listens.views import _own
 from lists.models import CustomList, ListSong
 from relations.models import Relation
 from relations.sources import link
+from relations.views import soundtrack_of
 
 SESSION_SONGS = 5
 TAKE_FIELD = {"artist": "artist", "album": "release", "song": "track"}
@@ -170,6 +171,10 @@ def track_page(request, username, pk):
         {
             "artists": track.artists.all(),
             "release": track.release,
+            # your own page only: ratings are not part of the shared music page
+            "from_works": []
+            if page["readonly"] or not track.release
+            else soundtrack_of(owner, track.release.work_id),
             "notes": reader.words(page, track.notes.filter(user=owner))[:30],
             "links": links.for_track(track),
             "lyrics": covers.configured(),

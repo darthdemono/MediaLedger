@@ -1,7 +1,7 @@
 import logging
 
 import app
-from app.models import MediaTypes, Sources, Status
+from app.models import ONGOING_STATUSES, MediaTypes, Sources, Status
 
 logger = logging.getLogger(__name__)
 
@@ -62,7 +62,14 @@ class AnimeWebhookMixin:
 
         now = self._now()
         is_completed = episode_number == anime_metadata["max_progress"]
-        status = Status.COMPLETED.value if is_completed else Status.IN_PROGRESS.value
+        # playing something already finished once is a rewatch
+        going = Status.IN_PROGRESS.value
+        if current_instance and (
+            current_instance.status == Status.COMPLETED.value
+            or current_instance.rewatch
+        ):
+            going = Status.REWATCHING.value
+        status = Status.COMPLETED.value if is_completed else going
 
         if current_instance and current_instance.status != Status.COMPLETED.value:
             current_instance.progress = episode_number
@@ -71,7 +78,7 @@ class AnimeWebhookMixin:
                 current_instance.end_date = now
                 current_instance.status = status
 
-            elif current_instance.status != Status.IN_PROGRESS.value:
+            elif current_instance.status not in ONGOING_STATUSES:
                 current_instance.start_date = now
                 current_instance.status = status
 
@@ -89,6 +96,7 @@ class AnimeWebhookMixin:
                 )
         else:
             app.models.Anime.objects.create(
+                rewatch=current_instance is not None,
                 item=anime_item,
                 user=user,
                 progress=episode_number,
@@ -109,7 +117,7 @@ class AnimeWebhookMixin:
             return
 
         current_instance.progress = episode_number
-        current_instance.status = Status.IN_PROGRESS.value
+        current_instance.status = current_instance.active_status()
         current_instance.end_date = None
 
         if current_instance.tracker.changed():

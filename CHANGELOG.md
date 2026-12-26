@@ -2,6 +2,47 @@
 
 ## Unreleased
 
+- New status "Rewatching" (Rereading, Replaying). Choosing it on a finished entry opens a second one and keeps the first; playing a finished title starts it by itself, and it becomes In progress once you pass where you stopped before.
+- Waiting now works by itself: catching up on an ongoing title moves it there, and a new episode moves it back to In progress. See docs/statuses.md.
+- A show marked Completed while episodes are still to come says Waiting, not In progress.
+- The Waiting shelf is ordered by what is due soonest and says when no date is announced.
+- Work pages say how far you are in a franchise ("3 of 5 done"), Rewind lists the franchises you completed, and unreleased entries, soundtracks and add-ons no longer count against you.
+- Home and the calendar file include followed matches and concerts and subscription titles about to leave.
+- The release radar sends a notification once when a followed creator has something coming.
+- On this day adds the songs you played, your song notes and the line you wrote on a finished title.
+- A linked soundtrack song says which film or game it is from, on its page and in Now playing.
+- Owned and unplayed shows what you paid and when a title leaves.
+- Creators suggests people you rate highly or play most.
+- Marking a whole season played in Jellyfin no longer counts as watching it: the timed sync leaves bulk marks out.
+- Deleting an entry now removes it from the diary and statistics at the next hourly pass.
+- Up next, What next and Catch up say when a title is on your server or owned, and "Owned only" counts server copies.
+- Finishing something in a franchise shows "Next in order" on its page and in the finished notification.
+- Catch up and Release radar rows have a "+ Want" button.
+- The Jellyfin history sync reads the anime mapping once per run, so deleting a title no longer makes it take hours.
+- Mark an entry as a rewatch, replay or reread. Earlier entries stay as they were, and a rewatch that runs past where you stopped shows how much is new.
+- Playing now shows each song once, its clock moves without waiting for a refresh, and timed lyrics follow along.
+- Visitors see the cover of what is playing.
+- Settings, Advanced has a public address that shared links and feeds use.
+- Last.fm can be connected with a username and password; the password is not stored.
+- The service on your PC shows as connected while it runs, with or without a game.
+- The Journal names what you finished, and Home shows one playtime line per game and day.
+- Story video: a 15 to 60 second 9:16 MP4 where the card stays still and the timed lyrics scroll in their box, with the song from Navidrome or no sound.
+- Songs without timed lyrics get a still video of your picked lines or commentary, from a start time you type.
+- With Navidrome connected, cards and story videos can show artists, composer and file details; nothing is stored.
+- Commentary renders Markdown on the page, on cards and in videos: headings, lists, quotes, links, code, tables, bold, italic and strikethrough.
+- Bengali, Devanagari, Gurmukhi and Arabic text shows on share cards and videos.
+- The share button on a song comment opens every option: video, lyric card and picture card.
+- `manage.py ml card` and `ml story` make the same pictures and videos from the command line.
+- Connections shows the UnENVerse vault and why a read failed, and warns when several accounts have no Navidrome mapping.
+- `manage.py ml web` does anything a page or button does, and `ml routes` lists them all.
+- Videos say ffmpeg is missing when it is; album mirrors follow the account mapping instead of the first account.
+- New status "Waiting": caught up, and the rest is not out yet. It has its own shelf on Home and returns to Up next when something new airs.
+- A short launcher title ("Bloodborne") now finds the game you track, without mixing up two games of one series.
+- Your song rating shows on commentary cards and story videos.
+- Lyric cards take five lines, and a comment on a song has "Share with lyrics".
+- Last.fm says so when it refuses history without a Pro subscription; scrobbling is unaffected.
+- The first Last.fm sync starts where the imported Koito history ends.
+
 - A finish date you typed is no longer replaced when progress reaches the end.
 - HowLongToBeat imports accept dates with no month or day.
 - Releases that only have a date no longer show a made up time.

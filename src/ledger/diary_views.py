@@ -7,7 +7,7 @@ from catalog.models import Kind, Work
 from ledger import diary
 from ledger.models import Progress
 
-STATUSES = ["Completed", "In progress", "Planning", "Paused", "Dropped"]
+STATUSES = ["Completed", "In progress", "Rewatching", "Planning", "Paused", "Dropped"]
 
 
 @login_required

@@ -19,6 +19,11 @@ from catalog.models import (
     Work,
 )
 from catalog.normalize import fold_text
+from social import wants
+
+LIKED = 4  # of 5
+LIKED_WORKS = 3
+SUGGESTED = 6
 
 
 @login_required
@@ -31,7 +36,49 @@ def creators(request):
     )
     q = request.GET.get("q", "").strip()
     rows = rows.filter(key__contains=fold_text(q)) if q else rows.filter(works__gt=1)
-    return render(request, "catalog/creators.html", {"rows": rows[:200], "q": q})
+    context = {
+        "rows": rows[:200],
+        "q": q,
+        "suggestions": [] if q else _worth_following(request.user),
+    }
+    return render(request, "catalog/creators.html", context)
+
+
+def _worth_following(user):
+    """Creators you rate highly or play most, that you do not follow yet."""
+    from ledger import insight  # noqa: PLC0415
+    from listens import stats  # noqa: PLC0415
+    from listens.models import Artist  # noqa: PLC0415
+
+    followed = set(
+        CreatorFollow.objects.filter(user=user).values_list("key", flat=True)
+    )
+    liked = {
+        pk for pk, rating in insight._work_ratings(user).items() if rating >= LIKED
+    }
+    found = (
+        Credit.objects.filter(work__in=liked)
+        .exclude(key__in=followed)
+        .values("key")
+        .annotate(shown=Min("name"), works=Count("work", distinct=True))
+        .filter(works__gte=LIKED_WORKS)
+        .order_by("-works", "shown")[:SUGGESTED]
+    )
+    rows = [
+        {"name": r["shown"], "why": f"you rated {r['works']} of their works highly"}
+        for r in found
+    ]
+    taken = followed | {r["key"] for r in found}
+    top = stats.top_artists(stats.listens(user, stats.since_period("year")), SUGGESTED)
+    by_key = {fold_text(r["artist"]): r for r in top}
+    # only names that have a page here; a joined credit string has none
+    known = Artist.objects.filter(user=user, key__in=by_key)
+    rows.extend(
+        {"name": by_key[key]["artist"], "why": f"{by_key[key]['n']} plays this year"}
+        for key in known.values_list("key", flat=True)
+        if key not in taken
+    )
+    return rows[:SUGGESTED]
 
 
 @login_required
@@ -85,10 +132,11 @@ def release_radar(request):
     """Show new and coming releases of followed creators."""
     follows = list(CreatorFollow.objects.filter(user=request.user))
     rows, failed = radar.releases(request.user, follows)
+    wanted = set(wants.wanted(request.user).values_list("work_id", flat=True))
     return render(
         request,
         "catalog/radar.html",
-        {"follows": follows, "rows": rows, "failed": failed},
+        {"follows": follows, "rows": rows, "failed": failed, "wanted": wanted},
     )
 
 

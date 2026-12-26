@@ -1,6 +1,8 @@
 """Background job: pull new Last.fm scrobbles."""
 
+import requests
 from django.conf import settings
+from django.core.cache import cache
 from django.db.models import Max
 
 from config.jobs import shared_task
@@ -9,6 +11,8 @@ from listens.accounts import sync_user
 from listens.importers import import_koito, sync_lastfm
 from listens.models import Listen
 from users.models import User
+
+LASTFM_REFUSED = "ml-lastfm-history-refused"
 
 
 @shared_task(name="Send scrobbles")
@@ -19,15 +23,29 @@ def send_scrobbles_job():
 
 @shared_task(name="Sync Last.fm")
 def sync_lastfm_job():
-    """Fetch scrobbles newer than the newest Last.fm one already stored."""
+    """Fetch scrobbles newer than the newest Last.fm one already stored.
+
+    The first run starts where an imported Koito history ends, which already holds
+    the older scrobbles. Without one, everything is fetched.
+    """
     user = sync_user()
     if user is None:
         return None
-    newest = Listen.objects.filter(user=user, sources__source="lastfm").aggregate(
-        t=Max("listened_at")
-    )["t"]
+    mine = Listen.objects.filter(user=user)
+    newest = (
+        mine.filter(sources__source="lastfm").aggregate(t=Max("listened_at"))["t"]
+        or mine.filter(sources__source="koito").aggregate(t=Max("listened_at"))["t"]
+    )
     since = int(newest.timestamp()) + 1 if newest else None
-    return sync_lastfm(user, settings.LASTFM_API_KEY, settings.LASTFM_USER, since)
+    try:
+        done = sync_lastfm(user, settings.LASTFM_API_KEY, settings.LASTFM_USER, since)
+    except requests.HTTPError as error:
+        if error.response is None or error.response.status_code != 403:  # noqa: PLR2004
+            raise
+        cache.set(LASTFM_REFUSED, value=True, timeout=7200)
+        return None
+    cache.delete(LASTFM_REFUSED)
+    return done
 
 
 @shared_task(name="Sync Navidrome listens")

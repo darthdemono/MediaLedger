@@ -87,6 +87,11 @@ urlpatterns = [
     path("u/<str:username>/music", listen_views.music, name="public_music"),
     path("u/<str:username>/llms.txt", public.llms_txt, name="public_llms"),
     path("u/<str:username>/journal", public.journal, name="public_journal"),
+    path(
+        "u/<str:username>/now-art/<str:kind>/<str:ident>",
+        public.now_art,
+        name="public_now_art",
+    ),
     path("u/<str:username>/library", public.library, name="public_library"),
     path("game-data/<int:item_id>/", game_records.panel, name="game_panel"),
     path("game-data/<int:item_id>/hide", game_records.hide, name="game_hide"),

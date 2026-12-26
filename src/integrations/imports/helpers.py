@@ -288,10 +288,14 @@ def advance_status(media, status):
     Statuses outside of the progression, like paused or dropped, were set by the
     user and are left untouched.
     """
-    if media.status not in STATUS_PROGRESSION or status not in STATUS_PROGRESSION:
+    # a rewatch moves forward like anything else in progress
+    rank = {Status.REWATCHING.value: Status.IN_PROGRESS.value}
+    old = rank.get(media.status, media.status)
+    new = rank.get(status, status)
+    if old not in STATUS_PROGRESSION or new not in STATUS_PROGRESSION:
         return False
 
-    if STATUS_PROGRESSION.index(status) <= STATUS_PROGRESSION.index(media.status):
+    if STATUS_PROGRESSION.index(new) <= STATUS_PROGRESSION.index(old):
         return False
 
     if status in undone(media)["status"]:

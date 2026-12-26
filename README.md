@@ -52,6 +52,9 @@ The account in these is a demo account. The covers come from the public sources,
 - Per-season and per-episode tracking, links between works, a release calendar and notifications
 - Several users, OIDC and social sign-in, scoped API keys and public profiles you can trim
 - Imports you can preview and undo, exact JSONL and readable Markdown export, daily backups
+- A **Waiting** status for what you are caught up on, back in Up next when something new airs
+- Songs shared as cards or 15 to 60 second videos with timed lyrics and your commentary (needs Navidrome)
+- Everything the pages do, from the [command line](docs/cli.md)
 
 ## Recommended stack
 
@@ -68,6 +71,8 @@ How to set each one up: [Recommended stack](docs/stack.md).
 ## Connections
 
 MyAnimeList, IMDb, Last.fm, ListenBrainz, Trakt, Simkl, AniList, Steam and more. What can be imported, what is pulled on a schedule and what is written back differs per service, so there is [one table for all of it](docs/connections.md).
+
+Only Docker is required. Navidrome adds lyrics, lyric cards and story videos with sound; Jellyfin adds playing now and watch history. Without them the rest works as usual.
 
 ## Quick start
 

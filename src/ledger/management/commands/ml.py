@@ -13,8 +13,9 @@ from django.core.management.base import BaseCommand, CommandError
 
 from apikeys import access
 from apikeys.models import AccessLog
-from ledger import plans
+from ledger import cli_web, plans
 from ledger.models import Plan
+from listens import cli_share
 
 CONTRACT = {
     "commands": {
@@ -24,6 +25,16 @@ CONTRACT = {
         "apply": "ml apply --user U PLAN_ID [--yes]: one transaction",
         "undo": "ml undo --user U PLAN_ID: restores the old values",
         "audit": "ml audit --user U: the last 50 ml and MCP calls",
+        "routes": "ml routes [WORD]: every page and action with its path",
+        "web": (
+            "ml web --user U ROUTE [ARG]... [--data k=v]... [--file k=PATH]... "
+            "[--post] [--out FILE]: do anything a page or button does"
+        ),
+        "card": "ml card --user U --track T [--line N]... [--commentary]: PNG",
+        "story": (
+            "ml story --user U --track T [--from 1:02] [--seconds 15..60] "
+            "[--sound none|song] [--commentary] [--detail artists|composer|file]: MP4"
+        ),
     },
     "selector": ["kind=", "status=", "title~", "rating>=", "rating<=", "rating="],
     "settable": list(plans.FIELDS),
@@ -47,28 +58,46 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         """Add the subcommand and its options."""
         parser.add_argument("action", choices=list(CONTRACT["commands"]))
-        parser.add_argument("plan_id", nargs="?")
+        parser.add_argument("plan_id", nargs="?", help="plan id, route or word")
+        # not "args": Django takes that option name for itself
+        parser.add_argument("params", nargs="*", help="route arguments for web")
+        parser.add_argument("--data", action="append", default=[], help="k=v")
+        parser.add_argument("--file", action="append", default=[], help="k=PATH")
+        parser.add_argument("--post", action="store_true")
+        parser.add_argument("--limit", type=int, default=20000)
         parser.add_argument("--user")
         parser.add_argument("--select", default="")
         parser.add_argument("--set", action="append", default=[])
         parser.add_argument("--yes", action="store_true")
+        parser.add_argument("--track", help="song id or title")
+        parser.add_argument("--from", dest="start", default="0", help="1:02 or 62")
+        parser.add_argument("--seconds", type=int, default=30)
+        parser.add_argument("--sound", choices=["none", "song"], default="none")
+        parser.add_argument("--commentary", action="store_true")
+        parser.add_argument("--detail", action="append", default=[])
+        parser.add_argument(
+            "--line", action="append", default=[], help="plain line number"
+        )
+        parser.add_argument("--font", default="")
+        parser.add_argument("--out")
 
     def _out(self, action, data, *, ok=True):
         self.stdout.write(json.dumps({"ok": ok, "command": action, "data": data}))
 
-    def handle(self, *args, **o):  # noqa: ARG002
+    def handle(self, *_args, **o):
         """Run one subcommand."""
         action = o["action"]
         if action == "describe":
             return self._out(action, CONTRACT)
+        if action == "routes":
+            return self._out(action, cli_web.routes(o["plan_id"] or ""))
         user = get_user_model().objects.filter(username=o["user"]).first()
         if user is None:
             return self._fail(action, "User not found", 3)
         key = None
         try:
             key = access.resolve(user, os.environ.get(access.TOKEN_ENV))
-            writes = action in ("edit", "apply", "undo")
-            access.check(key, access.WRITE if writes else access.READ)
+            self._gate(key, action, o)
             self._run(action, user, o)
         except access.AccessError as e:
             access.record(user, key, "ml", action, ok=False, detail=str(e))
@@ -77,9 +106,23 @@ class Command(BaseCommand):
             access.record(user, key, "ml", action, ok=False, detail=str(e))
             self._fail(action, str(e), e.code)
         else:
-            detail = o["plan_id"] or o["select"]
+            # route and arguments only: values may be secrets
+            detail = o["plan_id"] or o["select"] or o["track"] or ""
+            if action == "web":
+                detail = " ".join([detail, *o["params"]])
             access.record(user, key, "ml", action, ok=True, detail=detail)
         return None
+
+    def _gate(self, key, action, o):
+        """Refuse what the API key behind this call may not do."""
+        # a page can reach settings and keys, more than a scoped key may
+        if action == "web" and key is not None:
+            msg = f"ml web takes no API key; unset {access.TOKEN_ENV}"
+            raise access.AccessError(msg)
+        writes = action in ("edit", "apply", "undo") or (
+            action == "web" and (o["post"] or o["data"] or o["file"])
+        )
+        access.check(key, access.WRITE if writes else access.READ)
 
     def _fail(self, action, message, code):
         self._out(action, {"error": message}, ok=False)
@@ -93,7 +136,11 @@ class Command(BaseCommand):
         return plan
 
     def _run(self, action, user, o):
-        if action == "audit":
+        if action == "web":
+            self._out(action, cli_web.run(user, {**o, "target": o["plan_id"]}))
+        elif action in ("card", "story"):
+            self._out(action, cli_share.run(user, action, o))
+        elif action == "audit":
             self._out(
                 action,
                 [

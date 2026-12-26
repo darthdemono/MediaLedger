@@ -9,6 +9,7 @@ from events.notifications import send_user_notification
 from ledger import queues
 from ledger.models import Experience, Opinion
 from listens import stats
+from relations import map as tree_map
 
 SUBJECT_WORK = Coalesce("work_id", "edition__work_id", "part__work_id")
 TOP = 10
@@ -50,6 +51,7 @@ def rewind(user, year, month=None):
     heard = listens.count()
     if not seen and not heard:
         return None
+    franchises = [n.name for n in tree_map.finished_between(user, start, end)]
 
     entries = Counter(work_id for work_id, _ in seen)
     works = Work.objects.in_bulk(entries)
@@ -81,6 +83,7 @@ def rewind(user, year, month=None):
         "months": [
             {"month": start.replace(month=m), "n": months[m]} for m in sorted(months)
         ],
+        "franchises": franchises,
         "listens": heard,
         "hours": stats.hours(listens) if heard else 0,
         "artists": stats.top_artists(listens, TOP) if heard else [],
