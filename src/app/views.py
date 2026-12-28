@@ -871,7 +871,7 @@ def sync_metadata(request, source, media_type, media_id, season_number=None):
         return HttpResponse(
             msg,
             status=400,
-            headers={"HX-Redirect": request.POST.get("next", "/")},
+            headers={"HX-Redirect": helpers.safe_next_url(request.POST.get("next"))},
         )
     except sync.RecentlySyncedError:
         msg = _("The data was recently synced, please wait a few seconds.")
@@ -897,7 +897,7 @@ def sync_metadata(request, source, media_type, media_id, season_number=None):
         return HttpResponse(
             status=204,
             headers={
-                "HX-Redirect": request.POST["next"],
+                "HX-Redirect": helpers.safe_next_url(request.POST.get("next")),
             },
         )
     return helpers.redirect_back(request)
