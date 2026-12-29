@@ -52,12 +52,14 @@
       <button type="button" class="text-indigo-400 hover:underline" onclick="const button = this, failed = () => button.textContent = 'Copy it from the address bar'; button.textContent = 'Copying'; navigator.clipboard ? navigator.clipboard.writeText(location.href).then(() => button.textContent = 'Copied', failed) : failed()">Copy link</button>
     </p>
     <div class="flex flex-wrap gap-3 text-sm mb-3 items-center">
+      {% if layout == "poster" or layout == "spotlight" %}
       <form method="post" action="{{ export }}" enctype="multipart/form-data" class="flex flex-wrap gap-2 items-center max-w-full">
         {% csrf_token %}
         {% for key, value in params.items %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
-        <label class="max-w-full">With my own picture <input type="file" name="hero" accept="image/*" required class="block max-w-full"></label>
-        <button class="rounded-md bg-[#2c3136] px-3 py-1">Download</button>
+        <label class="max-w-full">Optional: use your own photo as the big picture at the top <input type="file" name="hero" accept="image/*" required class="block max-w-full"></label>
+        <button class="rounded-md bg-[#2c3136] px-3 py-1">Download with my photo</button>
       </form>
+      {% endif %}
       {% if has_navidrome %}
         <form method="post" action="{% url 'wrapped_playlist' %}">
           {% csrf_token %}
