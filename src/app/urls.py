@@ -15,6 +15,7 @@ from app import (
     seasonal,
     title_notes,
     views,
+    wrapped_views,
 )
 from listens import views as listen_views
 from social import guest
@@ -184,6 +185,10 @@ urlpatterns = [
         views.delete_history_record,
         name="delete_history_record",
     ),
+    path("wrapped/", wrapped_views.page, name="wrapped"),
+    path("wrapped/export", wrapped_views.export_view, name="wrapped_export"),
+    path("wrapped/story", wrapped_views.story, name="wrapped_story"),
+    path("wrapped/playlist", wrapped_views.playlist_view, name="wrapped_playlist"),
     path(
         "media/share/<str:media_type>/<int:instance_id>.png",
         views.share_card,

@@ -7,12 +7,16 @@ Exit codes: 0 ok, 3 not found, 5 denied, 6 conflict, 8 needs --yes, 10 invalid.
 
 import json
 import os
+from pathlib import Path
 
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
+from django.utils import timezone
+from PIL import Image
 
 from apikeys import access
 from apikeys.models import AccessLog
+from app import wrapped, wrapped_views
 from ledger import cli_web, plans
 from ledger.models import Plan
 from listens import cli_share
@@ -34,6 +38,11 @@ CONTRACT = {
         "story": (
             "ml story --user U --track T [--from 1:02] [--seconds 15..60] "
             "[--sound none|song] [--commentary] [--detail artists|composer|file]: MP4"
+        ),
+        "wrapped": (
+            "ml wrapped --user U [--data period=7d] [--data sections=a,b] "
+            "[--data layout=collage] [--data K=V]... --out FILE: the Wrapped page; "
+            "fmt=png|json|csv|zip|mp4, hero=PATH, playlist=1"
         ),
     },
     "selector": ["kind=", "status=", "title~", "rating>=", "rating<=", "rating="],
@@ -119,14 +128,40 @@ class Command(BaseCommand):
         if action == "web" and key is not None:
             msg = f"ml web takes no API key; unset {access.TOKEN_ENV}"
             raise access.AccessError(msg)
-        writes = action in ("edit", "apply", "undo") or (
-            action == "web" and (o["post"] or o["data"] or o["file"])
+        playlist = action == "wrapped" and "playlist=1" in o["data"]
+        writes = (
+            action in ("edit", "apply", "undo")
+            or playlist
+            or (action == "web" and (o["post"] or o["data"] or o["file"]))
         )
         access.check(key, access.WRITE if writes else access.READ)
 
     def _fail(self, action, message, code):
         self._out(action, {"error": message}, ok=False)
         raise CommandError(message, returncode=code)
+
+    def _wrapped(self, user, o):
+        params = dict(pair.split("=", 1) for pair in o["data"] if "=" in pair)
+        tz = timezone.get_current_timezone()
+        try:
+            if params.get("playlist") == "1":
+                count = wrapped_views.playlist(user, params, tz)
+                return self._out("wrapped", {"songs": count})
+            if not o["out"]:
+                self._fail("wrapped", "--out FILE is needed", 10)
+            suffix = Path(o["out"]).suffix.lstrip(".")
+            if suffix in wrapped_views.FORMATS:
+                params.setdefault("fmt", suffix)
+            hero = None
+            if params.get("hero"):
+                hero = Image.open(params["hero"]).convert("RGB")
+            data, _, _ = wrapped_views.export(
+                user, params, tz, hero=hero, budget=10_000
+            )
+        except (wrapped.BadWrappedError, OSError) as error:
+            self._fail("wrapped", str(error), 10)
+        Path(o["out"]).write_bytes(data)
+        return self._out("wrapped", {"file": o["out"], "bytes": len(data)})
 
     def _plan(self, user, plan_id):
         plan = Plan.objects.filter(user=user, pk=plan_id or 0).first()
@@ -138,6 +173,8 @@ class Command(BaseCommand):
     def _run(self, action, user, o):
         if action == "web":
             self._out(action, cli_web.run(user, {**o, "target": o["plan_id"]}))
+        elif action == "wrapped":
+            self._wrapped(user, o)
         elif action in ("card", "story"):
             self._out(action, cli_share.run(user, action, o))
         elif action == "audit":
