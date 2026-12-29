@@ -2,6 +2,8 @@
 
 import hashlib
 import io
+import logging
+import os
 import tempfile
 import time
 from pathlib import Path
@@ -15,9 +17,11 @@ from catalog.models import Work
 from listens import covers
 from listens.models import Release
 
-CACHE = Path(tempfile.gettempdir()) / "ml-wrapped-art"
+# one folder per account: a command run as root must not lock the web server out
+CACHE = Path(tempfile.gettempdir()) / f"ml-wrapped-art-{os.getuid()}"
 PAUSE = 1.1  # MusicBrainz allows about one request per second
 THUMB = 600
+logger = logging.getLogger(__name__)
 
 
 def _open(data):
@@ -29,9 +33,16 @@ def _open(data):
     return picture
 
 
-def _keep(path, picture):
-    CACHE.mkdir(mode=0o700, exist_ok=True)
-    picture.save(path, "JPEG", quality=90)
+def _keep(path, picture=None):
+    """Cache a picture, or an empty mark for a failure; a cache must never break."""
+    try:
+        CACHE.mkdir(mode=0o700, exist_ok=True)
+        if picture is None:
+            path.touch()
+        else:
+            picture.save(path, "JPEG", quality=90)
+    except OSError:
+        logger.warning("Wrapped: cannot write the artwork cache")
 
 
 class Art:
@@ -68,8 +79,7 @@ class Art:
             return _open(cached.read_bytes())  # empty means it failed before
         picture = share_card._fetch_cover(url)
         if picture is None:
-            CACHE.mkdir(mode=0o700, exist_ok=True)
-            cached.touch()
+            _keep(cached)
         else:
             picture.thumbnail((THUMB, THUMB))
             _keep(cached, picture)
