@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Wrapped{% endblock title %}
+{% block content %}
+  <h1 class="text-2xl font-semibold mb-3">Wrapped</h1>
+  {% if error %}<p class="text-red-400 mb-3">{{ error }}</p>{% endif %}
+  <form method="get" class="mb-4 space-y-3 text-sm">
+    <fieldset class="flex flex-wrap gap-3 items-end">
+      <label>Period
+        <select name="period" class="block rounded-md bg-[#2c3136] p-2">
+          {% for value, label in periods %}<option value="{{ value }}" {% if value == period %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>From (custom)<input type="date" name="from" value="{{ params.from }}" class="block rounded-md bg-[#2c3136] p-2"></label>
+      <label>To (custom)<input type="date" name="to" value="{{ params.to }}" class="block rounded-md bg-[#2c3136] p-2"></label>
+      <label>Or a year<input type="number" name="year" min="2" value="{{ params.year }}" class="block w-24 rounded-md bg-[#2c3136] p-2"></label>
+    </fieldset>
+    <fieldset>
+      <legend class="mb-1">What to show</legend>
+      <div class="flex flex-wrap gap-x-4 gap-y-1">
+        {% for key, label in sections %}<label><input type="checkbox" name="sections" value="{{ key }}" {% if key in chosen %}checked{% endif %}> {{ label }}</label>{% endfor %}
+      </div>
+    </fieldset>
+    <details>
+      <summary class="cursor-pointer">Look and layout</summary>
+      <div class="flex flex-wrap gap-3 items-end mt-2">
+        {% for name, label, current, choices in selects %}<label>{{ label }}
+          <select name="{{ name }}" class="block rounded-md bg-[#2c3136] p-2">
+            {% for value, text in choices %}<option value="{{ value }}" {% if value == current %}selected{% endif %}>{{ text }}</option>{% endfor %}
+          </select></label>{% endfor %}
+        {% for name, label, current in numbers %}<label>{{ label }}<input type="number" name="{{ name }}" value="{{ current }}" min="0" class="block w-24 rounded-md bg-[#2c3136] p-2"></label>{% endfor %}
+        <label>Title<input name="title" maxlength="60" value="{{ params.title }}" class="block rounded-md bg-[#2c3136] p-2"></label>
+        <label>Accent (hex)<input name="accent" maxlength="7" value="{{ params.accent }}" placeholder="bac964" class="block w-28 rounded-md bg-[#2c3136] p-2"></label>
+        <label>Hide names (comma list)<input name="hide" value="{{ params.hide }}" class="block rounded-md bg-[#2c3136] p-2"></label>
+        {% for name, label, checked in toggles %}<label>{{ label }}
+          <select name="{{ name }}" class="block rounded-md bg-[#2c3136] p-2">
+            <option value="1" {% if checked %}selected{% endif %}>Yes</option>
+            <option value="0" {% if not checked %}selected{% endif %}>No</option>
+          </select></label>{% endfor %}
+      </div>
+    </details>
+    <button class="rounded-md bg-indigo-600 px-4 py-2 text-white">Show</button>
+  </form>
+  {% if not error %}
+    {% url 'wrapped_export' as export %}
+    <p class="flex flex-wrap gap-3 text-sm mb-3">
+      <a class="text-indigo-400 hover:underline" href="{{ export }}?{{ query }}&amp;download=1">Download picture</a>
+      <a class="text-indigo-400 hover:underline" href="{{ export }}?{{ query }}&amp;fmt=zip&amp;download=1">All slides (zip)</a>
+      <a class="text-indigo-400 hover:underline" href="{{ export }}?{{ query }}&amp;fmt=mp4&amp;download=1">Video</a>
+      <a class="text-indigo-400 hover:underline" href="{{ export }}?{{ query }}&amp;fmt=json&amp;download=1">JSON</a>
+      <a class="text-indigo-400 hover:underline" href="{{ export }}?{{ query }}&amp;fmt=csv&amp;download=1">CSV</a>
+      <a class="text-indigo-400 hover:underline" href="{% url 'wrapped_story' %}?{{ query }}">Play as a story</a>
+      <button type="button" class="text-indigo-400 hover:underline" onclick="const button = this, failed = () => button.textContent = 'Copy it from the address bar'; button.textContent = 'Copying'; navigator.clipboard ? navigator.clipboard.writeText(location.href).then(() => button.textContent = 'Copied', failed) : failed()">Copy link</button>
+    </p>
+    <div class="flex flex-wrap gap-3 text-sm mb-3 items-center">
+      <form method="post" action="{{ export }}" enctype="multipart/form-data" class="flex flex-wrap gap-2 items-center max-w-full">
+        {% csrf_token %}
+        {% for key, value in params.items %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+        <label class="max-w-full">With my own picture <input type="file" name="hero" accept="image/*" required class="block max-w-full"></label>
+        <button class="rounded-md bg-[#2c3136] px-3 py-1">Download</button>
+      </form>
+      {% if has_navidrome %}
+        <form method="post" action="{% url 'wrapped_playlist' %}">
+          {% csrf_token %}
+          {% for key, value in params.items %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+          <input type="hidden" name="query" value="{{ query }}">
+          <button class="rounded-md bg-[#2c3136] px-3 py-1">Save top songs as playlist</button>
+        </form>
+      {% endif %}
+    </div>
+    <img src="{{ export }}?{{ query }}" alt="Your Wrapped" class="max-w-full md:max-w-xl rounded-lg">
+  {% endif %}
+{% endblock content %}
