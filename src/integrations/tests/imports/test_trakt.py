@@ -357,6 +357,7 @@ class ImportTrakt(TestCase):
         self.assertEqual(importer.username, "testuser")
         self.assertEqual(importer.refresh_token, encrypted_token)
         self.assertEqual(importer.mode, "new")
+        self.assertEqual(importer.user_base_url, "https://api.trakt.tv/users/me")
 
     def test_trakt_importer_without_refresh_token(self):
         """Test TraktImporter initialization without refresh token (public)."""
@@ -365,6 +366,10 @@ class ImportTrakt(TestCase):
         self.assertEqual(importer.username, "testuser")
         self.assertIsNone(importer.refresh_token)
         self.assertEqual(importer.mode, "new")
+        self.assertEqual(
+            importer.user_base_url,
+            "https://api.trakt.tv/users/testuser",
+        )
 
     @patch("integrations.imports.trakt.update_refresh_token")
     @patch("app.providers.services.api_request")
