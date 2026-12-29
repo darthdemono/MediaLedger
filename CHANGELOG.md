@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `manage.py smoke` reads every page from the running server, signed in, and commands started as root in the container run as the web user.
 - Wrapped: a recap of any period as 9:16 pictures, with six layouts, 26 themes, stories, video, zip, JSON and CSV. See docs/wrapped.md.
 - New status "Rewatching" (Rereading, Replaying). Choosing it on a finished entry opens a second one and keeps the first; playing a finished title starts it by itself, and it becomes In progress once you pass where you stopped before.
 - Waiting now works by itself: catching up on an ongoing title moves it there, and a new episode moves it back to In progress. See docs/statuses.md.

@@ -1,5 +1,9 @@
 """Open every page against the data in this database and list the ones that crash."""
 
+import os
+
+import requests
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 from django.test import Client, override_settings
@@ -7,6 +11,8 @@ from django.urls import URLPattern, get_resolver, reverse
 
 from app.models import BasicMedia, MediaTypes
 
+TIMEOUT = 300
+LOGIN = "/accounts/login"
 # Addresses that sign out, leave the site, or are not pages.
 SKIP = ("logout", "admin", "accounts/", "api/", "apis/", "oauth", "select2", "health")
 
@@ -56,10 +62,41 @@ class Command(BaseCommand):
     help = __doc__
 
     def add_arguments(self, parser):
-        """Take the user to read as."""
+        """Take the user to read as and where the server is."""
         parser.add_argument("username")
+        port = os.getenv("YAMTRACK_INTERNAL_PORT", "8000")
+        parser.add_argument("--url", default=f"http://127.0.0.1:{port}")
 
-    def handle(self, *_args, username, **_options):
+    def _reader(self, client, url):
+        """Return path -> (status, where it redirects), through the real server.
+
+        Only the running server has the web user's rights and the real web stack,
+        so reading in this process is the fallback when none answers.
+        """
+        try:
+            requests.get(f"{url}/health/", timeout=10)
+        except requests.ConnectionError:
+            self.stdout.write(f"NO SERVER at {url}: pages read in this process only")
+
+            def read(path):
+                reply = client.get(path)
+                return reply.status_code, reply.get("Location", "")
+
+            return read
+        session = requests.Session()
+        name = settings.SESSION_COOKIE_NAME
+        session.cookies.set(name, client.cookies[name].value)
+
+        def read(path):
+            try:
+                reply = session.get(url + path, timeout=TIMEOUT, allow_redirects=False)
+            except requests.RequestException as error:
+                return 599, type(error).__name__
+            return reply.status_code, reply.headers.get("Location", "")
+
+        return read
+
+    def handle(self, *_args, username, url, **_options):
         """Open each page; exit with an error when any of them crashes."""
         user = get_user_model().objects.filter(username=username).first()
         if user is None:
@@ -70,10 +107,11 @@ class Command(BaseCommand):
         with override_settings(ALLOWED_HOSTS=["*"]):
             client = Client(raise_request_exception=False)
             client.force_login(user)
+            read = self._reader(client, url.rstrip("/"))
             for path in paths:
-                status = client.get(path).status_code
-                if status >= 500:  # noqa: PLR2004
-                    broken.append(f"{status} {path}")
+                status, location = read(path)
+                if status >= 500 or LOGIN in location:  # noqa: PLR2004
+                    broken.append(f"{status} {path} {location}".rstrip())
                     self.stdout.write(broken[-1])
         self.stdout.write(f"{len(paths)} pages read, {len(broken)} failed")
         if broken:
