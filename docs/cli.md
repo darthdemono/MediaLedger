@@ -39,6 +39,16 @@ ml story --user you --track 4007 --from 1:02 --seconds 60 \
   --sound none --commentary --detail composer --detail file --out story.mp4
 ```
 
+## Wrapped pictures
+
+```sh
+ml wrapped --user you --data period=7d --out week.png
+ml wrapped --user you --data period=year --data layout=collage --data theme=synthwave --out year.png
+ml wrapped --user you --data period=custom --data from=2026-01-01 --data to=2026-03-31 --out q1.zip
+```
+
+See [Wrapped](wrapped.md) for every option.
+
 ## Reading your history from another tool
 
 Tools such as Dossify need not open the database file. With an API key,

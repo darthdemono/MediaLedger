@@ -1,0 +1,42 @@
+# Wrapped
+
+A recap of any period as 9:16 pictures. Open **Wrapped** in the menu, or use `ml wrapped`.
+Every option is part of the page address, so a bookmark is a saved preset.
+
+## Periods
+
+`period=7d`, `week`, `30d`, `month`, `last_month`, `year`, `last_year`, `all`,
+`custom` with `from` and `to`, or `year=2025`.
+
+## What to show
+
+`sections=` takes any mix, drawn in that order: top_artists, top_albums, top_songs,
+top_genres, totals, clock, weekday, months, streak, peak_day, repeat, late_night,
+first_last, discoveries, decades, oldest, personality, iceberg, obscurity, movie, show,
+game, book, comic, album, podcast, video, course, other, ratings, best_rated,
+franchises, abandoned.
+
+`n` (items per list, up to 100), `metric=plays|minutes`, `hide=name,name`,
+`night_from`, `night_to`.
+
+## Look
+
+- `layout=poster|collage|receipt|festival|iceberg|spotlight`
+- 26 themes (`theme=`), `accent=` hex colour, `bg=cover` for a blurred cover, `font=`,
+  `title=`, `show_name`, `thumbs`
+- Collage: `cols`, `rows` (up to 10), `kind`, `names`, `counts`,
+  `order=rank|colour|brightness`, `fill=row|column|diagonal`, `gap`
+- Your own picture can lead the poster (upload on the page, `hero=PATH` on the command line).
+
+## Downloads
+
+`fmt=png`, `zip` (one slide per section), `mp4` (needs ffmpeg, `seconds` per slide),
+`json`, `csv`. The page also plays the slides as a story and can save the top songs as a
+Navidrome playlist (`ml wrapped --data playlist=1`).
+
+## Artwork
+
+Local files and Navidrome first, then the stored cover address, then the Cover Art
+Archive through MusicBrainz (one request a second, each album asked once). Anything
+still missing gets a letter tile. Iceberg and obscurity use ListenBrainz listener counts
+(no key needed).
