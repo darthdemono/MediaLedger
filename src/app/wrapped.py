@@ -92,6 +92,26 @@ TIERS = (
 )
 
 
+PERSONALITIES = {
+    "FNVU": ("The Specialist", "familiar, newer, varied, niche"),
+    "FTVC": ("The Jukeboxer", "familiar, timeless, varied, popular"),
+    "ENLC": ("The Voyager", "exploratory, newer, loyal, popular"),
+    "ENLU": ("The Nomad", "exploratory, newer, loyal, niche"),
+    "ETVC": ("The Musicologist", "exploratory, timeless, varied, popular"),
+    "ETVU": ("The Time Traveler", "exploratory, timeless, varied, niche"),
+    "FNLC": ("The Enthusiast", "familiar, newer, loyal, popular"),
+    "ETLC": ("The Top Charter", "exploratory, timeless, loyal, popular"),
+    "FNVC": ("The Fan Clubber", "familiar, newer, varied, popular"),
+    "ETLU": ("The Maverick", "exploratory, timeless, loyal, niche"),
+    "FTLC": ("The Connoisseur", "familiar, timeless, loyal, popular"),
+    "FTLU": ("The Replayer", "familiar, timeless, loyal, niche"),
+    "FNLU": ("The Devotee", "familiar, newer, loyal, niche"),
+    "FTVU": ("The Deep Diver", "familiar, timeless, varied, niche"),
+    "ENVC": ("The Early Adopter", "exploratory, newer, varied, popular"),
+    "ENVU": ("The Adventurer", "exploratory, newer, varied, niche"),
+}
+
+
 class BadWrappedError(ValueError):
     """A parameter that cannot be used."""
 
@@ -475,22 +495,87 @@ class _Music:
             for year, name, artist, _, art in rows[: self.opts["n"]]
         ]
 
-    def personality(self, start):
+    def personality(self, start, lookups=None):
         total = len(self.plays)
+        artists_n = max(len(self.ranks["artists"]), 1)
+        albums_n = max(len(self.ranks["albums"]), 1)
+        new_ratio = len(self.new_artists(start)) / artists_n
+        song_ratio = len(self.ranks["songs"]) / total
+        top_share = self.ranks["artists"][0][2] / total
+        album_avg = total / albums_n
+        singles_share = (
+            sum(1 for a in self.ranks["albums"] if a[2] <= 2) / albums_n  # noqa: PLR2004
+        )
+        # 4-letter MBTI-style listening personality (16 types)
+        fe = "E" if new_ratio >= 0.30 else "F"  # noqa: PLR2004
+        lv = "V" if song_ratio >= 0.55 else "L"  # noqa: PLR2004
+        tn = "N" if new_ratio >= 0.40 else "T"  # noqa: PLR2004
+        if lookups is not None:
+            years = [year for year, *_ in self.album_years(lookups)]
+            if years:
+                recent = sum(1 for y in years if y >= timezone.localdate().year - 3)
+                tn = "N" if recent / len(years) >= 0.5 else "T"  # noqa: PLR2004
+        cu = "U" if top_share < 0.18 else "C"  # noqa: PLR2004
+        if lookups is not None:
+            rows = self.listeners(lookups)
+            if rows:
+                deep = sum(p for _, p, c in rows if c < TIERS[1][0])
+                sum_p = sum(p for _, p, _ in rows) or 1
+                cu = "U" if deep / sum_p >= 0.4 else "C"  # noqa: PLR2004
+        code = fe + tn + lv + cu
+        p_name, p_desc = PERSONALITIES.get(code, ("The All-rounder", "balanced taste"))
+
+        # Behavioral habit archetype (12 types)
         night = sum(p["at"].hour < NIGHT for p in self.plays) / total
-        top = self.ranks["artists"][0][2] / total
-        songs = len(self.ranks["songs"]) / total
-        new = len(self.new_artists(start)) / len(self.ranks["artists"])
-        rules = (
+        morning = sum(6 <= p["at"].hour < 11 for p in self.plays) / total  # noqa: PLR2004
+        afternoon = sum(12 <= p["at"].hour < 18 for p in self.plays) / total  # noqa: PLR2004
+        evening = sum(18 <= p["at"].hour < 24 for p in self.plays) / total  # noqa: PLR2004
+        weekend = sum(p["at"].weekday() >= 5 for p in self.plays) / total  # noqa: PLR2004
+        by_day = Counter(p["at"].date() for p in self.plays)
+        peak_day = max(by_day.values(), default=0)
+        longest, _s, _e = _streak_days(set(by_day))
+        habits = (
             (night > 0.25, "Night owl", "a quarter or more of plays before 6am"),  # noqa: PLR2004
-            (top > 0.25, "Devotee", "one artist is over a quarter of everything"),  # noqa: PLR2004
-            (songs < 0.35, "Repeater", "the same songs again and again"),  # noqa: PLR2004
-            (new > 0.4, "Explorer", "many new artists"),  # noqa: PLR2004
-            (songs > 0.8, "Wanderer", "almost never the same song twice"),  # noqa: PLR2004
+            (morning > 0.25, "Early bird", "starts the day with music before 11am"),  # noqa: PLR2004
+            (peak_day >= 100, "Marathoner", f"{peak_day:,} plays in a single day"),  # noqa: PLR2004
+            (longest >= 14, "Streaker", f"{longest} days straight without skipping"),  # noqa: PLR2004
+            (top_share > 0.25, "Devotee", "one artist is over a quarter of everything"),  # noqa: PLR2004
+            (
+                album_avg >= 4.0 and total >= 20,  # noqa: PLR2004
+                "Album purist",
+                "plays albums front to back",
+            ),
+            (
+                singles_share >= 0.9 and total >= 20,  # noqa: PLR2004
+                "Singles surfer",
+                "bounces track to track",
+            ),
+            (
+                song_ratio < 0.35,  # noqa: PLR2004
+                "Repeater",
+                "the same songs again and again",
+            ),
+            (
+                weekend > 0.45,  # noqa: PLR2004
+                "Weekend warrior",
+                "lives for Saturday and Sunday sessions",
+            ),
+            (
+                weekend < 0.15 and total >= 15,  # noqa: PLR2004
+                "Weekday grinder",
+                "soundtracks the workweek",
+            ),
+            (afternoon > 0.45, "Afternoon cruiser", "peaks between noon and 6pm"),  # noqa: PLR2004
+            (evening > 0.45, "Evening ritualist", "winds down with music after 6pm"),  # noqa: PLR2004
+            (new_ratio > 0.4, "Explorer", "always hunting for new artists"),  # noqa: PLR2004
+            (song_ratio > 0.8, "Wanderer", "almost never the same song twice"),  # noqa: PLR2004
         )
         fallback = ("All-rounder", "a bit of everything")
-        name, why = next(((n, w) for hit, n, w in rules if hit), fallback)
-        return [_row(name, sub=why)]
+        h_name, h_why = next(((n, w) for hit, n, w in habits if hit), fallback)
+        return [
+            _row(p_name, code, sub=p_desc),
+            _row(h_name, sub=h_why),
+        ]
 
     def listeners(self, lookups):
         """Return (name, plays, listeners) for the top artists."""
@@ -941,8 +1026,10 @@ def build(user, params, tz, lookups=None, now=None):
             content[name] = music.genres(lookups)
         elif name in ("decades", "oldest", "iceberg", "obscurity"):
             content[name] = getattr(music, name)(lookups)
-        elif name in ("discoveries", "personality"):
-            content[name] = getattr(music, name)(start)
+        elif name == "discoveries":
+            content[name] = music.discoveries(start)
+        elif name == "personality":
+            content[name] = music.personality(start, lookups)
         else:
             content[name] = getattr(music, name)(previous)
     others = [name for name in wanted if name not in MUSIC]
