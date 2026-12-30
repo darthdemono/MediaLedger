@@ -3,7 +3,38 @@
 {% block content %}
   <h1 class="text-2xl font-semibold mb-3">Wrapped</h1>
   {% if error %}<p class="text-red-400 mb-3">{{ error }}</p>{% endif %}
-  <form method="get" class="mb-4 space-y-3 text-sm" x-data="{ layout: '{{ layout }}' }">
+  <form method="get" class="mb-4 space-y-3 text-sm" x-data='{
+    layout: "{{ layout }}",
+    items: [{% for it in arranged %}{ key: "{{ it.key }}", label: "{{ it.label|escapejs }}", span: "{{ it.span }}" }{% if not forloop.last %},{% endif %}{% endfor %}],
+    toggle(key, label, checked) {
+      const idx = this.items.findIndex(i => i.key === key);
+      if (checked && idx === -1) this.items.push({ key, label, span: "auto" });
+      if (!checked && idx !== -1) this.items.splice(idx, 1);
+    },
+    move(idx, delta) {
+      const j = idx + delta;
+      if (j < 0 || j >= this.items.length) return;
+      const copy = this.items.slice();
+      [copy[idx], copy[j]] = [copy[j], copy[idx]];
+      this.items = copy;
+    },
+    setAll(on) {
+      const boxes = this.$el.querySelectorAll("input[data-sec]");
+      boxes.forEach(b => { b.checked = on; });
+      this.items = on ? Array.from(boxes).map(b => {
+        const old = this.items.find(i => i.key === b.dataset.sec);
+        return old || { key: b.dataset.sec, label: b.dataset.label, span: "auto" };
+      }) : [];
+    },
+    get spansValue() {
+      return this.items.filter(i => i.span !== "auto").map(i => i.key + ":" + i.span).join(",");
+    },
+    get sectionsValue() {
+      return this.items.map(i => i.key).join(",");
+    }
+  }'>
+    <input type="hidden" name="sections" :value="sectionsValue">
+    <input type="hidden" name="spans" :value="spansValue">
     <fieldset class="flex flex-wrap gap-3 items-end">
       <label>Period
         <select name="period" class="block rounded-md bg-[#2c3136] p-2">
@@ -16,15 +47,33 @@
     </fieldset>
     <fieldset>
       <legend class="mb-1">What to show
-        <button type="button" class="ml-2 text-indigo-400 hover:underline" @click="$el.closest('fieldset').querySelectorAll('input').forEach(i => i.checked = true)">All</button>
-        <button type="button" class="ml-2 text-indigo-400 hover:underline" @click="$el.closest('fieldset').querySelectorAll('input').forEach(i => i.checked = false)">None</button>
+        <button type="button" class="ml-2 text-indigo-400 hover:underline" @click="setAll(true)">All</button>
+        <button type="button" class="ml-2 text-indigo-400 hover:underline" @click="setAll(false)">None</button>
       </legend>
       {% for title, items in groups %}
         <div class="flex flex-wrap gap-x-4 gap-y-1 mb-2"><span class="w-16 text-gray-400">{{ title }}</span>
-          {% for key, label in items %}<label><input type="checkbox" name="sections" value="{{ key }}" {% if key in chosen %}checked{% endif %}> {{ label }}</label>{% endfor %}
+          {% for key, label in items %}<label><input type="checkbox" data-sec="{{ key }}" data-label="{{ label|escapejs }}" {% if key in chosen %}checked{% endif %} @change="toggle('{{ key }}', '{{ label|escapejs }}', $event.target.checked)"> {{ label }}</label>{% endfor %}
         </div>
       {% endfor %}
     </fieldset>
+    <details open class="rounded-md bg-[#1f2328] border border-gray-700 p-3" x-show="items.length">
+      <summary class="cursor-pointer font-semibold">Arrange sections (order and width)</summary>
+      <p class="text-xs text-gray-400 mt-1 mb-2">Move sections up or down to choose their position. Auto makes Listening clock full width and keeps lists compact in two columns.</p>
+      <div class="flex flex-wrap gap-2">
+        <template x-for="(it, idx) in items" :key="it.key">
+          <div class="flex items-center gap-1.5 rounded bg-[#2c3136] border border-gray-600 px-2 py-1">
+            <span class="font-medium" x-text="(idx + 1) + '. ' + it.label"></span>
+            <button type="button" class="px-1 text-indigo-300 hover:text-white" title="Move earlier" @click="move(idx, -1)">&uarr;</button>
+            <button type="button" class="px-1 text-indigo-300 hover:text-white" title="Move later" @click="move(idx, 1)">&darr;</button>
+            <select x-model="it.span" class="rounded bg-[#1f2328] px-1.5 py-0.5 text-xs">
+              <option value="auto">Auto</option>
+              <option value="half">Half</option>
+              <option value="full">Full</option>
+            </select>
+          </div>
+        </template>
+      </div>
+    </details>
     <p>{% for key, text in about.items %}<span x-show="layout === '{{ key }}'" {% if key != layout %}x-cloak{% endif %}><strong>{{ key|title }}:</strong> {{ text }}</span>{% endfor %}</p>
     <details open class="rounded-md bg-[#1f2328] border border-gray-700 p-3">
       <summary class="cursor-pointer font-semibold">Look, card styling, and layout</summary>

@@ -402,6 +402,12 @@ def page(request):
         )
     ]
     lead_own = wrapped_art.chosen(request.user, "lead")[0]
+    chosen_list = list(chosen["sections"]) if chosen else list(wrapped.DEFAULT)
+    span_map = look["spans"] if look else {}
+    arranged = [
+        {"key": k, "label": wrapped.SECTIONS.get(k, k), "span": span_map.get(k, "auto")}
+        for k in chosen_list
+    ]
     context = {
         "params": params,
         "error": error,
@@ -417,7 +423,8 @@ def page(request):
             )
         ],
         "about": LAYOUT_HELP,
-        "chosen": chosen["sections"] if chosen else wrapped.DEFAULT,
+        "chosen": chosen_list,
+        "arranged": arranged,
         "layout": look["layout"] if look else "poster",
         "numbers": number_fields,
         "selects": selects,

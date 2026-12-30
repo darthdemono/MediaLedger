@@ -59,6 +59,42 @@ BARS = {"clock", "weekday", "ratings"}
 RANKED = ("top_", "late", "disc", "best", "oldest")
 ROW = 84
 PLAIN_ROW = 72
+COMPACT_ROW = 52
+SPANS = ("auto", "half", "full")
+
+
+def _spans(params):
+    """Parse optional spans='clock:full,top_genres:half' into a dict."""
+    raw = str(params.get("spans") or "").strip()
+    out = {}
+    if not raw:
+        return out
+    for part in raw.split(","):
+        if ":" not in part:
+            continue
+        key, val = part.split(":", 1)
+        key, val = key.strip(), val.strip()
+        if key and val in SPANS and val != "auto":
+            out[key] = val
+    return out
+
+
+def _span_of(section, look):
+    """Return 'full' or 'half' for a section."""
+    forced = look.get("spans", {}).get(section["key"])
+    if forced in ("full", "half"):
+        return forced
+    if section["key"] == "clock":
+        return "full"
+    return "half"
+
+
+def _row_step(row, look):
+    if row["art"] and look["thumbs"]:
+        return ROW
+    if not row.get("sub"):
+        return COMPACT_ROW
+    return PLAIN_ROW
 
 
 def _hex(params, name):
@@ -126,6 +162,7 @@ def style(params):
         "order": pick("order", ORDERS, "rank"),
         "fill": pick("fill", FILLS, "row"),
         "gap": number(params, "gap", 0, 0, 40),
+        "spans": _spans(params),
     }
 
 
@@ -285,27 +322,34 @@ def _height(section, look):
         return 300
     if section["key"] == "totals":
         return 80 + math.ceil(len(section["rows"]) / 2) * 104
-    return 80 + sum(
-        ROW if row["art"] and look["thumbs"] else PLAIN_ROW for row in section["rows"]
-    )
+    return 80 + sum(_row_step(row, look) for row in section["rows"])
 
 
-def _bars(draw, rows, x, y, width, colors):
+def _bars(draw, rows, x, y, width, colors, *, key=""):
     top = max((row["value"] for row in rows), default=1) or 1
     step = width / max(len(rows), 1)
+    is_clock = key == "clock" or len(rows) > 7  # noqa: PLR2004
+    every = (1 if step >= 34 else 2 if step >= 22 else 3) if is_clock else 1  # noqa: PLR2004
     for i, row in enumerate(rows):
         left = x + i * step
         tall = 170 * row["value"] / top
+        bar_h = max(tall, 2) if row["value"] > 0 else 0
         draw.rectangle(
-            (left + 1, y + 170 - tall, left + step - 3, y + 170), fill=colors[5]
+            (left + 1, y + 170 - bar_h, left + step - 3, y + 170), fill=colors[5]
         )
-        short = len(rows) > 7  # noqa: PLR2004
-        if not short or i % 6 == 0:
-            name = row["name"][:2] if short else row["name"][:3]
-            draw.text((left + 1, y + 178), name, font=_font(20), fill=colors[4])
+        if not is_clock or i % every == 0:
+            name = row["name"][:2] if is_clock else row["name"][:3]
+            size = 18 if (is_clock and every == 1) else 20
+            draw.text(
+                (left + step / 2 - 1, y + 180),
+                name,
+                font=_font(size),
+                fill=colors[4],
+                anchor="mt",
+            )
 
 
-def _block(image, draw, section, box, look, art):
+def _block(image, draw, section, box, look, art):  # noqa: C901
     """Draw one section in a panel at box = (x, y, width, height)."""
     x, y, width, _height = box
     _, _, _, ink, quiet, accent = look["colors"]
@@ -322,7 +366,7 @@ def _block(image, draw, section, box, look, art):
     y += 72
     rows = section["rows"]
     if section["key"] in BARS:
-        _bars(draw, rows, x + 24, y, width - 48, look["colors"])
+        _bars(draw, rows, x + 24, y, width - 48, look["colors"], key=section["key"])
         return
     if section["key"] == "totals":
         half = (width - 48) // 2
@@ -373,25 +417,64 @@ def _block(image, draw, section, box, look, art):
                 accent,
             )
             left += 84
-        # the name gets the whole line; numbers sit beside the second one
+        # single horizontal line when there is no subtitle (e.g. genres)
         move = row["move"] if look.get("show_moves", True) else ""
         second = " ".join(str(t) for t in (row["value"], move) if t != "")
-        _text(draw, (left, y + 2), row["name"], _sz(30, look), ink, edge - left, "Bold")
-        used = 0
-        if second:
-            used = _text(
-                draw, (edge, y + 40), second, _sz(22, look), accent, 240, align="right"
-            )
-        if row["sub"]:
+        step = _row_step(row, look)
+        if not row["sub"] and not thumb:
+            ty = y + (step - _sz(30, look)) // 2 - 2
+            used = 0
+            if second:
+                used = _text(
+                    draw,
+                    (edge, ty + 3),
+                    second,
+                    _sz(24, look),
+                    accent,
+                    220,
+                    "Bold",
+                    align="right",
+                )
             _text(
                 draw,
-                (left, y + 40),
-                row["sub"],
-                _sz(23, look),
-                quiet,
+                (left, ty),
+                row["name"],
+                _sz(28, look),
+                ink,
                 edge - left - used - 16,
+                "Bold",
             )
-        y += ROW if thumb else PLAIN_ROW
+        else:
+            _text(
+                draw,
+                (left, y + 2),
+                row["name"],
+                _sz(30, look),
+                ink,
+                edge - left,
+                "Bold",
+            )
+            used = 0
+            if second:
+                used = _text(
+                    draw,
+                    (edge, y + 40),
+                    second,
+                    _sz(22, look),
+                    accent,
+                    240,
+                    align="right",
+                )
+            if row["sub"]:
+                _text(
+                    draw,
+                    (left, y + 40),
+                    row["sub"],
+                    _sz(23, look),
+                    quiet,
+                    edge - left - used - 16,
+                )
+        y += step
 
 
 TOP = PAD + 184  # under the title
@@ -406,47 +489,101 @@ def _bounds(look):
     return pad, top, bottom
 
 
-def _flow(sections, look, first_top):  # noqa: C901
-    """Pack sections into two columns a page; long lists carry on."""
+def _flow(sections, look, first_top):  # noqa: C901, PLR0912, PLR0915
+    """Pack sections into 2-column bands and full-width rows, keeping order."""
     pad, top_y, bottom_y = _bounds(look)
-    wide = (WIDTH - 2 * pad - 16) // 2
-    pages, places, column, y = [], [], 0, first_top
+    gap = 16
+    full_w = WIDTH - 2 * pad
+    half_w = (full_w - gap) // 2
+    pages, places = [], []
+    col_y = [first_top, first_top]
+    cur_top = first_top
 
-    def advance():
-        nonlocal places, column, y
-        column += 1
-        if column == 2:  # noqa: PLR2004
-            pages.append((places, top_y if pages else first_top))
-            places, column = [], 0
-        y = top_y if pages else first_top
+    def new_page():
+        nonlocal places, col_y, cur_top
+        if places:
+            pages.append((places, cur_top))
+        places = []
+        cur_top = top_y
+        col_y = [top_y, top_y]
 
     for section in sections:
+        span = _span_of(section, look)
         start = 0
         while True:
             left = section["rows"][start:]
-            if section["key"] in ATOMIC:
-                part, tall = left, _height(section, look)
-                fits = y + tall <= bottom_y
-            else:
-                part, tall = [], 80
-                for row in left:
-                    step = ROW if row["art"] and look["thumbs"] else PLAIN_ROW
-                    if y + tall + step > bottom_y:
-                        break
-                    part.append(row)
-                    tall += step
-                fits = len(part) >= min(3, len(left))
-            if fits:
-                box = (pad + column * (wide + 16), y, wide, tall)
-                places.append(({**section, "rows": part, "from": start}, box))
-                y += tall
+            if span == "full":
+                y = max(col_y)
+                if section["key"] in ATOMIC:
+                    part, tall = left, _height(section, look)
+                    fits = y + tall <= bottom_y
+                else:
+                    part, tall = [], 80
+                    for row in left:
+                        step = _row_step(row, look)
+                        if y + tall + step > bottom_y:
+                            break
+                        part.append(row)
+                        tall += step
+                    fits = len(part) >= min(3, len(left))
+                if not fits:
+                    if places:
+                        new_page()
+                        continue
+                    part = left
+                    tall = _height({**section, "rows": part}, look)
+                part_sec = {**section, "rows": part, "from": start}
+                places.append((part_sec, (pad, y, full_w, tall)))
+                col_y = [y + tall, y + tall]
                 start += len(part)
                 if start >= len(section["rows"]):
                     break
-            advance()
+            else:
+                # place in whichever column is shorter
+                col = 0 if col_y[0] <= col_y[1] else 1
+                y = col_y[col]
+                if section["key"] in ATOMIC:
+                    part, tall = left, _height(section, look)
+                    fits = y + tall <= bottom_y
+                else:
+                    part, tall = [], 80
+                    for row in left:
+                        step = _row_step(row, look)
+                        if y + tall + step > bottom_y:
+                            break
+                        part.append(row)
+                        tall += step
+                    fits = len(part) >= min(3, len(left))
+                if not fits:
+                    other = 1 - col
+                    if col_y[other] < y:
+                        col = other
+                        y = col_y[col]
+                        if section["key"] in ATOMIC:
+                            part, tall = left, _height(section, look)
+                            fits = y + tall <= bottom_y
+                        else:
+                            part, tall = [], 80
+                            for row in left:
+                                step = _row_step(row, look)
+                                if y + tall + step > bottom_y:
+                                    break
+                                part.append(row)
+                                tall += step
+                            fits = len(part) >= min(3, len(left))
+                if not fits:
+                    new_page()
+                    continue
+                x = pad + col * (half_w + gap)
+                part_sec = {**section, "rows": part, "from": start}
+                places.append((part_sec, (x, y, half_w, tall)))
+                col_y[col] = y + tall
+                start += len(part)
+                if start >= len(section["rows"]):
+                    break
     if places:
-        pages.append((places, top_y if pages else first_top))
-    return [_widen(places, top, pad, bottom_y) for places, top in pages]
+        pages.append((places, cur_top))
+    return [_widen(pl, top, pad, bottom_y) for pl, top in pages]
 
 
 def _widen(places, top, pad=PAD, bottom=BOTTOM):
