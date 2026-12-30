@@ -863,6 +863,11 @@ OPTIONAL_JOBS = {
         60 * 60 * 6,
     ),
     "mirror_komga": (("KOMGA_URL", "KOMGA_API_KEY"), "Mirror Komga", 60 * 60 * 6),
+    "sync_komga": (
+        ("KOMGA_URL", "KOMGA_API_KEY"),
+        "Sync Komga progress",
+        60 * 30,
+    ),
     "sync_suwayomi": (("SUWAYOMI_URL",), "Sync Suwayomi", 60 * 30),
     "mirror_jellyfin": (
         ("JELLYFIN_URL", "JELLYFIN_API_KEY"),
