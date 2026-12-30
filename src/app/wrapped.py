@@ -571,11 +571,24 @@ class _Music:
             (song_ratio > 0.8, "Wanderer", "almost never the same song twice"),  # noqa: PLR2004
         )
         fallback = ("All-rounder", "a bit of everything")
-        h_name, h_why = next(((n, w) for hit, n, w in habits if hit), fallback)
-        return [
+        matched = [(n, w) for hit, n, w in habits if hit]
+        h_name, h_why = matched[0] if matched else fallback
+        rows = [
             _row(p_name, code, sub=p_desc),
             _row(h_name, sub=h_why),
         ]
+        genre = ""
+        if lookups is not None:
+            top_g = self.genres(lookups)
+            if top_g:
+                genre = top_g[0]["name"].split(",")[0].strip().title()
+        tags = (genre, *(n for n, _ in matched[:2]))
+        parts = [p.replace(" ", "-") for p in tags if p]
+        if len(parts) >= 2:  # noqa: PLR2004
+            rows.append(
+                _row("-".join(parts), sub="your blended listening persona")
+            )
+        return rows
 
     def listeners(self, lookups):
         """Return (name, plays, listeners) for the top artists."""
