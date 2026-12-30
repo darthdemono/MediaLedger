@@ -345,6 +345,10 @@ body.htmx-swapping, body.htmx-settling { overflow-anchor: none; }
 .ml-now-hero .ml-now-sub { font-size: 1.1rem; }
 .ml-now-bar { height: 4px; margin-top: 0.7rem; } .ml-now-hero .ml-now-bar { height: 8px; margin-top: 1.2rem; }
 .ml-now-hero .mm-clock { font-size: 0.9rem; }
+.ml-now-lyrics { flex: 0 0 38%; max-width: 24rem; min-width: 14rem; padding: 0.8rem 1rem; border-radius: 0.65rem; border: 1px solid rgba(165, 180, 252, 0.25); background: rgba(15, 23, 42, 0.42); font-size: 0.85rem; line-height: 1.5; color: #94a3b8; display: flex; flex-direction: column; justify-content: center; gap: 0.2rem; }
+.ml-now-lyrics > p { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ml-now-lyrics > p:nth-child(2) { color: #f8fafc; font-weight: 600; font-size: 0.95rem; }
+@media (max-width: 56rem) { .ml-now-hero { flex-wrap: wrap; } .ml-now-lyrics { flex: 1 1 100%; max-width: none; min-width: 0; } }
 @media (max-width: 40rem) { .ml-now-hero { flex-direction: column; align-items: flex-start; } .ml-now-hero .ml-now-cover { width: 7rem; } .ml-now-hero .ml-now-title { font-size: 1.5rem; } }
 .mm-clock { margin-top: 0.25rem; font-size: 0.75rem; color: #9ca3af; font-variant-numeric: tabular-nums; }
 .mm-now { display: flex; gap: 1.5rem; align-items: center; flex-wrap: wrap; }

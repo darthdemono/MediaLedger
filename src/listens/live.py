@@ -18,11 +18,12 @@ from listens import covers, entities, games_live, live_sources, lyrics, now
 from listens.ingest import name_key
 from listens.models import Track
 
-TTL = 8
+TTL = 3
 ID = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
 VIDEO_KINDS = ("movie", "episode", "anime", "video")
 _cache = {"at": 0.0, "nav": [], "jf": []}
 _first_seen = {}  # (server user, player, song) -> monotonic time first seen
+_pos_seen = {}  # (server user, player, song) -> (raw_elapsed, monotonic_at)
 
 
 def _pushed(user):
@@ -123,6 +124,17 @@ def finish(item):
     total = item.get("total")
     if item["via"] == "Navidrome" and item.get("elapsed") is None:
         elapsed = _navidrome_elapsed(item)  # an older server that sends no position
+    elif item["via"] == "Navidrome" and item.get("elapsed") is not None:
+        # Advance smoothly while Navidrome repeats the same client heartbeat position.
+        now_s = time.monotonic()
+        ident = (item["owner"], item["source"], item["key"])
+        raw = item["elapsed"]
+        prev = _pos_seen.get(ident)
+        if prev is None or prev[0] != raw or not item.get("playing"):
+            _pos_seen[ident] = (raw, now_s)
+            elapsed = raw
+        else:
+            elapsed = raw + (now_s - prev[1]) * item.get("rate", 1)
     elif item["via"]:
         # The position was read when the cache filled; a playing source moved on.
         drift = time.monotonic() - _cache["at"] if item.get("playing") else 0
@@ -176,6 +188,8 @@ def items(user):
         live_now = {(i["owner"], i["source"], i["key"]) for i in _cache["nav"]}
         for gone in set(_first_seen) - live_now:
             del _first_seen[gone]
+        for gone in set(_pos_seen) - live_now:
+            del _pos_seen[gone]
     nav = [
         i
         for i in _cache["nav"]

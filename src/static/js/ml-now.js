@@ -16,6 +16,8 @@
       if (total) at = Math.min(at, total);
       const label = item.querySelector(".mm-clock");
       if (label && at) label.textContent = total ? clock(at) + " / " + clock(total) : clock(at);
+      const fill = item.querySelector(".ml-now-bar > div");
+      if (fill && total) fill.style.width = Math.min(100, (100 * at) / total).toFixed(2) + "%";
       const box = item.querySelector(".ml-now-lyrics");
       if (!box) continue;
       box.lines ||= JSON.parse(box.dataset.lyrics);
