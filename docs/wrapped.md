@@ -40,3 +40,12 @@ Local files and Navidrome first, then the stored cover address, then the Cover A
 Archive through MusicBrainz (one request a second, each album asked once). Anything
 still missing gets a letter tile. Iceberg and obscurity use ListenBrainz listener counts
 (no key needed).
+
+## Change pictures
+
+The picture list follows your layout, including extra rows in a collage. Use **Next pictures** to reach the rest of a long list.
+Wrapped reuses your rankings for three minutes while drawing the pages. Artwork changes take effect on the next render.
+
+**Change pictures** (under the preview) lists every picture your settings use. Replace one with your own, turn it off (a letter tile is drawn, or nothing at the top), set it back to automatic, or make it the big picture at the top. Choices are saved per user next to the database and apply to the picture, story, video and zip.
+
+Command line: `ml wrapped --user U --data pictures=1` lists the keys; `--data picture=KEY` with `file=PATH`, `hide=1`, `reset=1` or `lead=1` changes one.
