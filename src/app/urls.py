@@ -188,6 +188,7 @@ urlpatterns = [
     path("wrapped/", wrapped_views.page, name="wrapped"),
     path("wrapped/export", wrapped_views.export_view, name="wrapped_export"),
     path("wrapped/story", wrapped_views.story, name="wrapped_story"),
+    path("wrapped/pictures", wrapped_views.pictures_view, name="wrapped_pictures"),
     path("wrapped/playlist", wrapped_views.playlist_view, name="wrapped_playlist"),
     path(
         "media/share/<str:media_type>/<int:instance_id>.png",

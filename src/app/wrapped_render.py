@@ -3,6 +3,7 @@
 import colorsys
 import io
 import math
+from functools import partial
 
 from PIL import (
     Image,
@@ -90,7 +91,6 @@ def style(params):
         "thumbs": on("thumbs", "1"),
         "cols": number(params, "cols", 3, 1, 10),
         "rows": number(params, "rows", 5, 1, 10),
-        "kind": params.get("kind") or "top_albums",
         "names": on("names", "1"),
         "counts": on("counts", "0"),
         "order": pick("order", ORDERS, "rank"),
@@ -174,6 +174,9 @@ def _rows(report, key):
 def _lead(report, art, hero):
     if hero is not None:
         return hero
+    own, picture = art.lead()
+    if own:
+        return picture
     for section in report["sections"]:
         for row in section["rows"][:3]:
             if row["art"] and (found := art(row["art"])) is not None:
@@ -228,7 +231,7 @@ def _block(image, draw, section, box, look, art):
                 _text(draw, (left + used + 8, top + 20), row["move"], 22, accent, 90)
             _text(draw, (left, top + 58), row["name"], 24, quiet, half - 8)
         return
-    place = 0
+    place = section.get("from", 0)
     edge = x + width - 24
     for row in rows:
         thumb = bool(row["art"]) and look["thumbs"]
@@ -254,61 +257,105 @@ def _block(image, draw, section, box, look, art):
         y += ROW if thumb else PLAIN_ROW
 
 
-def _columns(sections, look, width, columns, top):
-    """Place each section in the shortest column; return places and the height."""
-    wide = (width - 2 * PAD - 16 * (columns - 1)) // columns
-    bottoms, places = [top] * columns, []
+TOP = PAD + 184  # under the title
+BOTTOM = HEIGHT - PAD
+ATOMIC = BARS | {"totals"}
+
+
+def _flow(sections, look, first_top):  # noqa: C901
+    """Pack sections into two columns a page; long lists carry on."""
+    wide = (WIDTH - 2 * PAD - 16) // 2
+    pages, places, column, y = [], [], 0, first_top
+
+    def advance():
+        nonlocal places, column, y
+        column += 1
+        if column == 2:  # noqa: PLR2004
+            pages.append((places, TOP if pages else first_top))
+            places, column = [], 0
+        y = TOP if pages else first_top
+
     for section in sections:
-        column = bottoms.index(min(bottoms))
-        tall = _height(section, look)
-        box = (PAD + column * (wide + 16), bottoms[column], wide, tall)
-        places.append((section, box))
-        bottoms[column] += tall
-    return places, max(bottoms) + PAD
+        start = 0
+        while True:
+            left = section["rows"][start:]
+            if section["key"] in ATOMIC:
+                part, tall = left, _height(section, look)
+                fits = y + tall <= BOTTOM
+            else:
+                part, tall = [], 80
+                for row in left:
+                    step = ROW if row["art"] and look["thumbs"] else PLAIN_ROW
+                    if y + tall + step > BOTTOM:
+                        break
+                    part.append(row)
+                    tall += step
+                fits = len(part) >= min(3, len(left))
+            if fits:
+                box = (PAD + column * (wide + 16), y, wide, tall)
+                places.append(({**section, "rows": part, "from": start}, box))
+                y += tall
+                start += len(part)
+                if start >= len(section["rows"]):
+                    break
+            advance()
+    if places:
+        pages.append((places, TOP if pages else first_top))
+    return [_widen(places, top) for places, top in pages]
 
 
-def poster(report, look, art, hero=None):
-    """Sections in columns under a title, always filling a 9:16 frame."""
-    _, _, _, ink, quiet, accent = look["colors"]
-    cover = _lead(report, art, hero)
-    sections = report["sections"]
-    start = PAD + 184
-    side = 460 if cover is not None else 0
-    # more sections get a wider sheet (more columns), shrunk to fit afterwards
-    for columns in range(1 if len(sections) < 2 else 2, 7):  # noqa: PLR2004
-        width = max(WIDTH, columns * 500 + 2 * PAD)
-        height = width * HEIGHT // WIDTH
-        top = start + (side + 24 if side else 0)
-        places, need = _columns(sections, look, width, columns, top)
-        if need > height and side:
-            places, need = _columns(sections, look, width, columns, start)
-            if need <= height:
-                top, side = start, 0
-        if need <= height:
-            break
-    height = max(height, need)
-    if side and need < height:
-        # spare room goes to the lead picture
-        side = min(side + height - need, WIDTH - 2 * PAD)
-        places, need = _columns(sections, look, width, columns, start + side + 24)
-    image = _canvas(width, height, look, cover)
-    draw = ImageDraw.Draw(image)
-    title = look["title"] or "Wrapped"
-    _text(draw, (PAD, PAD), title, 76, ink, width - 2 * PAD, "ExtraBold")
-    line = report["label"] + (f"  /  {report['user']}" if look["show_name"] else "")
-    _text(draw, (PAD, PAD + 96), line, 34, accent, width - 2 * PAD, "Bold")
-    draw.rectangle((PAD, PAD + 148, PAD + 120, PAD + 154), fill=accent)
-    if side:
-        image.paste(
-            _tile(cover, "W", side, look["colors"]), ((width - side) // 2, start)
-        )
+def _widen(places, top):
+    """Stack a page that fits one column at full width."""
+    if sum(box[3] for _, box in places) > BOTTOM - top:
+        return places
+    out, y = [], top
     for section, box in places:
-        _block(image, draw, section, box, look, art)
-    if not sections:
-        _text(
-            draw, (PAD, top), "Nothing logged in this period.", 36, quiet, width - PAD
-        )
-    return image
+        out.append((section, (PAD, y, WIDTH - 2 * PAD, box[3])))
+        y += box[3]
+    return out
+
+
+def _header(draw, report, look, head, mark=""):
+    _, _, _, ink, _, accent = look["colors"]
+    _text(draw, (PAD, PAD), head, 76, ink, WIDTH - 2 * PAD, "ExtraBold")
+    line = report["label"] + (f"  /  {report['user']}" if look["show_name"] else "")
+    _text(draw, (PAD, PAD + 96), line, 34, accent, WIDTH - 2 * PAD - 120, "Bold")
+    if mark:
+        right = (WIDTH - PAD, PAD + 96)
+        _text(draw, right, mark, 34, accent, 110, "Bold", align="right")
+    draw.rectangle((PAD, PAD + 148, PAD + 120, PAD + 154), fill=accent)
+
+
+def poster(report, look, art, hero=None, *, lead=True):
+    """Return one page maker per 9:16 page of list and number panels."""
+    cover = _lead(report, art, hero) if lead else None
+    sections = report["sections"]
+    side = 460 if cover is not None else 0
+    first = TOP + (side + 24 if side else 0)
+    plan = _flow(sections, look, first) or [[]]
+    if side and len(plan) == 1 and plan[0]:
+        # spare room goes to the lead picture
+        need = max(y + tall for _, (_, y, _, tall) in plan[0])
+        grow = max(0, min(BOTTOM - need, WIDTH - 2 * PAD - side))
+        side += grow
+        plan = [[(s, (x, y + grow, w, t)) for s, (x, y, w, t) in plan[0]]]
+
+    def draw_page(number):
+        image = _canvas(WIDTH, HEIGHT, look, cover)
+        draw = ImageDraw.Draw(image)
+        mark = f"{number + 1}/{len(plan)}" if len(plan) > 1 else ""
+        _header(draw, report, look, look["title"] or "Wrapped", mark)
+        if side and not number:
+            picture = _tile(cover, "W", side, look["colors"])
+            image.paste(picture, ((WIDTH - side) // 2, TOP))
+        for section, box in plan[number]:
+            _block(image, draw, section, box, look, art)
+        if not sections:
+            empty = "Nothing logged in this period."
+            _text(draw, (PAD, TOP), empty, 36, look["colors"][4], WIDTH - PAD)
+        return image
+
+    return [partial(draw_page, number) for number in range(len(plan))]
 
 
 def _cells(cols, rows, fill):
@@ -320,12 +367,17 @@ def _cells(cols, rows, fill):
     return cells
 
 
-def collage(report, look, art, hero=None):  # noqa: ARG001
-    """Lay out a grid of covers, with or without names and counts."""
-    cols, rows = look["cols"], look["rows"]
-    side = min(360, 2160 // max(cols, rows))
+def collage(section, report, look, art):
+    """Draw one list as a grid of covers, with or without names and counts."""
+    items = [r for r in section["rows"] if r["art"]]
+    items = items[: look["cols"] * look["rows"]]
+    cols = min(look["cols"], len(items))
+    rows = min(look["rows"], math.ceil(len(items) / cols))
     gap = look["gap"]
-    items = [r for r in _rows(report, look["kind"]) if r["art"]][: cols * rows]
+    side = min(
+        (WIDTH - (cols + 1) * gap) // cols,
+        (HEIGHT - TOP - (rows + 1) * gap) // rows,
+    )
     tiles = [(r, _tile(art(r["art"]), r["name"], side, look["colors"])) for r in items]
     if look["order"] != "rank":
 
@@ -335,9 +387,11 @@ def collage(report, look, art, hero=None):  # noqa: ARG001
             return hue if look["order"] == "colour" else -value
 
         tiles.sort(key=key)
-    width = cols * side + (cols + 1) * gap
-    height = rows * side + (rows + 1) * gap
-    image = Image.new("RGB", (width, height), look["colors"][0])
+    image = _gradient(WIDTH, HEIGHT, look["colors"])
+    head = look["title"] or section["title"]
+    _header(ImageDraw.Draw(image), report, look, head)
+    left = (WIDTH - cols * side - (cols + 1) * gap) // 2
+    top = TOP + (HEIGHT - TOP - rows * side - (rows + 1) * gap) // 2
     cells = _cells(cols, rows, look["fill"])
     for (col, line), (row, tile) in zip(cells, tiles, strict=False):
         label = [row["name"], row["sub"]] if look["names"] else []
@@ -353,12 +407,31 @@ def collage(report, look, art, hero=None):  # noqa: ARG001
             for i, text in enumerate(label):
                 y = side - tall + 4 + i * (size + 6)
                 _text(draw, (8, y), text, size, "#ffffff", side - 16, "Bold")
-        image.paste(tile, (gap + col * (side + gap), gap + line * (side + gap)))
+        at = (left + gap + col * (side + gap), top + gap + line * (side + gap))
+        image.paste(tile, at)
     return image
 
 
-def receipt(report, look, art, hero=None):  # noqa: ARG001
-    """Print a till receipt, as long as it needs to be."""
+def _slips(sections, limit=24):
+    """Split the sections so each receipt stays about 9:16."""
+    pages, page, used = [], [], 0
+    for section in sections:
+        start = 0
+        while start < len(section["rows"]):
+            room = limit - used - 3
+            if room < min(3, len(section["rows"]) - start):
+                pages.append(page)
+                page, used = [], 0
+                continue
+            part = section["rows"][start : start + room]
+            page.append({**section, "rows": part, "from": start})
+            used += len(part) + 3
+            start += len(part)
+    return [*pages, page] if page or not pages else pages
+
+
+def receipt(report, look):
+    """Print a till receipt."""
     width, line = 800, 40
     paper, ink = look["colors"][2], look["colors"][3]
     lines = sum(len(s["rows"]) + 3 for s in report["sections"]) + 12
@@ -396,7 +469,7 @@ def receipt(report, look, art, hero=None):  # noqa: ARG001
             draw, (PAD, y), section["title"].upper(), 28, ink, width - 2 * PAD, "Bold"
         )
         y += line
-        for i, row in enumerate(section["rows"], 1):
+        for i, row in enumerate(section["rows"], section.get("from", 0) + 1):
             used = 0
             if str(row["value"]):
                 used = _text(
@@ -491,24 +564,16 @@ def iceberg(report, look, art, hero=None):  # noqa: ARG001
     return image
 
 
-def spotlight(report, look, art, hero=None):
-    """Fill the frame with the number one of the first list."""
+def spotlight(section, report, look, art, hero=None):
+    """Fill the frame with the number one of one list."""
     width, height = WIDTH, HEIGHT
-    sections = report["sections"]
-    section = next(
-        (s for s in sections if any(r["art"] for r in s["rows"])),
-        sections[0] if sections else None,
-    )
-    row = None
-    if section:
-        row = next((r for r in section["rows"] if r["art"]), section["rows"][0])
-    picture = hero or (art(row["art"]) if row and row["art"] else None)
+    row = next(r for r in section["rows"] if r["art"])
+    own, picture = art.lead()
+    if hero is not None or not own:
+        picture = hero or art(row["art"])
     image = _canvas(width, height, {**look, "blur": True}, picture)
     draw = ImageDraw.Draw(image)
     _, _, _, ink, quiet, accent = look["colors"]
-    if not row:
-        _text(draw, (PAD, PAD), "Nothing logged in this period.", 40, ink, width - PAD)
-        return image
     side = min(width - 2 * PAD, height - 420)
     image.paste(
         _tile(picture, row["name"], side, look["colors"]), ((width - side) // 2, 160)
@@ -522,22 +587,50 @@ def spotlight(report, look, art, hero=None):
     return image
 
 
-DRAW = {
-    "poster": poster,
-    "collage": collage,
-    "receipt": receipt,
-    "festival": festival,
-    "iceberg": iceberg,
-    "spotlight": spotlight,
-}
+def _pictured(section):
+    return any(row["art"] for row in section["rows"])
 
 
-def png(report, look, art, hero=None):
-    """Return the PNG bytes of one layout."""
+def pages(report, look, art, hero=None):
+    """Return one 9:16 page maker for every page: all that was picked is drawn."""
+    sections = [s for s in report["sections"] if s["rows"]]
+    report = {**report, "sections": sections}
+    layout = look["layout"]
+    if layout == "receipt":
+        slips = _slips(sections)
+        return [partial(receipt, {**report, "sections": s}, look) for s in slips]
+    if layout == "poster" or not sections:
+        return poster(report, look, art, hero)
+    if layout == "collage":
+        own = [s for s in sections if _pictured(s)]
+        made = [partial(collage, s, report, look, art) for s in own]
+    elif layout == "spotlight":
+        own = [s for s in sections if _pictured(s)]
+        made = [partial(spotlight, s, report, look, art, hero) for s in own]
+    else:
+        key, draw = {
+            "festival": ("top_artists", festival),
+            "iceberg": ("iceberg", iceberg),
+        }[layout]
+        own = [s for s in sections if s["key"] == key]
+        made = [partial(draw, report, look, art, hero)] if own else []
+    rest = [s for s in sections if s not in own]
+    if rest:
+        more = {**report, "sections": rest}
+        made += poster(more, look, art, hero, lead=not made)
+    return made
+
+
+def png(report, look, art, hero=None, page=1):
+    """Return the PNG bytes of one page."""
     family = "mono" if look["layout"] == "receipt" else look["font"] or "sans"
     token = share_card._FAMILY.set(family)
     try:
-        image = _story(DRAW[look["layout"]](report, look, art, hero), look)
+        made = pages(report, look, art, hero)
+        if not 1 <= page <= len(made):
+            msg = f"page must be between 1 and {len(made)}"
+            raise BadWrappedError(msg)
+        image = _story(made[page - 1](), look)
     finally:
         share_card._FAMILY.reset(token)
     out = io.BytesIO()

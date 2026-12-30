@@ -1,5 +1,6 @@
 """The Wrapped page, its exports and the story slides; `ml wrapped` shares export()."""
 
+import base64
 import csv
 import io
 import json
@@ -12,12 +13,13 @@ from pathlib import Path
 import requests
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.cache import cache
+from django.core.paginator import Paginator
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.http import content_disposition_header, urlencode
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
-from PIL import Image
 
 from app import share_card, wrapped, wrapped_art, wrapped_render
 from listens import covers
@@ -29,9 +31,20 @@ FORMATS = {
     "csv": "text/csv; charset=utf-8",
     "zip": "application/zip",
     "mp4": "video/mp4",
+    "pages": "application/json",
 }
 MAX_HERO = 8_000_000
+MAX_KEY = 250
+ACTIONS = ("upload", "hide", "reset", "lead")
 LISTS = ("top_artists", "top_albums", "top_songs")
+LAYOUT_HELP = {
+    "poster": "Panels for everything you tick, over as many pages as it needs.",
+    "collage": "A cover grid for every ticked list; numbers and graphs follow.",
+    "receipt": "A till receipt, split into several when it gets long.",
+    "festival": "A line-up of your artists first, then everything else you ticked.",
+    "iceberg": "Your artists by how unknown they are, then everything else.",
+    "spotlight": "One full page for the number one of every list.",
+}
 
 
 def as_dict(params):
@@ -43,26 +56,51 @@ def as_dict(params):
 
 
 def _for_layout(params, look):
-    """Make sure the report holds what the chosen layout draws."""
+    """Add what the layout cannot draw without, and fetch enough rows to fill it."""
     params = dict(params)
-    sections = wrapped.options(params)["sections"]
-    need = {
-        "collage": look["kind"],
-        "festival": "top_artists",
-        "iceberg": "iceberg",
-    }.get(look["layout"])
-    if need:
-        sections = [need, *(s for s in sections if s != need)]
-        if look["layout"] == "collage":
-            params["n"] = str(min(look["cols"] * look["rows"], wrapped.MAX_N))
-        if look["layout"] == "festival":
-            params["n"] = "40"
+    chosen = wrapped.options(params)
+    sections = list(chosen["sections"])
+    layout = look["layout"]
+    need = {"festival": "top_artists", "iceberg": "iceberg"}.get(layout)
+    pictured = (*LISTS, *wrapped.Kind.values)
+    if layout == "collage" and not set(sections) & set(pictured):
+        need = "top_albums"
+    if need and need not in sections:
+        sections.insert(0, need)
+    wanted = {"collage": look["cols"] * look["rows"], "festival": 40}.get(layout, 0)
+    params["n"] = str(min(max(wanted, chosen["n"]), wrapped.MAX_N))
     params["sections"] = ",".join(sections)
     return params
 
 
-def _one(report, section):
-    return {**report, "sections": [section]}
+def _trim(report, look, n):
+    """Keep lists at the asked length; only a grid or a line-up takes more."""
+    for section in report["sections"]:
+        key = section["key"]
+        if look["layout"] == "collage" and any(r["art"] for r in section["rows"]):
+            continue
+        if look["layout"] == "festival" and key == "top_artists":
+            continue
+        if key.startswith(wrapped_render.RANKED):
+            section["rows"] = section["rows"][:n]
+    return report
+
+
+def _drawn(user, params, tz, budget):
+    """Return (look, report, art) for anything that draws pages."""
+    look = wrapped_render.style(params)
+    n = wrapped.options(params)["n"]
+    data = _for_layout(params, look)
+    # Keep rankings and page counts consistent across separate slide requests.
+    for key in ("page", "fmt", "download", "picture_page"):
+        data.pop(key, None)
+    digest = wrapped.hash_key(json.dumps(data, sort_keys=True))
+    report = cache.get_or_set(
+        f"wrapped:pages:{user.pk}:{tz}:{budget}:{digest}",
+        lambda: wrapped.build(user, data, tz, wrapped.Lookups(user, budget)),
+        180,
+    )
+    return look, _trim(report, look, n), wrapped_art.Art(user, budget)
 
 
 def _csv(report):
@@ -86,35 +124,29 @@ def _csv(report):
     return out.getvalue().encode()
 
 
-def _slides(report, look, art):
-    """Yield (name, png) with one section per picture."""
-    look = {**look, "layout": "poster"}
-    for number, section in enumerate(report["sections"], 1):
-        yield (
-            f"{number:02d}-{section['key']}.png",
-            wrapped_render.png(_one(report, section), look, art),
-        )
-    if not report["sections"]:  # an empty period still gives one slide
-        yield "01-empty.png", wrapped_render.png(report, look, art)
+def _pages(report, look, art, hero):
+    """Yield (name, png) for every page."""
+    for page in range(1, len(wrapped_render.pages(report, look, art, hero)) + 1):
+        yield f"{page:02d}.png", wrapped_render.png(report, look, art, hero, page)
 
 
-def _zip(report, look, art):
+def _zip(report, look, art, hero):
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w") as bundle:
         bundle.writestr("report.json", json.dumps(report, indent=1))
-        for name, data in _slides(report, look, art):
+        for name, data in _pages(report, look, art, hero):
             bundle.writestr(name, data)
     return out.getvalue()
 
 
-def _mp4(report, look, art, seconds):
+def _mp4(report, look, art, hero, seconds):
     if not shutil.which("ffmpeg"):
         msg = "ffmpeg is not installed here"
         raise wrapped.BadWrappedError(msg)
     width, height = wrapped_render.WIDTH, wrapped_render.HEIGHT
     with tempfile.TemporaryDirectory() as folder:
         folder = Path(folder)  # noqa: PLW2901
-        for number, (_, data) in enumerate(_slides(report, look, art)):
+        for number, (_, data) in enumerate(_pages(report, look, art, hero)):
             (folder / f"{number:03d}.png").write_bytes(data)
         out = folder / "wrapped.mp4"
         fit = (
@@ -141,22 +173,30 @@ def export(user, params, tz, *, hero=None, budget=20):
     if fmt not in FORMATS:
         msg = "fmt must be one of " + ", ".join(FORMATS)
         raise wrapped.BadWrappedError(msg)
-    look = wrapped_render.style(params)
-    if fmt == "png":
-        params = _for_layout(params, look)
     seconds = wrapped.number(params, "seconds", 5, 2, 15)
-    lookups = wrapped.Lookups(user, budget)
-    report = wrapped.build(user, params, tz, lookups)
-    art = wrapped_art.Art(user, budget)
-    make = {
-        "png": lambda: wrapped_render.png(report, look, art, hero),
-        "json": lambda: json.dumps(report, indent=1).encode(),
-        "csv": lambda: _csv(report),
-        "zip": lambda: _zip(report, look, art),
-        "mp4": lambda: _mp4(report, look, art, seconds),
-    }
-    name = f"wrapped-{report['period']}-{look['layout']}.{fmt}"
-    return make[fmt](), FORMATS[fmt], name
+    page = wrapped.number(params, "page", 1, 1, 500)
+    if fmt in ("json", "csv"):
+        look = wrapped_render.style(params)
+        report = wrapped.build(user, params, tz, wrapped.Lookups(user, budget))
+        data = _csv(report) if fmt == "csv" else json.dumps(report, indent=1).encode()
+    else:
+        look, report, art = _drawn(user, params, tz, budget)
+        make = {
+            "png": lambda: wrapped_render.png(report, look, art, hero, page),
+            "pages": lambda: json.dumps(
+                {
+                    "pages": len(wrapped_render.pages(report, look, art, hero)),
+                    "empty": [s["title"] for s in report["sections"] if not s["rows"]],
+                }
+            ).encode(),
+            "zip": lambda: _zip(report, look, art, hero),
+            "mp4": lambda: _mp4(report, look, art, hero, seconds),
+        }
+        data = make[fmt]()
+    mark = f"-{page}" if fmt == "png" and page > 1 else ""
+    suffix = "json" if fmt == "pages" else fmt
+    name = f"wrapped-{report['period']}-{look['layout']}{mark}.{suffix}"
+    return data, FORMATS[fmt], name
 
 
 def playlist(user, params, tz):
@@ -175,33 +215,102 @@ def playlist(user, params, tz):
     return len(ids)
 
 
-def _hero(request):
-    upload = request.FILES.get("hero")
-    if upload is None:
-        return None
-    if upload.size > MAX_HERO:
-        msg = "the picture is larger than 8 MB"
+LIMIT = 60  # pictures listed on one page
+
+
+def pictures(user, params, tz, budget=20, *, per_page=None):
+    """List every picture these settings can use, the big top one first."""
+    _, report, art = _drawn(user, params, tz, budget)
+    found = {"lead": ("Big picture at the top", None)}
+    for section in report["sections"]:
+        for row in section["rows"]:
+            if row["art"]:
+                ref = tuple(row["art"])
+                found.setdefault(wrapped_art.key(ref), (row["name"], ref))
+    page = Paginator(list(found.items()), per_page or len(found)).get_page(
+        params.get("picture_page")
+    )
+    page.object_list = [
+        {
+            "key": name,
+            "name": label,
+            "picture": art(ref) if ref else wrapped_render._lead(report, art, None),
+            "own": wrapped_art.chosen(user, name)[0],
+        }
+        for name, (label, ref) in page
+    ]
+    return page
+
+
+def change(user, name, action, data=None, source=None):
+    """Replace, hide, reset or promote one picture."""
+    if not name or len(name) > MAX_KEY or action not in ACTIONS:
+        msg = "say which picture and what to do: " + ", ".join(ACTIONS)
         raise wrapped.BadWrappedError(msg)
-    try:
-        return Image.open(upload).convert("RGB")
-    except (OSError, ValueError, Image.DecompressionBombError) as error:
-        msg = "that file is not a picture"
-        raise wrapped.BadWrappedError(msg) from error
+    if action == "upload":
+        if not data or len(data) > MAX_HERO:
+            msg = "choose a picture of at most 8 MB"
+            raise wrapped.BadWrappedError(msg)
+    elif action == "lead":
+        if source is None:
+            msg = "that item has no picture to use"
+            raise wrapped.BadWrappedError(msg)
+        out = io.BytesIO()
+        source.save(out, "JPEG", quality=90)
+        name, data = "lead", out.getvalue()
+    else:
+        data = b"" if action == "hide" else None
+    wrapped_art.choose(user, name, data)
+
+
+def _thumb(picture):
+    if picture is None:
+        return ""
+    small = picture.copy()
+    small.thumbnail((160, 160))
+    out = io.BytesIO()
+    small.save(out, "JPEG", quality=80)
+    return "data:image/jpeg;base64," + base64.b64encode(out.getvalue()).decode()
 
 
 @login_required
 @require_http_methods(["GET", "POST"])
-def export_view(request):
-    """Serve one export; POST carries an own picture for the poster."""
-    params = request.POST if request.method == "POST" else request.GET
+def pictures_view(request):
+    """Show the pictures of one Wrapped and change them."""
+    params = as_dict(request.GET)
+    query = urlencode({k: v for k, v in params.items() if v and k != "picture_page"})
+    tz = timezone_for(request)
     try:
-        data, kind, name = export(
-            request.user, params, timezone_for(request), hero=_hero(request)
-        )
+        rows = pictures(request.user, params, tz, per_page=LIMIT)
+        if request.method == "POST":
+            name = request.POST.get("key", "")
+            upload = request.FILES.get("file")
+            change(
+                request.user,
+                name,
+                request.POST.get("action", ""),
+                upload.read(MAX_HERO + 1) if upload else None,
+                next((r["picture"] for r in rows if r["key"] == name), None),
+            )
+            return redirect(request.get_full_path())
+    except wrapped.BadWrappedError as error:
+        return HttpResponseBadRequest(str(error), content_type="text/plain")
+    for row in rows:
+        row["thumb"] = _thumb(row.pop("picture"))
+    context = {"rows": rows, "query": query}
+    return render(request, "app/wrapped_pictures.html", context)
+
+
+@login_required
+@require_GET
+def export_view(request):
+    """Serve one export."""
+    try:
+        data, kind, name = export(request.user, request.GET, timezone_for(request))
     except wrapped.BadWrappedError as error:
         return HttpResponseBadRequest(str(error), content_type="text/plain")
     response = HttpResponse(data, content_type=kind)
-    inline = request.method == "GET" and not request.GET.get("download")
+    inline = not request.GET.get("download")
     response["Content-Disposition"] = content_disposition_header(not inline, name)
     response["Content-Security-Policy"] = (
         "default-src 'none'; style-src 'unsafe-inline'"
@@ -246,7 +355,6 @@ def page(request):
             ),
             ("font", "Font", [("", "Default"), *share_card.FONT_CHOICES.items()]),
             ("metric", "Rank by", [("plays", "Plays"), ("minutes", "Minutes")]),
-            ("kind", "Collage of", [(k, wrapped.SECTIONS[k]) for k in _kinds()]),
             ("order", "Collage order", [(v, v.title()) for v in wrapped_render.ORDERS]),
             ("fill", "Collage fill", [(v, v.title()) for v in wrapped_render.FILLS]),
         )
@@ -266,7 +374,15 @@ def page(request):
         "query": query,
         "periods": wrapped.PERIODS.items(),
         "period": params.get("period") or "30d",
-        "sections": wrapped.SECTIONS.items(),
+        "groups": [
+            (title, [(k, wrapped.SECTIONS[k]) for k in keys])
+            for title, keys in (
+                ("Music", wrapped.MUSIC),
+                ("Library", wrapped.Kind.values),
+                ("More", wrapped.OTHER),
+            )
+        ],
+        "about": LAYOUT_HELP,
         "chosen": chosen["sections"] if chosen else wrapped.DEFAULT,
         "layout": look["layout"] if look else "poster",
         "numbers": number_fields,
@@ -277,26 +393,20 @@ def page(request):
     return render(request, "app/wrapped.html", context)
 
 
-def _kinds():
-    return [*LISTS, *(k for k in wrapped.SECTIONS if k in wrapped.Kind.values)]
-
-
 @login_required
 @require_GET
 def story(request):
     """Show the chosen sections one at a time, like a story."""
     params = as_dict(request.GET)
     try:
-        report = wrapped.build(request.user, params, timezone_for(request))
+        look, report, art = _drawn(request.user, params, timezone_for(request), 20)
         seconds = wrapped.number(params, "seconds", 5, 2, 15)
     except wrapped.BadWrappedError as error:
         return HttpResponseBadRequest(str(error), content_type="text/plain")
     base = reverse("wrapped_export")
-    keep = {k: v for k, v in params.items() if v and k not in ("fmt", "layout")}
-    slides = [
-        f"{base}?{urlencode({**keep, 'sections': s['key']})}"
-        for s in report["sections"]
-    ]
+    keep = {k: v for k, v in params.items() if v and k not in ("fmt", "page")}
+    total = len(wrapped_render.pages(report, look, art))
+    slides = [f"{base}?{urlencode({**keep, 'page': i})}" for i in range(1, total + 1)]
     context = {"slides": slides, "seconds": seconds, "query": urlencode(keep)}
     return render(request, "app/wrapped_story.html", context)
 

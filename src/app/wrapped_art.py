@@ -45,6 +45,46 @@ def _keep(path, picture=None):
         logger.warning("Wrapped: cannot write the artwork cache")
 
 
+def key(ref):
+    """Name one picture: "release:12", "artist:Muse", "work:5"."""
+    return f"{ref[0]}:{ref[1]}"
+
+
+def _own(user, name):
+    """Return where this user's own picture for a name is kept (next to the db)."""
+    folder = getattr(settings, "WRAPPED_PICTURES", None) or (
+        Path(settings.BASE_DIR) / "db" / "wrapped_pictures"
+    )
+    return Path(folder) / str(user.pk) / hashlib.sha256(name.encode()).hexdigest()
+
+
+def chosen(user, name):
+    """Return (whether the user decided, their picture or None for "no picture")."""
+    path = _own(user, name)
+    if not path.is_file():
+        return False, None
+    data = path.read_bytes()
+    return True, _open(data) if data else None
+
+
+def choose(user, name, data):
+    """Keep bytes as the picture, b"" for none, or None to go back to automatic."""
+    path = _own(user, name)
+    if data is None:
+        path.unlink(missing_ok=True)
+        return
+    if data:
+        picture = _open(data)
+        if picture is None:
+            msg = "that file is not a picture"
+            raise wrapped.BadWrappedError(msg)
+        out = io.BytesIO()
+        picture.save(out, "JPEG", quality=90)
+        data = out.getvalue()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+
+
 class Art:
     """Resolve a row's art reference to a PIL picture, or None for a letter tile."""
 
@@ -59,8 +99,13 @@ class Art:
             return None
         ref = tuple(ref)
         if ref not in self.memo:
-            self.memo[ref] = getattr(self, "_" + ref[0])(*ref[1:])
+            own, picture = chosen(self.user, key(ref))
+            self.memo[ref] = picture if own else getattr(self, "_" + ref[0])(*ref[1:])
         return self.memo[ref]
+
+    def lead(self):
+        """Return the big top picture the user decided on, as chosen() does."""
+        return chosen(self.user, "lead")
 
     def _url(self, url):
         """Read a file on this disk, then the cache, then the web."""
@@ -122,7 +167,7 @@ class Art:
         artist = wrapped.artist_row(self.user, name)
         picture = self._url(artist.image_url) if artist else None
         for album in albums:
-            picture = picture or self._release(album)
+            picture = picture or self(("release", album))
         return picture
 
     def _work(self, pk):

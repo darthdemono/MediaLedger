@@ -3,7 +3,7 @@
 {% block content %}
   <h1 class="text-2xl font-semibold mb-3">Wrapped</h1>
   {% if error %}<p class="text-red-400 mb-3">{{ error }}</p>{% endif %}
-  <form method="get" class="mb-4 space-y-3 text-sm">
+  <form method="get" class="mb-4 space-y-3 text-sm" x-data="{ layout: '{{ layout }}' }">
     <fieldset class="flex flex-wrap gap-3 items-end">
       <label>Period
         <select name="period" class="block rounded-md bg-[#2c3136] p-2">
@@ -15,23 +15,29 @@
       <label>Or a year<input type="number" name="year" min="2" value="{{ params.year }}" class="block w-24 rounded-md bg-[#2c3136] p-2"></label>
     </fieldset>
     <fieldset>
-      <legend class="mb-1">What to show</legend>
-      <div class="flex flex-wrap gap-x-4 gap-y-1">
-        {% for key, label in sections %}<label><input type="checkbox" name="sections" value="{{ key }}" {% if key in chosen %}checked{% endif %}> {{ label }}</label>{% endfor %}
-      </div>
+      <legend class="mb-1">What to show
+        <button type="button" class="ml-2 text-indigo-400 hover:underline" @click="$el.closest('fieldset').querySelectorAll('input').forEach(i => i.checked = true)">All</button>
+        <button type="button" class="ml-2 text-indigo-400 hover:underline" @click="$el.closest('fieldset').querySelectorAll('input').forEach(i => i.checked = false)">None</button>
+      </legend>
+      {% for title, items in groups %}
+        <div class="flex flex-wrap gap-x-4 gap-y-1 mb-2"><span class="w-16 text-gray-400">{{ title }}</span>
+          {% for key, label in items %}<label><input type="checkbox" name="sections" value="{{ key }}" {% if key in chosen %}checked{% endif %}> {{ label }}</label>{% endfor %}
+        </div>
+      {% endfor %}
     </fieldset>
+    <p>{% for key, text in about.items %}<span x-show="layout === '{{ key }}'" {% if key != layout %}x-cloak{% endif %}><strong>{{ key|title }}:</strong> {{ text }}</span>{% endfor %}</p>
     <details>
       <summary class="cursor-pointer">Look and layout</summary>
       <div class="flex flex-wrap gap-3 items-end mt-2">
-        {% for name, label, current, choices in selects %}<label>{{ label }}
-          <select name="{{ name }}" class="block rounded-md bg-[#2c3136] p-2">
+        {% for name, label, current, choices in selects %}<label {% if name == "order" or name == "fill" %}x-show="layout === 'collage'"{% endif %}>{{ label }}
+          <select name="{{ name }}" {% if name == "layout" %}x-model="layout"{% endif %} class="block rounded-md bg-[#2c3136] p-2">
             {% for value, text in choices %}<option value="{{ value }}" {% if value == current %}selected{% endif %}>{{ text }}</option>{% endfor %}
           </select></label>{% endfor %}
-        {% for name, label, current in numbers %}<label>{{ label }}<input type="number" name="{{ name }}" value="{{ current }}" min="0" class="block w-24 rounded-md bg-[#2c3136] p-2"></label>{% endfor %}
+        {% for name, label, current in numbers %}<label {% if name == "cols" or name == "rows" or name == "gap" %}x-show="layout === 'collage'"{% endif %}>{{ label }}<input type="number" name="{{ name }}" value="{{ current }}" min="0" class="block w-24 rounded-md bg-[#2c3136] p-2"></label>{% endfor %}
         <label>Title<input name="title" maxlength="60" value="{{ params.title }}" class="block rounded-md bg-[#2c3136] p-2"></label>
         <label>Accent (hex)<input name="accent" maxlength="7" value="{{ params.accent }}" placeholder="bac964" class="block w-28 rounded-md bg-[#2c3136] p-2"></label>
         <label>Hide names (comma list)<input name="hide" value="{{ params.hide }}" class="block rounded-md bg-[#2c3136] p-2"></label>
-        {% for name, label, checked in toggles %}<label>{{ label }}
+        {% for name, label, checked in toggles %}<label {% if name == "names" or name == "counts" %}x-show="layout === 'collage'"{% endif %}>{{ label }}
           <select name="{{ name }}" class="block rounded-md bg-[#2c3136] p-2">
             <option value="1" {% if checked %}selected{% endif %}>Yes</option>
             <option value="0" {% if not checked %}selected{% endif %}>No</option>
@@ -43,8 +49,8 @@
   {% if not error %}
     {% url 'wrapped_export' as export %}
     <p class="flex flex-wrap gap-3 text-sm mb-3">
-      <a class="text-indigo-400 hover:underline" href="{{ export }}?{{ query }}&amp;download=1">Download picture</a>
-      <a class="text-indigo-400 hover:underline" href="{{ export }}?{{ query }}&amp;fmt=zip&amp;download=1">All slides (zip)</a>
+      <a class="text-indigo-400 hover:underline" href="{{ export }}?{{ query }}&amp;download=1">Download first page</a>
+      <a class="text-indigo-400 hover:underline" href="{{ export }}?{{ query }}&amp;fmt=zip&amp;download=1">All pages (zip)</a>
       <a class="text-indigo-400 hover:underline" href="{{ export }}?{{ query }}&amp;fmt=mp4&amp;download=1">Video</a>
       <a class="text-indigo-400 hover:underline" href="{{ export }}?{{ query }}&amp;fmt=json&amp;download=1">JSON</a>
       <a class="text-indigo-400 hover:underline" href="{{ export }}?{{ query }}&amp;fmt=csv&amp;download=1">CSV</a>
@@ -52,14 +58,7 @@
       <button type="button" class="text-indigo-400 hover:underline" onclick="const button = this, failed = () => button.textContent = 'Copy it from the address bar'; button.textContent = 'Copying'; navigator.clipboard ? navigator.clipboard.writeText(location.href).then(() => button.textContent = 'Copied', failed) : failed()">Copy link</button>
     </p>
     <div class="flex flex-wrap gap-3 text-sm mb-3 items-center">
-      {% if layout == "poster" or layout == "spotlight" %}
-      <form method="post" action="{{ export }}" enctype="multipart/form-data" class="flex flex-wrap gap-2 items-center max-w-full">
-        {% csrf_token %}
-        {% for key, value in params.items %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
-        <label class="max-w-full">Optional: use your own photo as the big picture at the top <input type="file" name="hero" accept="image/*" required class="block max-w-full"></label>
-        <button class="rounded-md bg-[#2c3136] px-3 py-1">Download with my photo</button>
-      </form>
-      {% endif %}
+      <a class="rounded-md bg-indigo-600 px-3 py-1 text-white" href="{% url 'wrapped_pictures' %}?{{ query }}">Change pictures</a>
       {% if has_navidrome %}
         <form method="post" action="{% url 'wrapped_playlist' %}">
           {% csrf_token %}
@@ -69,6 +68,29 @@
         </form>
       {% endif %}
     </div>
-    <img src="{{ export }}?{{ query }}" alt="Your Wrapped" class="max-w-full md:max-w-xl rounded-lg">
+    <p id="pages-note" class="text-sm text-gray-400 mb-2" aria-live="polite">Drawing your pages…</p>
+    <div id="pages" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" data-url="{{ export }}?{{ query }}"></div>
+    <script>
+      (async () => {
+        const box = document.getElementById("pages"), note = document.getElementById("pages-note");
+        const url = new URL(box.dataset.url, location.href);
+        const at = (extra) => { const u = new URL(url); for (const [k, v] of Object.entries(extra)) u.searchParams.set(k, v); return u; };
+        try {
+          const reply = await fetch(at({ fmt: "pages" }));
+          if (!reply.ok) throw new Error(await reply.text());
+          const { pages, empty } = await reply.json();
+          note.textContent = pages + (pages === 1 ? " page." : " pages.") + (empty.length ? " Nothing in this period for: " + empty.join(", ") + "." : "");
+          for (let page = 1; page <= pages; page++) {
+            const figure = document.createElement("figure"), image = new Image(), link = document.createElement("a");
+            image.src = at({ page }); image.alt = "Page " + page; image.loading = "lazy"; image.className = "w-full rounded-lg";
+            image.style.aspectRatio = "9 / 16";
+            link.href = at({ page, download: 1 }); link.textContent = "Download page " + page; link.className = "text-sm text-indigo-400 hover:underline";
+            figure.append(image, link); box.append(figure);
+          }
+        } catch (error) {
+          note.textContent = "Could not draw: " + error.message;
+        }
+      })();
+    </script>
   {% endif %}
 {% endblock content %}

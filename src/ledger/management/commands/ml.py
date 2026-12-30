@@ -42,7 +42,8 @@ CONTRACT = {
         "wrapped": (
             "ml wrapped --user U [--data period=7d] [--data sections=a,b] "
             "[--data layout=collage] [--data K=V]... --out FILE: the Wrapped page; "
-            "fmt=png|json|csv|zip|mp4, hero=PATH, playlist=1"
+            "fmt=png|json|csv|zip|mp4, hero=PATH, playlist=1, pictures=1, "
+            "picture=KEY with file=PATH|hide=1|reset=1|lead=1"
         ),
     },
     "selector": ["kind=", "status=", "title~", "rating>=", "rating<=", "rating="],
@@ -128,10 +129,13 @@ class Command(BaseCommand):
         if action == "web" and key is not None:
             msg = f"ml web takes no API key; unset {access.TOKEN_ENV}"
             raise access.AccessError(msg)
-        playlist = action == "wrapped" and "playlist=1" in o["data"]
+        # these two change something: a Navidrome playlist, a saved picture
+        changes = action == "wrapped" and any(
+            d == "playlist=1" or d.startswith("picture=") for d in o["data"]
+        )
         writes = (
             action in ("edit", "apply", "undo")
-            or playlist
+            or changes
             or (action == "web" and (o["post"] or o["data"] or o["file"]))
         )
         access.check(key, access.WRITE if writes else access.READ)
@@ -147,6 +151,8 @@ class Command(BaseCommand):
             if params.get("playlist") == "1":
                 count = wrapped_views.playlist(user, params, tz)
                 return self._out("wrapped", {"songs": count})
+            if params.get("picture") or params.get("pictures") == "1":
+                return self._pictures(user, params, tz)
             if not o["out"]:
                 self._fail("wrapped", "--out FILE is needed", 10)
             suffix = Path(o["out"]).suffix.lstrip(".")
@@ -162,6 +168,29 @@ class Command(BaseCommand):
             self._fail("wrapped", str(error), 10)
         Path(o["out"]).write_bytes(data)
         return self._out("wrapped", {"file": o["out"], "bytes": len(data)})
+
+    def _pictures(self, user, params, tz):
+        """List the pictures of a Wrapped, or change the one named by picture=."""
+        name = params.get("picture")
+        rows = wrapped_views.pictures(user, params, tz, budget=10_000)
+        if name:
+            action = next((a for a in ("hide", "reset", "lead") if a in params), "")
+            data = None
+            if params.get("file"):
+                action, data = "upload", Path(params["file"]).read_bytes()
+            source = next((r["picture"] for r in rows if r["key"] == name), None)
+            wrapped_views.change(user, name, action, data, source)
+            return self._out("wrapped", {"picture": name, "done": action})
+        listed = [
+            {
+                "key": r["key"],
+                "name": r["name"],
+                "shown": r["picture"] is not None,
+                "changed": r["own"],
+            }
+            for r in rows
+        ]
+        return self._out("wrapped", {"pictures": listed})
 
     def _plan(self, user, plan_id):
         plan = Plan.objects.filter(user=user, pk=plan_id or 0).first()
