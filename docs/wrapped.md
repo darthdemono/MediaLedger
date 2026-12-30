@@ -26,6 +26,7 @@ franchises, abandoned.
 - `bg=cover` for a blurred cover, `font=`, `title=`, `subtitle=`, `footer=`, `scale=` (80 to 130%)
 - Toggles: `pictures=1|0` (disable all pictures everywhere), `thumbs`, `show_name`, `show_period`, `show_ranks`, `show_moves`
 - Card styling: `pad` (16 to 96), `radius` (0 to 48), `tile_radius` (0 to 48), `panel_opacity` (0 to 100), `border` (0 to 8 px)
+- Section order and width: `sections=` sets the order; `spans=key:half|full,...` overrides width (by default `clock` is full width with all 24 hour labels, and rows without subtitles draw on one horizontal line)
 - Collage: `cols`, `rows` (up to 10), `kind`, `names`, `counts`, `tile_labels=overlay|below|none`,
   `order=rank|colour|brightness`, `fill=row|column|diagonal`, `gap`
 - Your own top picture can be replaced, disabled, or reset directly on `/wrapped/` (or `hero=PATH` on the command line).

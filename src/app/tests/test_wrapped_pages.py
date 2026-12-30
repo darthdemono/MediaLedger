@@ -116,3 +116,22 @@ class Pages(SimpleTestCase):
         """Invalid hex colours raise BadWrappedError."""
         with self.assertRaises(wrapped_render.BadWrappedError):
             wrapped_render.style({"panel": "not-a-hex"})
+
+    def test_clock_defaults_full_width_and_spans_override(self):
+        """Listening clock defaults to full width; spans overrides any section."""
+        look = wrapped_render.style({"spans": "top_genres:full,clock:half"})
+        self.assertEqual(wrapped_render._span_of(section("clock", 24), look), "half")
+        self.assertEqual(
+            wrapped_render._span_of(section("top_genres", 5, pictured=False), look),
+            "full",
+        )
+        default_look = wrapped_render.style({})
+        self.assertEqual(
+            wrapped_render._span_of(section("clock", 24), default_look), "full"
+        )
+        self.assertEqual(
+            wrapped_render._span_of(
+                section("top_genres", 5, pictured=False), default_look
+            ),
+            "half",
+        )
