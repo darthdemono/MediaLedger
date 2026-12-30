@@ -408,6 +408,24 @@ def page(request):
         )
     ]
     lead_own = wrapped_art.chosen(request.user, "lead")[0]
+    editable_sections = []
+    hidden_list = [
+        h.strip() for h in str(params.get("hide") or "").split(",") if h.strip()
+    ]
+    if not error:
+        try:
+            _lk, rep, _art = _drawn(request.user, params, timezone_for(request), 0)
+            editable_sections = [
+                {
+                    "key": s["key"],
+                    "title": s["title"],
+                    "rows": [r for r in s["rows"] if r.get("name")],
+                }
+                for s in rep["sections"]
+                if s["rows"] and s["key"] not in (*wrapped_render.BARS, "totals")
+            ]
+        except wrapped.BadWrappedError:
+            editable_sections = []
     chosen_list = list(chosen["sections"]) if chosen else list(wrapped.DEFAULT)
     span_map = look["spans"] if look else {}
     limit_map = look["limits"] if look else {}
@@ -443,6 +461,8 @@ def page(request):
         "toggles": toggles,
         "colors": color_fields,
         "lead_own": lead_own,
+        "editable_sections": editable_sections,
+        "hidden_list": hidden_list,
         "has_navidrome": covers.configured(),
     }
     return render(request, "app/wrapped.html", context)

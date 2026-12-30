@@ -69,7 +69,6 @@
               <input type="number" name="year" min="2" value="{{ params.year }}" placeholder="2026" class="mt-1 block w-24 rounded-md bg-[#2c3136] border border-gray-600 px-3 py-2 text-sm text-white">
             </label>
           </div>
-          <button class="rounded-md bg-indigo-600 hover:bg-indigo-500 px-5 py-2 text-sm font-medium text-white cursor-pointer">Show</button>
         </div>
         <p class="mt-2 text-xs text-gray-400">
           {% for key, text in about.items %}<span x-show="layout === '{{ key }}'" {% if key != layout %}x-cloak{% endif %}><strong class="text-gray-200">{{ key|title }}:</strong> {{ text }}</span>{% endfor %}
@@ -194,6 +193,10 @@
           {% endfor %}
         </div>
       </section>
+
+      <div class="flex justify-end">
+        <button class="rounded-md bg-indigo-600 hover:bg-indigo-500 px-5 py-2 text-sm font-medium text-white cursor-pointer">Show</button>
+      </div>
     </form>
 
     {% if not error %}
@@ -229,6 +232,55 @@
           {% if lead_own %}<button name="action" value="reset" class="rounded-md bg-[#2c3136] hover:bg-[#3a4046] border border-gray-600 px-3 py-1 text-gray-200">Automatic</button>{% endif %}
         </form>
       </section>
+
+      {% if editable_sections or hidden_list %}
+        <details class="rounded-lg bg-[#1f2328] border border-gray-700 p-4 text-xs" x-data="{
+          hideEntry(name) {
+            const u = new URL(location.href);
+            const cur = (u.searchParams.get('hide') || '').split(',').map(s => s.trim()).filter(Boolean);
+            if (!cur.some(s => s.toLowerCase() === name.toLowerCase())) cur.push(name);
+            u.searchParams.set('hide', cur.join(','));
+            location.href = u.toString();
+          },
+          unhideEntry(name) {
+            const u = new URL(location.href);
+            const cur = (u.searchParams.get('hide') || '').split(',').map(s => s.trim()).filter(Boolean)
+              .filter(s => s.toLowerCase() !== name.toLowerCase());
+            if (cur.length) u.searchParams.set('hide', cur.join(','));
+            else u.searchParams.delete('hide');
+            location.href = u.toString();
+          },
+          clearHidden() {
+            const u = new URL(location.href);
+            u.searchParams.delete('hide');
+            location.href = u.toString();
+          }
+        }">
+          <summary class="cursor-pointer font-semibold text-white">Edit list entries (remove bad entries)</summary>
+          {% if hidden_list %}
+            <div class="mt-3 flex flex-wrap items-center gap-2 border-b border-gray-700 pb-3">
+              <span class="text-gray-400">Hidden:</span>
+              {% for name in hidden_list %}
+                <button type="button" class="rounded-full bg-[#2c3136] border border-gray-600 px-3 py-1 text-gray-200 hover:border-gray-400" @click="unhideEntry('{{ name|escapejs }}')">{{ name }} &times;</button>
+              {% endfor %}
+              <button type="button" class="text-indigo-400 hover:underline" @click="clearHidden()">Restore all</button>
+            </div>
+          {% endif %}
+          <div class="mt-3 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {% for sec in editable_sections %}
+              <div class="rounded-md bg-[#2c3136] border border-gray-600 p-3 space-y-1">
+                <div class="font-semibold text-indigo-300">{{ sec.title }}</div>
+                {% for row in sec.rows %}
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="truncate text-gray-200">{{ row.name }}</span>
+                    <button type="button" class="shrink-0 rounded bg-[#1f2328] px-2 py-1 text-red-300 hover:text-white" title="Remove {{ row.name }}" @click="hideEntry('{{ row.name|escapejs }}')">&times;</button>
+                  </div>
+                {% endfor %}
+              </div>
+            {% endfor %}
+          </div>
+        </details>
+      {% endif %}
 
       <p id="pages-note" class="text-sm text-gray-400" aria-live="polite">Drawing your pages…</p>
       <div id="pages" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" data-url="{{ export }}?{{ query }}"></div>
