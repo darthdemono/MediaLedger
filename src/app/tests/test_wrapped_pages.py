@@ -135,3 +135,19 @@ class Pages(SimpleTestCase):
             ),
             "half",
         )
+
+    def test_insta_padding_defaults_and_per_side_overrides(self):
+        """Defaults optimize for Insta Stories; pad and per-side params override."""
+        d = wrapped_render.style({})
+        self.assertEqual(
+            wrapped_render._pads(d), (200, 180, 54, 54)
+        )
+        all_p = wrapped_render.style({"pad": "40"})
+        self.assertEqual(wrapped_render._pads(all_p), (40, 40, 40, 40))
+        mixed = wrapped_render.style({"pad": "40", "pad_top": "250", "pad_right": "80"})
+        self.assertEqual(wrapped_render._pads(mixed), (250, 40, 40, 80))
+
+    def test_per_section_limits_parse(self):
+        """limits=key:count parses per-list item counts."""
+        look = wrapped_render.style({"limits": "top_artists:10,top_genres:8"})
+        self.assertEqual(look["limits"], {"top_artists": 10, "top_genres": 8})

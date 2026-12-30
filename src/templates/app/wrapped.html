@@ -5,10 +5,10 @@
   {% if error %}<p class="text-red-400 mb-3">{{ error }}</p>{% endif %}
   <form method="get" class="mb-4 space-y-3 text-sm" x-data='{
     layout: "{{ layout }}",
-    items: [{% for it in arranged %}{ key: "{{ it.key }}", label: "{{ it.label|escapejs }}", span: "{{ it.span }}" }{% if not forloop.last %},{% endif %}{% endfor %}],
+    items: [{% for it in arranged %}{ key: "{{ it.key }}", label: "{{ it.label|escapejs }}", span: "{{ it.span }}", limit: "{{ it.limit }}" }{% if not forloop.last %},{% endif %}{% endfor %}],
     toggle(key, label, checked) {
       const idx = this.items.findIndex(i => i.key === key);
-      if (checked && idx === -1) this.items.push({ key, label, span: "auto" });
+      if (checked && idx === -1) this.items.push({ key, label, span: "auto", limit: "" });
       if (!checked && idx !== -1) this.items.splice(idx, 1);
     },
     move(idx, delta) {
@@ -23,11 +23,14 @@
       boxes.forEach(b => { b.checked = on; });
       this.items = on ? Array.from(boxes).map(b => {
         const old = this.items.find(i => i.key === b.dataset.sec);
-        return old || { key: b.dataset.sec, label: b.dataset.label, span: "auto" };
+        return old || { key: b.dataset.sec, label: b.dataset.label, span: "auto", limit: "" };
       }) : [];
     },
     get spansValue() {
       return this.items.filter(i => i.span !== "auto").map(i => i.key + ":" + i.span).join(",");
+    },
+    get limitsValue() {
+      return this.items.filter(i => i.limit && Number(i.limit) > 0).map(i => i.key + ":" + i.limit).join(",");
     },
     get sectionsValue() {
       return this.items.map(i => i.key).join(",");
@@ -35,6 +38,7 @@
   }'>
     <input type="hidden" name="sections" :value="sectionsValue">
     <input type="hidden" name="spans" :value="spansValue">
+    <input type="hidden" name="limits" :value="limitsValue">
     <fieldset class="flex flex-wrap gap-3 items-end">
       <label>Period
         <select name="period" class="block rounded-md bg-[#2c3136] p-2">
@@ -57,8 +61,8 @@
       {% endfor %}
     </fieldset>
     <details open class="rounded-md bg-[#1f2328] border border-gray-700 p-3" x-show="items.length">
-      <summary class="cursor-pointer font-semibold">Arrange sections (order and width)</summary>
-      <p class="text-xs text-gray-400 mt-1 mb-2">Move sections up or down to choose their position. Auto makes Listening clock full width and keeps lists compact in two columns.</p>
+      <summary class="cursor-pointer font-semibold">Arrange sections (order, width, and items)</summary>
+      <p class="text-xs text-gray-400 mt-1 mb-2">Move sections up or down, pick width (Auto makes Listening clock full width), or set a per-list item count (blank uses Default items). Padding defaults to Instagram Stories safe margins (top 200, bottom 180, left/right 54).</p>
       <div class="flex flex-wrap gap-2">
         <template x-for="(it, idx) in items" :key="it.key">
           <div class="flex items-center gap-1.5 rounded bg-[#2c3136] border border-gray-600 px-2 py-1">
@@ -70,6 +74,7 @@
               <option value="half">Half</option>
               <option value="full">Full</option>
             </select>
+            <input type="number" min="1" max="100" x-model="it.limit" placeholder="n" title="Items for this list (blank = default)" class="w-14 rounded bg-[#1f2328] px-1.5 py-0.5 text-xs">
           </div>
         </template>
       </div>

@@ -54,6 +54,8 @@ ORDERS = ("rank", "colour", "brightness")
 FILLS = ("row", "column", "diagonal")
 TILE_LABELS = ("overlay", "below", "none")
 PAD = 48
+# Instagram Stories 1080x1920 default safe margins
+INSTA_TOP, INSTA_BOTTOM, INSTA_LEFT, INSTA_RIGHT = 200, 180, 54, 54
 MAX_HEIGHT = 12000  # receipt only; it is scaled into the story after
 BARS = {"clock", "weekday", "ratings"}
 RANKED = ("top_", "late", "disc", "best", "oldest")
@@ -95,6 +97,39 @@ def _row_step(row, look):
     if not row.get("sub"):
         return COMPACT_ROW
     return PLAIN_ROW
+
+
+def _limits(params):
+    """Parse optional limits='top_artists:10,top_genres:8' into a dict."""
+    raw = str(params.get("limits") or "").strip()
+    out = {}
+    if not raw:
+        return out
+    for part in raw.split(","):
+        if ":" not in part:
+            continue
+        key, val = part.split(":", 1)
+        key, val = key.strip(), val.strip()
+        if key and val.isdigit():
+            out[key] = max(1, min(100, int(val)))
+    return out
+
+
+def _opt_pad(params, name, fallback):
+    raw = str(params.get(name) or "").strip()
+    if not raw:
+        return fallback
+    return number(params, name, fallback, 0, 400)
+
+
+def _pads(look):
+    """Return (top, bottom, left, right) canvas padding."""
+    return (
+        look.get("pad_top", INSTA_TOP),
+        look.get("pad_bottom", INSTA_BOTTOM),
+        look.get("pad_left", INSTA_LEFT),
+        look.get("pad_right", INSTA_RIGHT),
+    )
 
 
 def _hex(params, name):
@@ -153,7 +188,19 @@ def style(params):
         "tile_radius": number(params, "tile_radius", 0, 0, 48),
         "panel_opacity": number(params, "panel_opacity", 100, 0, 100),
         "border": number(params, "border", 0, 0, 8),
-        "pad": number(params, "pad", PAD, 16, 96),
+        "pad": _opt_pad(params, "pad", PAD),
+        "pad_top": _opt_pad(
+            params, "pad_top", _opt_pad(params, "pad", INSTA_TOP)
+        ),
+        "pad_bottom": _opt_pad(
+            params, "pad_bottom", _opt_pad(params, "pad", INSTA_BOTTOM)
+        ),
+        "pad_left": _opt_pad(
+            params, "pad_left", _opt_pad(params, "pad", INSTA_LEFT)
+        ),
+        "pad_right": _opt_pad(
+            params, "pad_right", _opt_pad(params, "pad", INSTA_RIGHT)
+        ),
         "cols": number(params, "cols", 3, 1, 10),
         "rows": number(params, "rows", 5, 1, 10),
         "names": on("names", "1"),
@@ -163,6 +210,7 @@ def style(params):
         "fill": pick("fill", FILLS, "row"),
         "gap": number(params, "gap", 0, 0, 40),
         "spans": _spans(params),
+        "limits": _limits(params),
     }
 
 
@@ -290,14 +338,15 @@ def _footer(draw, look):
     text = look.get("footer") or ""
     if not text:
         return
-    pad = look.get("pad", PAD)
+    _pt, pb, pl, pr = _pads(look)
+    avail = max(100, WIDTH - pl - pr)
     _text(
         draw,
-        (WIDTH / 2, HEIGHT - max(pad // 2, 20) - _sz(22, look)),
+        (pl + avail / 2, HEIGHT - max(pb // 2, 20) - _sz(22, look)),
         text,
         _sz(22, look),
         look["colors"][4],
-        WIDTH - 2 * pad,
+        avail,
         align="centre",
     )
 
@@ -488,17 +537,17 @@ ATOMIC = BARS | {"totals"}
 
 
 def _bounds(look):
-    pad = look.get("pad", PAD)
-    top = pad + (212 if look.get("subtitle") else 184)
-    bottom = HEIGHT - pad - (36 if look.get("footer") else 0)
-    return pad, top, bottom
+    pt, pb, pl, pr = _pads(look)
+    top = pt + (212 if look.get("subtitle") else 184)
+    bottom = HEIGHT - pb - (36 if look.get("footer") else 0)
+    return pl, pr, top, bottom
 
 
 def _flow(sections, look, first_top):  # noqa: C901, PLR0912, PLR0915
     """Pack sections into 2-column bands and full-width rows, keeping order."""
-    pad, top_y, bottom_y = _bounds(look)
+    pl, pr, top_y, bottom_y = _bounds(look)
     gap = 16
-    full_w = WIDTH - 2 * pad
+    full_w = WIDTH - pl - pr
     half_w = (full_w - gap) // 2
     pages, places = [], []
     col_y = [first_top, first_top]
@@ -538,7 +587,7 @@ def _flow(sections, look, first_top):  # noqa: C901, PLR0912, PLR0915
                     part = left
                     tall = _height({**section, "rows": part}, look)
                 part_sec = {**section, "rows": part, "from": start}
-                places.append((part_sec, (pad, y, full_w, tall)))
+                places.append((part_sec, (pl, y, full_w, tall)))
                 col_y = [y + tall, y + tall]
                 start += len(part)
                 if start >= len(section["rows"]):
@@ -579,7 +628,7 @@ def _flow(sections, look, first_top):  # noqa: C901, PLR0912, PLR0915
                 if not fits:
                     new_page()
                     continue
-                x = pad + col * (half_w + gap)
+                x = pl + col * (half_w + gap)
                 part_sec = {**section, "rows": part, "from": start}
                 places.append((part_sec, (x, y, half_w, tall)))
                 col_y[col] = y + tall
@@ -588,24 +637,25 @@ def _flow(sections, look, first_top):  # noqa: C901, PLR0912, PLR0915
                     break
     if places:
         pages.append((places, cur_top))
-    return [_widen(pl, top, pad, bottom_y) for pl, top in pages]
+    return [_widen(pl_list, top, pl, pr, bottom_y) for pl_list, top in pages]
 
 
-def _widen(places, top, pad=PAD, bottom=BOTTOM):
+def _widen(places, top, pl=PAD, pr=PAD, bottom=BOTTOM):
     """Stack a page that fits one column at full width."""
     if sum(box[3] for _, box in places) > bottom - top:
         return places
     out, y = [], top
     for section, box in places:
-        out.append((section, (pad, y, WIDTH - 2 * pad, box[3])))
+        out.append((section, (pl, y, WIDTH - pl - pr, box[3])))
         y += box[3]
     return out
 
 
 def _header(draw, report, look, head, mark=""):
-    pad = look.get("pad", PAD)
+    pt, _pb, pl, pr = _pads(look)
+    avail = WIDTH - pl - pr
     _, _, _, ink, quiet, accent = look["colors"]
-    _text(draw, (pad, pad), head, _sz(76, look), ink, WIDTH - 2 * pad, "ExtraBold")
+    _text(draw, (pl, pt), head, _sz(76, look), ink, avail, "ExtraBold")
     parts = []
     if look.get("show_period", True):
         parts.append(report["label"])
@@ -615,42 +665,43 @@ def _header(draw, report, look, head, mark=""):
     if line or mark:
         _text(
             draw,
-            (pad, pad + 96),
+            (pl, pt + 96),
             line,
             _sz(34, look),
             accent,
-            WIDTH - 2 * pad - 120,
+            avail - 120,
             "Bold",
         )
     if mark:
-        right = (WIDTH - pad, pad + 96)
+        right = (WIDTH - pr, pt + 96)
         _text(draw, right, mark, _sz(34, look), accent, 110, "Bold", align="right")
-    sub_y = pad + 148
+    sub_y = pt + 148
     if look.get("subtitle"):
         _text(
             draw,
-            (pad, pad + 140),
+            (pl, pt + 140),
             look["subtitle"],
             _sz(26, look),
             quiet,
-            WIDTH - 2 * pad,
+            avail,
         )
-        sub_y = pad + 180
-    draw.rectangle((pad, sub_y, pad + 120, sub_y + 6), fill=accent)
+        sub_y = pt + 180
+    draw.rectangle((pl, sub_y, pl + 120, sub_y + 6), fill=accent)
 
 
 def poster(report, look, art, hero=None, *, lead=True):
     """Return one page maker per 9:16 page of list and number panels."""
     cover = _lead(report, art, hero, look) if lead else None
     sections = report["sections"]
-    pad, top_y, bottom_y = _bounds(look)
+    pl, pr, top_y, bottom_y = _bounds(look)
+    avail_w = WIDTH - pl - pr
     side = 460 if cover is not None else 0
     first = top_y + (side + 24 if side else 0)
     plan = _flow(sections, look, first) or [[]]
     if side and len(plan) == 1 and plan[0]:
         # spare room goes to the lead picture
         need = max(y + tall for _, (_, y, _, tall) in plan[0])
-        grow = max(0, min(bottom_y - need, WIDTH - 2 * pad - side))
+        grow = max(0, min(bottom_y - need, avail_w - side))
         side += grow
         plan = [[(s, (x, y + grow, w, t)) for s, (x, y, w, t) in plan[0]]]
 
@@ -664,7 +715,7 @@ def poster(report, look, art, hero=None, *, lead=True):
             _paste_rounded(
                 image,
                 picture,
-                ((WIDTH - side) // 2, top_y),
+                (pl + (avail_w - side) // 2, top_y),
                 look.get("radius", 24),
                 look.get("border", 0),
                 look["colors"][5],
@@ -674,7 +725,7 @@ def poster(report, look, art, hero=None, *, lead=True):
         if not sections:
             empty = "Nothing logged in this period."
             _text(
-                draw, (pad, top_y), empty, _sz(36, look), look["colors"][4], WIDTH - pad
+                draw, (pl, top_y), empty, _sz(36, look), look["colors"][4], avail_w
             )
         _footer(draw, look)
         return image
@@ -698,11 +749,11 @@ def collage(section, report, look, art):  # noqa: PLR0915
     cols = min(look["cols"], len(items))
     rows = min(look["rows"], math.ceil(len(items) / cols))
     gap = look["gap"]
-    pad, top_y, bottom_y = _bounds(look)
+    pl, pr, top_y, bottom_y = _bounds(look)
     mode = look.get("tile_labels", "overlay")
     show_labels = mode != "none" and (look["names"] or look["counts"])
     below_h = 54 if (show_labels and mode == "below") else 0
-    avail_w = WIDTH - 2 * pad
+    avail_w = WIDTH - pl - pr
     avail_h = bottom_y - top_y
     side = min(
         (avail_w - (cols + 1) * gap) // cols,
@@ -735,7 +786,7 @@ def collage(section, report, look, art):  # noqa: PLR0915
     head = look["title"] or section["title"]
     _header(draw_canvas, report, look, head)
     cell_h = side + below_h
-    left = pad + (avail_w - cols * side - (cols + 1) * gap) // 2
+    left = pl + (avail_w - cols * side - (cols + 1) * gap) // 2
     top = top_y + (avail_h - rows * cell_h - (rows + 1) * gap) // 2
     cells = _cells(cols, rows, look["fill"])
     _, _, _, ink, quiet, accent = look["colors"]
@@ -934,7 +985,8 @@ def iceberg(report, look, art, hero=None):  # noqa: ARG001
 def spotlight(section, report, look, art, hero=None):
     """Fill the frame with the number one of one list."""
     width, height = WIDTH, HEIGHT
-    pad = look.get("pad", PAD)
+    pt, _pb, pl, pr = _pads(look)
+    avail_w = width - pl - pr
     row = next(r for r in section["rows"] if r["art"])
     if look.get("pictures", True):
         own, picture = art.lead()
@@ -946,27 +998,27 @@ def spotlight(section, report, look, art, hero=None):
         image = _gradient(width, height, look["colors"])
     draw = ImageDraw.Draw(image)
     _, _, _, ink, quiet, accent = look["colors"]
-    side = min(width - 2 * pad, height - 440)
+    side = min(avail_w, height - pt - 440)
     _paste_rounded(
         image,
         _tile(picture, row["name"], side, look["colors"]),
-        ((width - side) // 2, 160),
+        (pl + (avail_w - side) // 2, pt + 90),
         look.get("tile_radius", 0),
         look.get("border", 0),
         accent,
     )
     head = look["title"] or f"{section['title']}: number one  /  {report['label']}"
-    _text(draw, (pad, 60), head, _sz(40, look), accent, width - 2 * pad, "Bold")
-    y = 190 + side
-    _text(draw, (pad, y), row["name"], _sz(64, look), ink, width - 2 * pad, "ExtraBold")
-    _text(draw, (pad, y + 90), row["sub"], _sz(34, look), quiet, width - 2 * pad)
+    _text(draw, (pl, pt), head, _sz(40, look), accent, avail_w, "Bold")
+    y = pt + 120 + side
+    _text(draw, (pl, y), row["name"], _sz(64, look), ink, avail_w, "ExtraBold")
+    _text(draw, (pl, y + 90), row["sub"], _sz(34, look), quiet, avail_w)
     _text(
         draw,
-        (pad, y + 140),
+        (pl, y + 140),
         row["value"],
         _sz(34, look),
         accent,
-        width - 2 * pad,
+        avail_w,
         "Bold",
     )
     _footer(draw, look)

@@ -68,13 +68,15 @@ def _for_layout(params, look):
     if need and need not in sections:
         sections.insert(0, need)
     wanted = {"collage": look["cols"] * look["rows"], "festival": 40}.get(layout, 0)
-    params["n"] = str(min(max(wanted, chosen["n"]), wrapped.MAX_N))
+    top_limit = max(look.get("limits", {}).values(), default=0)
+    params["n"] = str(min(max(wanted, chosen["n"], top_limit), wrapped.MAX_N))
     params["sections"] = ",".join(sections)
     return params
 
 
 def _trim(report, look, n):
-    """Keep lists at the asked length; only a grid or a line-up takes more."""
+    """Keep lists at their own limit (or n); only a grid or a line-up takes more."""
+    limits = look.get("limits", {})
     for section in report["sections"]:
         key = section["key"]
         if look["layout"] == "collage" and any(r["art"] for r in section["rows"]):
@@ -82,7 +84,7 @@ def _trim(report, look, n):
         if look["layout"] == "festival" and key == "top_artists":
             continue
         if key.startswith(wrapped_render.RANKED):
-            section["rows"] = section["rows"][:n]
+            section["rows"] = section["rows"][: limits.get(key, n)]
     return report
 
 
@@ -338,8 +340,12 @@ def page(request):
     number_fields = [
         (name, label, params.get(name, default))
         for name, label, default in (
-            ("n", "Items per list", "5"),
-            ("pad", "Canvas padding", "48"),
+            ("n", "Default items", "5"),
+            ("pad", "Pad all (blank=Insta)", ""),
+            ("pad_top", "Pad top", ""),
+            ("pad_bottom", "Pad bottom", ""),
+            ("pad_left", "Pad left", ""),
+            ("pad_right", "Pad right", ""),
             ("radius", "Card corner radius", "24"),
             ("panel_opacity", "Card opacity (%)", "100"),
             ("border", "Card border (px)", "0"),
@@ -404,8 +410,14 @@ def page(request):
     lead_own = wrapped_art.chosen(request.user, "lead")[0]
     chosen_list = list(chosen["sections"]) if chosen else list(wrapped.DEFAULT)
     span_map = look["spans"] if look else {}
+    limit_map = look["limits"] if look else {}
     arranged = [
-        {"key": k, "label": wrapped.SECTIONS.get(k, k), "span": span_map.get(k, "auto")}
+        {
+            "key": k,
+            "label": wrapped.SECTIONS.get(k, k),
+            "span": span_map.get(k, "auto"),
+            "limit": str(limit_map[k]) if k in limit_map else "",
+        }
         for k in chosen_list
     ]
     context = {
