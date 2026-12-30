@@ -175,7 +175,7 @@ def style(params):
         "blur": pick("bg", ("theme", "cover"), "theme") == "cover",
         "font": pick("font", ("", *share_card.FONT_CHOICES), ""),
         "title": str(params.get("title") or "")[:60],
-        "subtitle": str(params.get("subtitle") or "")[:80],
+        "subtitle": str(params.get("subtitle") or "").strip()[:80],
         "footer": str(params.get("footer") or "")[:80],
         "show_name": on("show_name", "1"),
         "show_period": on("show_period", "1"),
@@ -685,7 +685,6 @@ def _header(draw, report, look, head, mark=""):
     if mark:
         right = (WIDTH - pr, pt + 96)
         _text(draw, right, mark, _sz(34, look), accent, 110, "Bold", align="right")
-    sub_y = pt + 148
     if look.get("subtitle"):
         _text(
             draw,
@@ -696,7 +695,7 @@ def _header(draw, report, look, head, mark=""):
             avail,
         )
         sub_y = pt + 180
-    draw.rectangle((pl, sub_y, pl + 120, sub_y + 6), fill=accent)
+        draw.rectangle((pl, sub_y, pl + 120, sub_y + 6), fill=accent)
 
 
 def poster(report, look, art, hero=None, *, lead=True):
