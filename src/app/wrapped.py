@@ -7,6 +7,7 @@ import hashlib
 import time
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta
+from itertools import pairwise
 
 import requests
 from django.apps import apps
@@ -54,13 +55,28 @@ MUSIC = {
     "iceberg": "Iceberg",
     "obscurity": "Obscurity",
 }
+MEDIA_EXTRA = {
+    "media_totals": "All-media numbers",
+    "anime": "Anime",
+    "episodes_summary": "Episodes watched",
+    "top_shows_eps": "Top shows by episodes",
+    "binge_day": "Biggest binge day",
+    "watch_streak": "Watch streak",
+    "games_summary": "Games summary",
+    "movies_summary": "Movies summary",
+    "media_clock": "Activity clock",
+    "media_weekday": "Active days",
+    "media_months": "Activity by month",
+}
 OTHER = {
     "ratings": "Ratings",
     "best_rated": "Best rated",
     "franchises": "Franchises finished",
     "abandoned": "Dropped",
 }
-SECTIONS = MUSIC | {kind: str(label) for kind, label in Kind.choices} | OTHER
+SECTIONS = (
+    MUSIC | MEDIA_EXTRA | {kind: str(label) for kind, label in Kind.choices} | OTHER
+)
 DEFAULT = ("totals", "top_artists", "top_albums", "top_songs")
 NIGHT = 6
 MAX_N = 100
@@ -644,6 +660,203 @@ def _dropped(user, start, end, opts):
     return [r for r in rows if r["name"].casefold() not in opts["hide"]][: opts["n"]]
 
 
+def _streak_days(days):
+    """Return (longest_length, start_date, end_date) for sorted distinct dates."""
+    if not days:
+        return 0, None, None
+    ordered = sorted(days)
+    best = run = 1
+    best_end = ordered[0]
+    for prev, cur in pairwise(ordered):
+        if (cur - prev).days == 1:
+            run += 1
+        else:
+            run = 1
+        if run > best:
+            best = run
+            best_end = cur
+    return best, best_end - timedelta(days=best - 1), best_end
+
+
+def _media_extra(  # noqa: C901, PLR0912, PLR0915, PLR0917
+    user, opts, wanted, seen_full, works, ratings, entries
+):
+    """Compute anime, episode-level, game/movie depth, and timeline sections."""
+    out = {}
+    tz = timezone.get_current_timezone()
+    ep_rows = [r for r in seen_full if r[3] is not None]
+    work_of = {r[0]: works.get(r[0]) for r in seen_full}
+    anime_works = {
+        k: w for k, w in works.items() if "anime" in (w.facets or [])
+    }
+    anime_eps = [
+        r for r in ep_rows if r[0] in anime_works
+    ]
+    tv_eps = [r for r in ep_rows if r[0] not in anime_works]
+
+    def best(found):
+        return sorted(
+            found, key=lambda w: (-ratings.get(w.pk, 0), -entries[w.pk], w.title)
+        )[: opts["n"]]
+
+    def row(work):
+        score = ratings.get(work.pk)
+        value = rating_stars(score, user) if score else f"{entries[work.pk]}x"
+        return _row(work.title, value, art=("work", work.pk))
+
+    if "anime" in wanted:
+        found = list(anime_works.values())
+        if found:
+            sub = f"{len(anime_eps):,} episodes" if anime_eps else ""
+            out["anime"] = [
+                _row(f"{len(found):,} anime", sub=sub),
+                *map(row, best(found)),
+            ]
+        else:
+            out["anime"] = []
+
+    if "episodes_summary" in wanted:
+        if ep_rows:
+            shows = len({r[0] for r in ep_rows})
+            out["episodes_summary"] = [
+                _row("Episodes watched", f"{len(ep_rows):,}"),
+                _row("Shows & anime", f"{shows:,}"),
+                _row("Anime episodes", f"{len(anime_eps):,}"),
+                _row("TV episodes", f"{len(tv_eps):,}"),
+            ]
+        else:
+            out["episodes_summary"] = []
+
+    if "top_shows_eps" in wanted:
+        counts = Counter(r[0] for r in ep_rows if r[0] in works)
+        out["top_shows_eps"] = [
+            _row(works[k].title, f"{n} ep" + ("s" if n != 1 else ""), art=("work", k))
+            for k, n in counts.most_common(opts["n"])
+        ]
+
+    if "binge_day" in wanted:
+        by_day = defaultdict(Counter)
+        for work_id, _amt, _unit, _part, when in ep_rows:
+            if when and work_id in works:
+                by_day[timezone.localtime(when, tz).date()][work_id] += 1
+        if by_day:
+            top_day, counter = max(by_day.items(), key=lambda kv: sum(kv[1].values()))
+            top_work_id, top_count = counter.most_common(1)[0]
+            top_work = works[top_work_id]
+            out["binge_day"] = [
+                _row(
+                    top_day.strftime("%b %-d, %Y"),
+                    f"{sum(counter.values())} eps",
+                    sub=f"Mostly {top_work.title} ({top_count})",
+                    art=("work", top_work_id),
+                )
+            ]
+        else:
+            out["binge_day"] = []
+
+    if "watch_streak" in wanted:
+        days = {
+            timezone.localtime(r[4], tz).date()
+            for r in seen_full
+            if r[4] is not None
+        }
+        length, s_day, e_day = _streak_days(days)
+        if length:
+            sub = (
+                s_day.strftime("%b %-d")
+                if s_day == e_day
+                else f"{s_day.strftime('%b %-d')} to {e_day.strftime('%b %-d, %Y')}"
+            )
+            out["watch_streak"] = [_row(f"{length} days", sub=sub)]
+        else:
+            out["watch_streak"] = []
+
+    if "games_summary" in wanted:
+        games = [w for w in works.values() if w.kind == Kind.GAME]
+        if games:
+            game_model = apps.get_model("app", "game")
+            item_ids = [w.item_id for w in games if w.item_id]
+            minutes = sum(
+                p or 0
+                for p in game_model.objects.filter(
+                    user=user, item_id__in=item_ids
+                ).values_list("progress", flat=True)
+            )
+            rows = [_row("Games logged", f"{len(games):,}")]
+            if minutes:
+                hours = minutes / 60
+                rows.append(_row("Total playtime", f"{hours:,.1f} hrs"))
+            rated = [ratings[w.pk] for w in games if w.pk in ratings]
+            if rated:
+                rows.append(_row("Average rating", f"{sum(rated) / len(rated):.2f}"))
+            out["games_summary"] = rows
+        else:
+            out["games_summary"] = []
+
+    if "movies_summary" in wanted:
+        movies = [w for w in works.values() if w.kind == Kind.MOVIE]
+        if movies:
+            rated = [ratings[w.pk] for w in movies if w.pk in ratings]
+            rows = [_row("Movies watched", f"{len(movies):,}")]
+            if rated:
+                rows.append(_row("Rated", f"{len(rated):,}"))
+                rows.append(_row("Average rating", f"{sum(rated) / len(rated):.2f}"))
+            out["movies_summary"] = rows
+        else:
+            out["movies_summary"] = []
+
+    if "media_totals" in wanted:
+        movie_n = sum(1 for w in works.values() if w.kind == Kind.MOVIE)
+        game_n = sum(1 for w in works.values() if w.kind == Kind.GAME)
+        book_n = sum(1 for w in works.values() if w.kind in (Kind.BOOK, Kind.COMIC))
+        rows = [
+            _row("Titles logged", f"{len(works):,}"),
+            _row("Episodes", f"{len(ep_rows):,}"),
+            _row("Anime titles", f"{len(anime_works):,}"),
+            _row("Movies", f"{movie_n:,}"),
+            _row("Games", f"{game_n:,}"),
+        ]
+        if book_n:
+            rows.append(_row("Books & comics", f"{book_n:,}"))
+        rated_n = sum(1 for k in works if k in ratings)
+        if rated_n:
+            rows.append(_row("Ratings given", f"{rated_n:,}"))
+        out["media_totals"] = rows if any(r["value"] != "0" for r in rows) else []
+
+    if "media_clock" in wanted:
+        hours = Counter(
+            timezone.localtime(r[4], tz).hour
+            for r in seen_full
+            if r[4] is not None and r[0] in work_of and work_of[r[0]] is not None
+        )
+        out["media_clock"] = (
+            [_row(f"{h:02d}", hours[h]) for h in range(24)] if hours else []
+        )
+
+    if "media_weekday" in wanted:
+        names = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+        days = Counter(
+            timezone.localtime(r[4], tz).weekday()
+            for r in seen_full
+            if r[4] is not None and r[0] in work_of and work_of[r[0]] is not None
+        )
+        out["media_weekday"] = (
+            [_row(names[i], days[i]) for i in range(7)] if days else []
+        )
+
+    if "media_months" in wanted:
+        months = Counter(
+            timezone.localtime(r[4], tz).strftime("%Y-%m")
+            for r in seen_full
+            if r[4] is not None and r[0] in work_of and work_of[r[0]] is not None
+        )
+        out["media_months"] = [
+            _row(m, months[m]) for m in sorted(months)
+        ]
+
+    return out
+
+
 def _media(user, start, end, opts, wanted):  # noqa: C901
     """Sections from everything that is not a listen."""
     qs = Experience.objects.filter(
@@ -653,11 +866,12 @@ def _media(user, start, end, opts, wanted):  # noqa: C901
         qs = qs.filter(ended_at__gte=start)
     if end:
         qs = qs.filter(ended_at__lt=end)
-    seen = list(
+    seen_full = list(
         qs.annotate(subject_id=insight.SUBJECT_WORK).values_list(
-            "subject_id", "amount", "amount_unit"
+            "subject_id", "amount", "amount_unit", "part_id", "ended_at"
         )
     )
+    seen = [(w, a, u) for w, a, u, _p, _e in seen_full]
     entries = Counter(work for work, *_ in seen)
     works = Work.objects.select_related("item").in_bulk(entries)
     works = {k: w for k, w in works.items() if w.title.casefold() not in opts["hide"]}
@@ -674,8 +888,10 @@ def _media(user, start, end, opts, wanted):  # noqa: C901
         value = rating_stars(score, user) if score else f"{entries[work.pk]}x"
         return _row(work.title, value, art=("work", work.pk))
 
-    out = {}
+    out = _media_extra(user, opts, wanted, seen_full, works, ratings, entries)
     for key in wanted:
+        if key in out:
+            continue
         if key in Kind.values:
             found = [w for w in works.values() if w.kind == key]
             amounts = Counter()

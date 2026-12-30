@@ -57,7 +57,7 @@ PAD = 48
 # Official Instagram Stories 1080x1920 safe margins
 INSTA_TOP, INSTA_BOTTOM, INSTA_LEFT, INSTA_RIGHT = 250, 250, 64, 64
 MAX_HEIGHT = 12000  # receipt only; it is scaled into the story after
-BARS = {"clock", "weekday", "ratings"}
+BARS = {"clock", "weekday", "ratings", "media_clock", "media_weekday", "media_months"}
 RANKED = ("top_", "late", "disc", "best", "oldest")
 ROW = 84
 PLAIN_ROW = 72
@@ -86,7 +86,7 @@ def _span_of(section, look):
     forced = look.get("spans", {}).get(section["key"])
     if forced in ("full", "left", "right", "half"):
         return forced
-    if section["key"] == "clock":
+    if section["key"] in ("clock", "media_clock"):
         return "full"
     return "half"
 
@@ -369,7 +369,7 @@ def _lead(report, art, hero, look=None):
 def _height(section, look):
     if section["key"] in BARS:
         return 280
-    if section["key"] == "totals":
+    if section["key"] in ("totals", "media_totals"):
         return 92 + math.ceil(len(section["rows"]) / 2) * 96
     return 92 + sum(_row_step(row, look) for row in section["rows"])
 
@@ -377,7 +377,7 @@ def _height(section, look):
 def _bars(draw, rows, x, y, width, colors, *, key=""):
     top = max((row["value"] for row in rows), default=1) or 1
     step = width / max(len(rows), 1)
-    is_clock = key == "clock" or len(rows) > 7  # noqa: PLR2004
+    is_clock = key in ("clock", "media_clock") or len(rows) > 7  # noqa: PLR2004
     every = (1 if step >= 34 else 2 if step >= 22 else 3) if is_clock else 1  # noqa: PLR2004
     for i, row in enumerate(rows):
         left = x + i * step
@@ -417,7 +417,7 @@ def _block(image, draw, section, box, look, art):  # noqa: C901, PLR0915
     if section["key"] in BARS:
         _bars(draw, rows, x + 24, y, width - 48, look["colors"], key=section["key"])
         return
-    if section["key"] == "totals":
+    if section["key"] in ("totals", "media_totals"):
         inner = width - 48
         col_l = int(inner * 0.42)
         col_r = inner - col_l
@@ -533,7 +533,7 @@ def _block(image, draw, section, box, look, art):  # noqa: C901, PLR0915
 
 TOP = PAD + 184  # under the title
 BOTTOM = HEIGHT - PAD
-ATOMIC = BARS | {"totals"}
+ATOMIC = BARS | {"totals", "media_totals"}
 
 
 def _bounds(look):

@@ -448,6 +448,7 @@ def page(request):
             (title, [(k, wrapped.SECTIONS[k]) for k in keys])
             for title, keys in (
                 ("Music", wrapped.MUSIC),
+                ("All media", wrapped.MEDIA_EXTRA),
                 ("Library", wrapped.Kind.values),
                 ("More", wrapped.OTHER),
             )
