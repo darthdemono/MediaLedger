@@ -376,9 +376,10 @@ def _lead(report, art, hero, look=None):
 def _height(section, look):
     if section["key"] in BARS:
         return _sc(280, look)
+    head_pad = _sc(104, look)
     if section["key"] in ("totals", "media_totals"):
-        return _sc(92, look) + math.ceil(len(section["rows"]) / 2) * _sc(96, look)
-    return _sc(92, look) + sum(_row_step(row, look) for row in section["rows"])
+        return head_pad + math.ceil(len(section["rows"]) / 2) * _sc(96, look)
+    return head_pad + sum(_row_step(row, look) for row in section["rows"])
 
 
 def _bars(draw, rows, x, y, width, colors, *, key=""):
@@ -561,10 +562,26 @@ BOTTOM = HEIGHT - PAD
 ATOMIC = BARS | {"totals", "media_totals"}
 
 
+def _header_layout(look):
+    """Return (line_y, sub_y, bar_y, bottom_y) relative to pt."""
+    pt, _pb, _pl, _pr = _pads(look)
+    y = pt + _sz(76, look) + 22
+    line_y = y
+    if look.get("show_period", True) or look.get("show_name", True):
+        y += _sz(34, look) + 18
+    sub_y = y
+    bar_y = 0
+    if look.get("subtitle"):
+        y += _sz(26, look) + 20
+        bar_y = y
+        y += 6
+    return line_y, sub_y, bar_y, y
+
+
 def _bounds(look):
-    pt, pb, pl, pr = _pads(look)
-    base = 176 if look.get("subtitle") else 124
-    top = pt + base + look.get("title_pad", 24)
+    _pt, pb, pl, pr = _pads(look)
+    _, _, _, hdr_bottom = _header_layout(look)
+    top = hdr_bottom + look.get("title_pad", 24)
     bottom = HEIGHT - pb - (36 if look.get("footer") else 0)
     return pl, pr, top, bottom
 
@@ -691,6 +708,7 @@ def _header(draw, report, look, head, mark=""):
     pt, _pb, pl, pr = _pads(look)
     avail = WIDTH - pl - pr
     _, _, _, ink, quiet, accent = look["colors"]
+    line_y, sub_y, bar_y, _bottom = _header_layout(look)
     _text(draw, (pl, pt), head, _sz(76, look), ink, avail, "ExtraBold")
     parts = []
     if look.get("show_period", True):
@@ -701,7 +719,7 @@ def _header(draw, report, look, head, mark=""):
     if line or mark:
         _text(
             draw,
-            (pl, pt + 96),
+            (pl, line_y),
             line,
             _sz(34, look),
             accent,
@@ -709,19 +727,23 @@ def _header(draw, report, look, head, mark=""):
             "Bold",
         )
     if mark:
-        right = (WIDTH - pr, pt + 96)
+        my = (
+            line_y
+            if (look.get("show_period", True) or look.get("show_name", True))
+            else pt + 22
+        )
+        right = (WIDTH - pr, my)
         _text(draw, right, mark, _sz(34, look), accent, 110, "Bold", align="right")
     if look.get("subtitle"):
         _text(
             draw,
-            (pl, pt + 140),
+            (pl, sub_y),
             look["subtitle"],
             _sz(26, look),
             quiet,
             avail,
         )
-        sub_y = pt + 180
-        draw.rectangle((pl, sub_y, pl + 120, sub_y + 6), fill=accent)
+        draw.rectangle((pl, bar_y, pl + 120, bar_y + 6), fill=accent)
 
 
 def poster(report, look, art, hero=None, *, lead=True):
