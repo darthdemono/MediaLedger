@@ -52,12 +52,29 @@ THEMES = {
 }
 ORDERS = ("rank", "colour", "brightness")
 FILLS = ("row", "column", "diagonal")
+TILE_LABELS = ("overlay", "below", "none")
 PAD = 48
 MAX_HEIGHT = 12000  # receipt only; it is scaled into the story after
 BARS = {"clock", "weekday", "ratings"}
 RANKED = ("top_", "late", "disc", "best", "oldest")
 ROW = 84
 PLAIN_ROW = 72
+
+
+def _hex(params, name):
+    """Return '#rrggbb' for an optional hex colour parameter, or ''."""
+    value = str(params.get(name) or "").strip().lstrip("#")
+    if not value:
+        return ""
+    if len(value) != 6 or not all(c in "0123456789abcdefABCDEF" for c in value):  # noqa: PLR2004
+        msg = f"{name} must be a hex colour such as bac964"
+        raise BadWrappedError(msg)
+    return "#" + value
+
+
+def _sz(size, look):
+    """Scale a font size by the user's text scale percent."""
+    return max(10, round(size * look.get("scale", 100) / 100))
 
 
 def style(params):
@@ -73,26 +90,39 @@ def style(params):
     def on(name, default):
         return str(params.get(name) or default) in ("1", "on", "true")
 
-    accent = str(params.get("accent") or "").lstrip("#")
-    hexed = len(accent) == 6 and all(c in "0123456789abcdefABCDEF" for c in accent)  # noqa: PLR2004
-    if accent and not hexed:
-        msg = "accent must be a hex colour such as bac964"
-        raise BadWrappedError(msg)
     colors = list(THEMES[pick("theme", tuple(THEMES), "dark")])
-    if accent:
-        colors[5] = "#" + accent
+    for idx, key in enumerate(
+        ("bg_top", "bg_bottom", "panel", "text", "muted", "accent")
+    ):
+        override = _hex(params, key)
+        if override:
+            colors[idx] = override
+    pictures_on = on("pictures", "1")
     return {
         "layout": pick("layout", LAYOUTS, "poster"),
         "colors": colors,
         "blur": pick("bg", ("theme", "cover"), "theme") == "cover",
         "font": pick("font", ("", *share_card.FONT_CHOICES), ""),
         "title": str(params.get("title") or "")[:60],
+        "subtitle": str(params.get("subtitle") or "")[:80],
+        "footer": str(params.get("footer") or "")[:80],
         "show_name": on("show_name", "1"),
-        "thumbs": on("thumbs", "1"),
+        "show_period": on("show_period", "1"),
+        "show_ranks": on("show_ranks", "1"),
+        "show_moves": on("show_moves", "1"),
+        "scale": number(params, "scale", 100, 80, 130),
+        "pictures": pictures_on,
+        "thumbs": on("thumbs", "1") and pictures_on,
+        "radius": number(params, "radius", 24, 0, 48),
+        "tile_radius": number(params, "tile_radius", 0, 0, 48),
+        "panel_opacity": number(params, "panel_opacity", 100, 0, 100),
+        "border": number(params, "border", 0, 0, 8),
+        "pad": number(params, "pad", PAD, 16, 96),
         "cols": number(params, "cols", 3, 1, 10),
         "rows": number(params, "rows", 5, 1, 10),
         "names": on("names", "1"),
         "counts": on("counts", "0"),
+        "tile_labels": pick("tile_labels", TILE_LABELS, "overlay"),
         "order": pick("order", ORDERS, "rank"),
         "fill": pick("fill", FILLS, "row"),
         "gap": number(params, "gap", 0, 0, 40),
@@ -171,7 +201,73 @@ def _rows(report, key):
     return next((s["rows"] for s in report["sections"] if s["key"] == key), [])
 
 
-def _lead(report, art, hero):
+def _paste_rounded(canvas, tile, xy, radius=0, border=0, accent="#ffffff"):
+    """Paste a square/rect tile with optional rounded corners and border."""
+    x, y = xy
+    w, h = tile.size
+    if radius > 0:
+        mask = Image.new("L", (w, h), 0)
+        ImageDraw.Draw(mask).rounded_rectangle((0, 0, w - 1, h - 1), radius, fill=255)
+        canvas.paste(tile, xy, mask)
+    else:
+        canvas.paste(tile, xy)
+    if border > 0:
+        draw = ImageDraw.Draw(canvas)
+        if radius > 0:
+            draw.rounded_rectangle(
+                (x, y, x + w - 1, y + h - 1), radius, outline=accent, width=border
+            )
+        else:
+            draw.rectangle(
+                (x, y, x + w - 1, y + h - 1), outline=accent, width=border
+            )
+
+
+def _panel(image, draw, box, look):
+    """Draw a rounded panel with configurable opacity and border."""
+    x, y, width, height = box
+    _, _, panel, _, _, accent = look["colors"]
+    radius = look.get("radius", 24)
+    opacity = look.get("panel_opacity", 100)
+    border = look.get("border", 0)
+    rect = (x, y, x + width, y + height - 16)
+    if opacity < 100:  # noqa: PLR2004
+        r, g, b = ImageColor.getrgb(panel)
+        alpha = round(255 * opacity / 100)
+        overlay = Image.new("RGBA", image.size, (0, 0, 0, 0))
+        ImageDraw.Draw(overlay).rounded_rectangle(
+            rect, radius, fill=(r, g, b, alpha)
+        )
+        composited = Image.alpha_composite(image.convert("RGBA"), overlay).convert(
+            "RGB"
+        )
+        image.paste(composited)
+    else:
+        draw.rounded_rectangle(rect, radius, fill=panel)
+    if border > 0:
+        draw.rounded_rectangle(rect, radius, outline=accent, width=border)
+
+
+def _footer(draw, look):
+    """Draw optional footer text centred near the bottom."""
+    text = look.get("footer") or ""
+    if not text:
+        return
+    pad = look.get("pad", PAD)
+    _text(
+        draw,
+        (WIDTH / 2, HEIGHT - max(pad // 2, 20) - _sz(22, look)),
+        text,
+        _sz(22, look),
+        look["colors"][4],
+        WIDTH - 2 * pad,
+        align="centre",
+    )
+
+
+def _lead(report, art, hero, look=None):
+    if look is not None and not look.get("pictures", True):
+        return None
     if hero is not None:
         return hero
     own, picture = art.lead()
@@ -211,10 +307,18 @@ def _bars(draw, rows, x, y, width, colors):
 
 def _block(image, draw, section, box, look, art):
     """Draw one section in a panel at box = (x, y, width, height)."""
-    x, y, width, height = box
-    _, _, panel, ink, quiet, accent = look["colors"]
-    draw.rounded_rectangle((x, y, x + width, y + height - 16), 24, fill=panel)
-    _text(draw, (x + 24, y + 18), section["title"], 32, accent, width - 48, "Bold")
+    x, y, width, _height = box
+    _, _, _, ink, quiet, accent = look["colors"]
+    _panel(image, draw, box, look)
+    _text(
+        draw,
+        (x + 24, y + 18),
+        section["title"],
+        _sz(32, look),
+        accent,
+        width - 48,
+        "Bold",
+    )
     y += 72
     rows = section["rows"]
     if section["key"] in BARS:
@@ -225,11 +329,24 @@ def _block(image, draw, section, box, look, art):
         for i, row in enumerate(rows):
             left, top = x + 24 + (i % 2) * half, y + (i // 2) * 104
             used = _text(
-                draw, (left, top), row["value"], 46, ink, half - 8, "ExtraBold"
+                draw,
+                (left, top),
+                row["value"],
+                _sz(46, look),
+                ink,
+                half - 8,
+                "ExtraBold",
             )
-            if row["move"] and used < half - 90:
-                _text(draw, (left + used + 8, top + 20), row["move"], 22, accent, 90)
-            _text(draw, (left, top + 58), row["name"], 24, quiet, half - 8)
+            if look.get("show_moves", True) and row["move"] and used < half - 90:
+                _text(
+                    draw,
+                    (left + used + 8, top + 20),
+                    row["move"],
+                    _sz(22, look),
+                    accent,
+                    90,
+                )
+            _text(draw, (left, top + 58), row["name"], _sz(24, look), quiet, half - 8)
         return
     place = section.get("from", 0)
     edge = x + width - 24
@@ -237,23 +354,43 @@ def _block(image, draw, section, box, look, art):
         thumb = bool(row["art"]) and look["thumbs"]
         left = x + 24
         counted = row["art"] or section["key"] == "top_genres"
-        if section["key"].startswith(RANKED) and counted:
+        if (
+            look.get("show_ranks", True)
+            and section["key"].startswith(RANKED)
+            and counted
+        ):
             place += 1
-            _text(draw, (left, y + 16), place, 30, quiet, 48, "Bold")
+            _text(draw, (left, y + 16), place, _sz(30, look), quiet, 48, "Bold")
             left += 50
         if thumb:
-            image.paste(
-                _tile(art(row["art"]), row["name"], 68, look["colors"]), (left, y)
+            tile = _tile(art(row["art"]), row["name"], 68, look["colors"])
+            _paste_rounded(
+                image,
+                tile,
+                (left, y),
+                min(look.get("tile_radius", 0), 34),
+                min(look.get("border", 0), 4),
+                accent,
             )
             left += 84
         # the name gets the whole line; numbers sit beside the second one
-        second = " ".join(str(t) for t in (row["value"], row["move"]) if t != "")
-        _text(draw, (left, y + 2), row["name"], 30, ink, edge - left, "Bold")
+        move = row["move"] if look.get("show_moves", True) else ""
+        second = " ".join(str(t) for t in (row["value"], move) if t != "")
+        _text(draw, (left, y + 2), row["name"], _sz(30, look), ink, edge - left, "Bold")
         used = 0
         if second:
-            used = _text(draw, (edge, y + 40), second, 22, accent, 240, align="right")
+            used = _text(
+                draw, (edge, y + 40), second, _sz(22, look), accent, 240, align="right"
+            )
         if row["sub"]:
-            _text(draw, (left, y + 40), row["sub"], 23, quiet, edge - left - used - 16)
+            _text(
+                draw,
+                (left, y + 40),
+                row["sub"],
+                _sz(23, look),
+                quiet,
+                edge - left - used - 16,
+            )
         y += ROW if thumb else PLAIN_ROW
 
 
@@ -262,18 +399,26 @@ BOTTOM = HEIGHT - PAD
 ATOMIC = BARS | {"totals"}
 
 
+def _bounds(look):
+    pad = look.get("pad", PAD)
+    top = pad + (212 if look.get("subtitle") else 184)
+    bottom = HEIGHT - pad - (36 if look.get("footer") else 0)
+    return pad, top, bottom
+
+
 def _flow(sections, look, first_top):  # noqa: C901
     """Pack sections into two columns a page; long lists carry on."""
-    wide = (WIDTH - 2 * PAD - 16) // 2
+    pad, top_y, bottom_y = _bounds(look)
+    wide = (WIDTH - 2 * pad - 16) // 2
     pages, places, column, y = [], [], 0, first_top
 
     def advance():
         nonlocal places, column, y
         column += 1
         if column == 2:  # noqa: PLR2004
-            pages.append((places, TOP if pages else first_top))
+            pages.append((places, top_y if pages else first_top))
             places, column = [], 0
-        y = TOP if pages else first_top
+        y = top_y if pages else first_top
 
     for section in sections:
         start = 0
@@ -281,18 +426,18 @@ def _flow(sections, look, first_top):  # noqa: C901
             left = section["rows"][start:]
             if section["key"] in ATOMIC:
                 part, tall = left, _height(section, look)
-                fits = y + tall <= BOTTOM
+                fits = y + tall <= bottom_y
             else:
                 part, tall = [], 80
                 for row in left:
                     step = ROW if row["art"] and look["thumbs"] else PLAIN_ROW
-                    if y + tall + step > BOTTOM:
+                    if y + tall + step > bottom_y:
                         break
                     part.append(row)
                     tall += step
                 fits = len(part) >= min(3, len(left))
             if fits:
-                box = (PAD + column * (wide + 16), y, wide, tall)
+                box = (pad + column * (wide + 16), y, wide, tall)
                 places.append(({**section, "rows": part, "from": start}, box))
                 y += tall
                 start += len(part)
@@ -300,43 +445,70 @@ def _flow(sections, look, first_top):  # noqa: C901
                     break
             advance()
     if places:
-        pages.append((places, TOP if pages else first_top))
-    return [_widen(places, top) for places, top in pages]
+        pages.append((places, top_y if pages else first_top))
+    return [_widen(places, top, pad, bottom_y) for places, top in pages]
 
 
-def _widen(places, top):
+def _widen(places, top, pad=PAD, bottom=BOTTOM):
     """Stack a page that fits one column at full width."""
-    if sum(box[3] for _, box in places) > BOTTOM - top:
+    if sum(box[3] for _, box in places) > bottom - top:
         return places
     out, y = [], top
     for section, box in places:
-        out.append((section, (PAD, y, WIDTH - 2 * PAD, box[3])))
+        out.append((section, (pad, y, WIDTH - 2 * pad, box[3])))
         y += box[3]
     return out
 
 
 def _header(draw, report, look, head, mark=""):
-    _, _, _, ink, _, accent = look["colors"]
-    _text(draw, (PAD, PAD), head, 76, ink, WIDTH - 2 * PAD, "ExtraBold")
-    line = report["label"] + (f"  /  {report['user']}" if look["show_name"] else "")
-    _text(draw, (PAD, PAD + 96), line, 34, accent, WIDTH - 2 * PAD - 120, "Bold")
+    pad = look.get("pad", PAD)
+    _, _, _, ink, quiet, accent = look["colors"]
+    _text(draw, (pad, pad), head, _sz(76, look), ink, WIDTH - 2 * pad, "ExtraBold")
+    parts = []
+    if look.get("show_period", True):
+        parts.append(report["label"])
+    if look["show_name"]:
+        parts.append(report["user"])
+    line = "  /  ".join(parts)
+    if line or mark:
+        _text(
+            draw,
+            (pad, pad + 96),
+            line,
+            _sz(34, look),
+            accent,
+            WIDTH - 2 * pad - 120,
+            "Bold",
+        )
     if mark:
-        right = (WIDTH - PAD, PAD + 96)
-        _text(draw, right, mark, 34, accent, 110, "Bold", align="right")
-    draw.rectangle((PAD, PAD + 148, PAD + 120, PAD + 154), fill=accent)
+        right = (WIDTH - pad, pad + 96)
+        _text(draw, right, mark, _sz(34, look), accent, 110, "Bold", align="right")
+    sub_y = pad + 148
+    if look.get("subtitle"):
+        _text(
+            draw,
+            (pad, pad + 140),
+            look["subtitle"],
+            _sz(26, look),
+            quiet,
+            WIDTH - 2 * pad,
+        )
+        sub_y = pad + 180
+    draw.rectangle((pad, sub_y, pad + 120, sub_y + 6), fill=accent)
 
 
 def poster(report, look, art, hero=None, *, lead=True):
     """Return one page maker per 9:16 page of list and number panels."""
-    cover = _lead(report, art, hero) if lead else None
+    cover = _lead(report, art, hero, look) if lead else None
     sections = report["sections"]
+    pad, top_y, bottom_y = _bounds(look)
     side = 460 if cover is not None else 0
-    first = TOP + (side + 24 if side else 0)
+    first = top_y + (side + 24 if side else 0)
     plan = _flow(sections, look, first) or [[]]
     if side and len(plan) == 1 and plan[0]:
         # spare room goes to the lead picture
         need = max(y + tall for _, (_, y, _, tall) in plan[0])
-        grow = max(0, min(BOTTOM - need, WIDTH - 2 * PAD - side))
+        grow = max(0, min(bottom_y - need, WIDTH - 2 * pad - side))
         side += grow
         plan = [[(s, (x, y + grow, w, t)) for s, (x, y, w, t) in plan[0]]]
 
@@ -347,12 +519,22 @@ def poster(report, look, art, hero=None, *, lead=True):
         _header(draw, report, look, look["title"] or "Wrapped", mark)
         if side and not number:
             picture = _tile(cover, "W", side, look["colors"])
-            image.paste(picture, ((WIDTH - side) // 2, TOP))
+            _paste_rounded(
+                image,
+                picture,
+                ((WIDTH - side) // 2, top_y),
+                look.get("radius", 24),
+                look.get("border", 0),
+                look["colors"][5],
+            )
         for section, box in plan[number]:
             _block(image, draw, section, box, look, art)
         if not sections:
             empty = "Nothing logged in this period."
-            _text(draw, (PAD, TOP), empty, 36, look["colors"][4], WIDTH - PAD)
+            _text(
+                draw, (pad, top_y), empty, _sz(36, look), look["colors"][4], WIDTH - pad
+            )
+        _footer(draw, look)
         return image
 
     return [partial(draw_page, number) for number in range(len(plan))]
@@ -367,18 +549,37 @@ def _cells(cols, rows, fill):
     return cells
 
 
-def collage(section, report, look, art):
+def collage(section, report, look, art):  # noqa: PLR0915
     """Draw one list as a grid of covers, with or without names and counts."""
     items = [r for r in section["rows"] if r["art"]]
     items = items[: look["cols"] * look["rows"]]
     cols = min(look["cols"], len(items))
     rows = min(look["rows"], math.ceil(len(items) / cols))
     gap = look["gap"]
+    pad, top_y, bottom_y = _bounds(look)
+    mode = look.get("tile_labels", "overlay")
+    show_labels = mode != "none" and (look["names"] or look["counts"])
+    below_h = 54 if (show_labels and mode == "below") else 0
+    avail_w = WIDTH - 2 * pad
+    avail_h = bottom_y - top_y
     side = min(
-        (WIDTH - (cols + 1) * gap) // cols,
-        (HEIGHT - TOP - (rows + 1) * gap) // rows,
+        (avail_w - (cols + 1) * gap) // cols,
+        (avail_h - (rows + 1) * gap - rows * below_h) // rows,
     )
-    tiles = [(r, _tile(art(r["art"]), r["name"], side, look["colors"])) for r in items]
+    side = max(side, 24)
+    pictures_on = look.get("pictures", True)
+    tiles = [
+        (
+            r,
+            _tile(
+                art(r["art"]) if pictures_on else None,
+                r["name"],
+                side,
+                look["colors"],
+            ),
+        )
+        for r in items
+    ]
     if look["order"] != "rank":
 
         def key(pair):
@@ -388,17 +589,20 @@ def collage(section, report, look, art):
 
         tiles.sort(key=key)
     image = _gradient(WIDTH, HEIGHT, look["colors"])
+    draw_canvas = ImageDraw.Draw(image)
     head = look["title"] or section["title"]
-    _header(ImageDraw.Draw(image), report, look, head)
-    left = (WIDTH - cols * side - (cols + 1) * gap) // 2
-    top = TOP + (HEIGHT - TOP - rows * side - (rows + 1) * gap) // 2
+    _header(draw_canvas, report, look, head)
+    cell_h = side + below_h
+    left = pad + (avail_w - cols * side - (cols + 1) * gap) // 2
+    top = top_y + (avail_h - rows * cell_h - (rows + 1) * gap) // 2
     cells = _cells(cols, rows, look["fill"])
+    _, _, _, ink, quiet, accent = look["colors"]
     for (col, line), (row, tile) in zip(cells, tiles, strict=False):
         label = [row["name"], row["sub"]] if look["names"] else []
         if look["counts"]:
             label.append(row["value"])
         label = [t for t in label if t]
-        if label:
+        if show_labels and mode == "overlay" and label:
             size = max(side // 18, 11)
             tall = len(label) * (size + 6) + 10
             shade = tile.crop((0, side - tall, side, side))
@@ -407,8 +611,29 @@ def collage(section, report, look, art):
             for i, text in enumerate(label):
                 y = side - tall + 4 + i * (size + 6)
                 _text(draw, (8, y), text, size, "#ffffff", side - 16, "Bold")
-        at = (left + gap + col * (side + gap), top + gap + line * (side + gap))
-        image.paste(tile, at)
+        x = left + gap + col * (side + gap)
+        y = top + gap + line * (cell_h + gap)
+        _paste_rounded(
+            image,
+            tile,
+            (x, y),
+            look.get("tile_radius", 0),
+            look.get("border", 0),
+            accent,
+        )
+        if show_labels and mode == "below" and label:
+            size = max(min(side // 14, 22), 11)
+            _text(draw_canvas, (x, y + side + 6), label[0], size, ink, side, "Bold")
+            if len(label) > 1:
+                _text(
+                    draw_canvas,
+                    (x, y + side + 6 + size + 4),
+                    label[-1],
+                    max(size - 2, 10),
+                    quiet,
+                    side,
+                )
+    _footer(draw_canvas, look)
     return image
 
 
@@ -567,23 +792,42 @@ def iceberg(report, look, art, hero=None):  # noqa: ARG001
 def spotlight(section, report, look, art, hero=None):
     """Fill the frame with the number one of one list."""
     width, height = WIDTH, HEIGHT
+    pad = look.get("pad", PAD)
     row = next(r for r in section["rows"] if r["art"])
-    own, picture = art.lead()
-    if hero is not None or not own:
-        picture = hero or art(row["art"])
-    image = _canvas(width, height, {**look, "blur": True}, picture)
+    if look.get("pictures", True):
+        own, picture = art.lead()
+        if hero is not None or not own:
+            picture = hero or art(row["art"])
+        image = _canvas(width, height, {**look, "blur": True}, picture)
+    else:
+        picture = None
+        image = _gradient(width, height, look["colors"])
     draw = ImageDraw.Draw(image)
     _, _, _, ink, quiet, accent = look["colors"]
-    side = min(width - 2 * PAD, height - 420)
-    image.paste(
-        _tile(picture, row["name"], side, look["colors"]), ((width - side) // 2, 160)
+    side = min(width - 2 * pad, height - 440)
+    _paste_rounded(
+        image,
+        _tile(picture, row["name"], side, look["colors"]),
+        ((width - side) // 2, 160),
+        look.get("tile_radius", 0),
+        look.get("border", 0),
+        accent,
     )
     head = look["title"] or f"{section['title']}: number one  /  {report['label']}"
-    _text(draw, (PAD, 60), head, 40, accent, width - 2 * PAD, "Bold")
+    _text(draw, (pad, 60), head, _sz(40, look), accent, width - 2 * pad, "Bold")
     y = 190 + side
-    _text(draw, (PAD, y), row["name"], 64, ink, width - 2 * PAD, "ExtraBold")
-    _text(draw, (PAD, y + 90), row["sub"], 34, quiet, width - 2 * PAD)
-    _text(draw, (PAD, y + 140), row["value"], 34, accent, width - 2 * PAD, "Bold")
+    _text(draw, (pad, y), row["name"], _sz(64, look), ink, width - 2 * pad, "ExtraBold")
+    _text(draw, (pad, y + 90), row["sub"], _sz(34, look), quiet, width - 2 * pad)
+    _text(
+        draw,
+        (pad, y + 140),
+        row["value"],
+        _sz(34, look),
+        accent,
+        width - 2 * pad,
+        "Bold",
+    )
+    _footer(draw, look)
     return image
 
 

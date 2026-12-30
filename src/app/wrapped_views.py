@@ -100,7 +100,8 @@ def _drawn(user, params, tz, budget):
         lambda: wrapped.build(user, data, tz, wrapped.Lookups(user, budget)),
         180,
     )
-    return look, _trim(report, look, n), wrapped_art.Art(user, budget)
+    art = wrapped_art.Art(user, budget if look.get("pictures", True) else 0)
+    return look, _trim(report, look, n), art
 
 
 def _csv(report):
@@ -292,6 +293,9 @@ def pictures_view(request):
                 upload.read(MAX_HERO + 1) if upload else None,
                 next((r["picture"] for r in rows if r["key"] == name), None),
             )
+            back = request.POST.get("next", "")
+            if back.startswith("/") and not back.startswith("//"):
+                return redirect(back)
             return redirect(request.get_full_path())
     except wrapped.BadWrappedError as error:
         return HttpResponseBadRequest(str(error), content_type="text/plain")
@@ -335,9 +339,15 @@ def page(request):
         (name, label, params.get(name, default))
         for name, label, default in (
             ("n", "Items per list", "5"),
+            ("pad", "Canvas padding", "48"),
+            ("radius", "Card corner radius", "24"),
+            ("panel_opacity", "Card opacity (%)", "100"),
+            ("border", "Card border (px)", "0"),
+            ("scale", "Text scale (%)", "100"),
             ("cols", "Collage columns", "3"),
             ("rows", "Collage rows", "5"),
             ("gap", "Collage gap", "0"),
+            ("tile_radius", "Tile corner radius", "0"),
             ("night_from", "Night starts (hour)", "0"),
             ("night_to", "Night ends (hour)", "6"),
             ("seconds", "Video seconds per slide", "5"),
@@ -357,17 +367,41 @@ def page(request):
             ("metric", "Rank by", [("plays", "Plays"), ("minutes", "Minutes")]),
             ("order", "Collage order", [(v, v.title()) for v in wrapped_render.ORDERS]),
             ("fill", "Collage fill", [(v, v.title()) for v in wrapped_render.FILLS]),
+            (
+                "tile_labels",
+                "Collage labels",
+                [(v, v.title()) for v in wrapped_render.TILE_LABELS],
+            ),
         )
     ]
     toggles = [
         (name, label, params.get(name, default) == "1")
         for name, label, default in (
-            ("show_name", "Show my name", "1"),
+            ("pictures", "Show pictures", "1"),
             ("thumbs", "Covers in lists", "1"),
+            ("show_name", "Show my name", "1"),
+            ("show_period", "Show period", "1"),
+            ("show_ranks", "Show rank numbers", "1"),
+            ("show_moves", "Show change arrows", "1"),
             ("names", "Names on collage", "1"),
             ("counts", "Counts on collage", "0"),
         )
     ]
+    theme_colors = look["colors"] if look else list(wrapped_render.THEMES["dark"])
+    color_fields = [
+        (name, label, params.get(name, ""), theme_colors[idx])
+        for idx, (name, label) in enumerate(
+            (
+                ("bg_top", "BG top"),
+                ("bg_bottom", "BG bottom"),
+                ("panel", "Card fill"),
+                ("text", "Text"),
+                ("muted", "Quiet text"),
+                ("accent", "Accent"),
+            )
+        )
+    ]
+    lead_own = wrapped_art.chosen(request.user, "lead")[0]
     context = {
         "params": params,
         "error": error,
@@ -388,6 +422,8 @@ def page(request):
         "numbers": number_fields,
         "selects": selects,
         "toggles": toggles,
+        "colors": color_fields,
+        "lead_own": lead_own,
         "has_navidrome": covers.configured(),
     }
     return render(request, "app/wrapped.html", context)

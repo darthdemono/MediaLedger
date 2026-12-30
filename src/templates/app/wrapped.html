@@ -26,17 +26,32 @@
       {% endfor %}
     </fieldset>
     <p>{% for key, text in about.items %}<span x-show="layout === '{{ key }}'" {% if key != layout %}x-cloak{% endif %}><strong>{{ key|title }}:</strong> {{ text }}</span>{% endfor %}</p>
-    <details>
-      <summary class="cursor-pointer">Look and layout</summary>
-      <div class="flex flex-wrap gap-3 items-end mt-2">
-        {% for name, label, current, choices in selects %}<label {% if name == "order" or name == "fill" %}x-show="layout === 'collage'"{% endif %}>{{ label }}
+    <details open class="rounded-md bg-[#1f2328] border border-gray-700 p-3">
+      <summary class="cursor-pointer font-semibold">Look, card styling, and layout</summary>
+      <div class="flex flex-wrap gap-3 items-end mt-3">
+        {% for name, label, current, choices in selects %}<label {% if name == "order" or name == "fill" or name == "tile_labels" %}x-show="layout === 'collage'"{% endif %}>{{ label }}
           <select name="{{ name }}" {% if name == "layout" %}x-model="layout"{% endif %} class="block rounded-md bg-[#2c3136] p-2">
             {% for value, text in choices %}<option value="{{ value }}" {% if value == current %}selected{% endif %}>{{ text }}</option>{% endfor %}
           </select></label>{% endfor %}
-        {% for name, label, current in numbers %}<label {% if name == "cols" or name == "rows" or name == "gap" %}x-show="layout === 'collage'"{% endif %}>{{ label }}<input type="number" name="{{ name }}" value="{{ current }}" min="0" class="block w-24 rounded-md bg-[#2c3136] p-2"></label>{% endfor %}
-        <label>Title<input name="title" maxlength="60" value="{{ params.title }}" class="block rounded-md bg-[#2c3136] p-2"></label>
-        <label>Accent (hex)<input name="accent" maxlength="7" value="{{ params.accent }}" placeholder="bac964" class="block w-28 rounded-md bg-[#2c3136] p-2"></label>
+        {% for name, label, current in numbers %}<label {% if name == "cols" or name == "rows" or name == "gap" %}x-show="layout === 'collage'"{% endif %}{% if name == "tile_radius" %}x-show="layout === 'collage' || layout === 'spotlight' || layout === 'poster'"{% endif %}>{{ label }}<input type="number" name="{{ name }}" value="{{ current }}" min="0" class="block w-24 rounded-md bg-[#2c3136] p-2"></label>{% endfor %}
+      </div>
+      <div class="flex flex-wrap gap-3 items-end mt-3">
+        <label>Title<input name="title" maxlength="60" value="{{ params.title }}" placeholder="Wrapped" class="block rounded-md bg-[#2c3136] p-2"></label>
+        <label>Subtitle<input name="subtitle" maxlength="80" value="{{ params.subtitle }}" placeholder="Optional subtitle" class="block rounded-md bg-[#2c3136] p-2"></label>
+        <label>Footer<input name="footer" maxlength="80" value="{{ params.footer }}" placeholder="Optional footer" class="block rounded-md bg-[#2c3136] p-2"></label>
         <label>Hide names (comma list)<input name="hide" value="{{ params.hide }}" class="block rounded-md bg-[#2c3136] p-2"></label>
+      </div>
+      <div class="flex flex-wrap gap-3 items-end mt-3">
+        {% for name, label, current, fallback in colors %}
+          <label class="flex flex-col" x-data="{ hex: '{{ current }}' }">{{ label }}
+            <span class="flex items-center gap-1">
+              <input type="color" value="{{ fallback }}" class="w-8 h-9 rounded bg-[#2c3136] border border-gray-600 cursor-pointer" @input="hex = $event.target.value">
+              <input name="{{ name }}" maxlength="7" x-model="hex" placeholder="{{ fallback }}" class="block w-24 rounded-md bg-[#2c3136] p-2">
+            </span>
+          </label>
+        {% endfor %}
+      </div>
+      <div class="flex flex-wrap gap-3 items-end mt-3">
         {% for name, label, checked in toggles %}<label {% if name == "names" or name == "counts" %}x-show="layout === 'collage'"{% endif %}>{{ label }}
           <select name="{{ name }}" class="block rounded-md bg-[#2c3136] p-2">
             <option value="1" {% if checked %}selected{% endif %}>Yes</option>
@@ -58,7 +73,17 @@
       <button type="button" class="text-indigo-400 hover:underline" onclick="const button = this, failed = () => button.textContent = 'Copy it from the address bar'; button.textContent = 'Copying'; navigator.clipboard ? navigator.clipboard.writeText(location.href).then(() => button.textContent = 'Copied', failed) : failed()">Copy link</button>
     </p>
     <div class="flex flex-wrap gap-3 text-sm mb-3 items-center">
-      <a class="rounded-md bg-indigo-600 px-3 py-1 text-white" href="{% url 'wrapped_pictures' %}?{{ query }}">Change pictures</a>
+      <a class="rounded-md bg-indigo-600 px-3 py-1 text-white" href="{% url 'wrapped_pictures' %}?{{ query }}">Change all pictures</a>
+      <form method="post" action="{% url 'wrapped_pictures' %}?{{ query }}" enctype="multipart/form-data" class="flex flex-wrap gap-2 items-center rounded-md bg-[#1f2328] border border-gray-700 px-3 py-1.5">
+        {% csrf_token %}
+        <input type="hidden" name="key" value="lead">
+        <input type="hidden" name="next" value="{% url 'wrapped' %}?{{ query }}">
+        <span class="text-gray-300">Top picture{% if lead_own %} <span class="text-indigo-400">(custom)</span>{% endif %}:</span>
+        <input type="file" name="file" accept="image/*" aria-label="Upload top picture" class="max-w-xs text-xs">
+        <button name="action" value="upload" class="rounded-md bg-indigo-600 px-2.5 py-1 text-white">Replace</button>
+        <button name="action" value="hide" class="rounded-md border border-gray-600 px-2.5 py-1">Disable</button>
+        {% if lead_own %}<button name="action" value="reset" class="rounded-md border border-gray-600 px-2.5 py-1">Automatic</button>{% endif %}
+      </form>
       {% if has_navidrome %}
         <form method="post" action="{% url 'wrapped_playlist' %}">
           {% csrf_token %}
