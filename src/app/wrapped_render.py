@@ -368,10 +368,10 @@ def _lead(report, art, hero, look=None):
 
 def _height(section, look):
     if section["key"] in BARS:
-        return 308
+        return 280
     if section["key"] == "totals":
-        return 104 + math.ceil(len(section["rows"]) / 2) * 104
-    return 104 + sum(_row_step(row, look) for row in section["rows"])
+        return 92 + math.ceil(len(section["rows"]) / 2) * 96
+    return 92 + sum(_row_step(row, look) for row in section["rows"])
 
 
 def _bars(draw, rows, x, y, width, colors, *, key=""):
@@ -425,7 +425,7 @@ def _block(image, draw, section, box, look, art):  # noqa: C901, PLR0915
             is_right = i % 2 == 1
             left = x + 24 + (col_l if is_right else 0)
             col_w = col_r if is_right else col_l
-            top = y + (i // 2) * 104
+            top = y + (i // 2) * 96
             used = _text(
                 draw,
                 (left, top),
@@ -538,7 +538,7 @@ ATOMIC = BARS | {"totals"}
 
 def _bounds(look):
     pt, pb, pl, pr = _pads(look)
-    top = pt + (212 if look.get("subtitle") else 184)
+    top = pt + (200 if look.get("subtitle") else 172)
     bottom = HEIGHT - pb - (36 if look.get("footer") else 0)
     return pl, pr, top, bottom
 
@@ -572,7 +572,7 @@ def _flow(sections, look, first_top):  # noqa: C901, PLR0912, PLR0915
                     part, tall = left, _height(section, look)
                     fits = y + tall <= bottom_y
                 else:
-                    part, tall = [], 104
+                    part, tall = [], 92
                     for row in left:
                         step = _row_step(row, look)
                         if y + tall + step > bottom_y:
@@ -600,7 +600,7 @@ def _flow(sections, look, first_top):  # noqa: C901, PLR0912, PLR0915
                     part, tall = left, _height(section, look)
                     fits = y + tall <= bottom_y
                 else:
-                    part, tall = [], 104
+                    part, tall = [], 92
                     for row in left:
                         step = _row_step(row, look)
                         if y + tall + step > bottom_y:
@@ -617,7 +617,7 @@ def _flow(sections, look, first_top):  # noqa: C901, PLR0912, PLR0915
                             part, tall = left, _height(section, look)
                             fits = y + tall <= bottom_y
                         else:
-                            part, tall = [], 104
+                            part, tall = [], 92
                             for row in left:
                                 step = _row_step(row, look)
                                 if y + tall + step > bottom_y:
