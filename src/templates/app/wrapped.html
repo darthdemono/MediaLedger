@@ -105,7 +105,7 @@
       <section class="rounded-lg bg-[#1f2328] border border-gray-700 p-4 space-y-2" x-show="items.length">
         <div>
           <h2 class="text-sm font-semibold text-white">Arrange sections (order, width, and items)</h2>
-          <p class="text-xs text-gray-400">Move sections up or down, choose Auto / Half / Full width, or override items per list (blank uses Default items).</p>
+          <p class="text-xs text-gray-400">Move sections up or down, pin Left / Right / Half / Full width, or override items per list (blank uses Default items).</p>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
           <template x-for="(it, idx) in items" :key="it.key">
@@ -119,6 +119,8 @@
                 <button type="button" class="rounded bg-[#1f2328] px-2 py-1 text-xs text-indigo-300 hover:text-white" title="Move later" @click="move(idx, 1)">&darr;</button>
                 <select x-model="it.span" class="rounded bg-[#1f2328] border border-gray-600 px-2 py-1 text-xs text-gray-200">
                   <option value="auto">Auto</option>
+                  <option value="left">Left</option>
+                  <option value="right">Right</option>
                   <option value="half">Half</option>
                   <option value="full">Full</option>
                 </select>

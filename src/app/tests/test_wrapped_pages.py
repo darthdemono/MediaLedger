@@ -151,3 +151,16 @@ class Pages(SimpleTestCase):
         """limits=key:count parses per-list item counts."""
         look = wrapped_render.style({"limits": "top_artists:10,top_genres:8"})
         self.assertEqual(look["limits"], {"top_artists": 10, "top_genres": 8})
+
+    def test_left_right_column_pinning(self):
+        """Sections pinned to left or right stay in their chosen column."""
+        look = wrapped_render.style(
+            {"spans": "top_artists:right,top_genres:left", "pad": "48"}
+        )
+        secs = [
+            section("top_artists", 5),
+            section("top_genres", 5, pictured=False),
+        ]
+        plan = wrapped_render._flow(secs, look, 220)
+        xs = {part["key"]: box[0] for part, box in plan[0]}
+        self.assertGreater(xs["top_artists"], xs["top_genres"])

@@ -62,7 +62,7 @@ RANKED = ("top_", "late", "disc", "best", "oldest")
 ROW = 84
 PLAIN_ROW = 72
 COMPACT_ROW = 52
-SPANS = ("auto", "half", "full")
+SPANS = ("auto", "left", "right", "half", "full")
 
 
 def _spans(params):
@@ -82,9 +82,9 @@ def _spans(params):
 
 
 def _span_of(section, look):
-    """Return 'full' or 'half' for a section."""
+    """Return 'full', 'left', 'right', or 'half' for a section."""
     forced = look.get("spans", {}).get(section["key"])
-    if forced in ("full", "half"):
+    if forced in ("full", "left", "right", "half"):
         return forced
     if section["key"] == "clock":
         return "full"
@@ -593,8 +593,13 @@ def _flow(sections, look, first_top):  # noqa: C901, PLR0912, PLR0915
                 if start >= len(section["rows"]):
                     break
             else:
-                # place in whichever column is shorter
-                col = 0 if col_y[0] <= col_y[1] else 1
+                # place in forced column (left/right) or whichever column is shorter
+                if span == "left":
+                    col = 0
+                elif span == "right":
+                    col = 1
+                else:
+                    col = 0 if col_y[0] <= col_y[1] else 1
                 y = col_y[col]
                 if section["key"] in ATOMIC:
                     part, tall = left, _height(section, look)
@@ -608,7 +613,7 @@ def _flow(sections, look, first_top):  # noqa: C901, PLR0912, PLR0915
                         part.append(row)
                         tall += step
                     fits = len(part) >= min(3, len(left))
-                if not fits:
+                if not fits and span == "half":
                     other = 1 - col
                     if col_y[other] < y:
                         col = other
@@ -637,7 +642,12 @@ def _flow(sections, look, first_top):  # noqa: C901, PLR0912, PLR0915
                     break
     if places:
         pages.append((places, cur_top))
-    return [_widen(pl_list, top, pl, pr, bottom_y) for pl_list, top in pages]
+    return [
+        pl_list
+        if any(_span_of(s, look) in ("left", "right") for s, _ in pl_list)
+        else _widen(pl_list, top, pl, pr, bottom_y)
+        for pl_list, top in pages
+    ]
 
 
 def _widen(places, top, pl=PAD, pr=PAD, bottom=BOTTOM):
