@@ -256,6 +256,7 @@ urlpatterns = [
         name="api_music_connections",
     ),
     re_path(r"^now-playing/?$", views.NowPlayingView.as_view(), name="api_now_playing"),
+    re_path(r"^playback/?$", views.PlaybackView.as_view(), name="api_playback"),
     re_path(
         r"^works/(?P<work_id>\d+)/runs/?$",
         views.RunsView.as_view(),

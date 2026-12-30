@@ -20,16 +20,38 @@ from listens.models import Track
 
 TTL = 8
 ID = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
+VIDEO_KINDS = ("movie", "episode", "anime", "video")
 _cache = {"at": 0.0, "nav": [], "jf": []}
 _first_seen = {}  # (server user, player, song) -> monotonic time first seen
 
 
 def _pushed(user):
-    """Items from players that submit playing_now to this server."""
+    """Items from players that submit playing_now or playback heartbeats."""
     items = []
     for row in now.active(user):
         if row.client == "game":
             items.append(games_live.item(row, user))
+            continue
+        if row.client in VIDEO_KINDS:
+            elapsed, total, _ = now.progress(row)
+            items.append(
+                {
+                    "kind": row.client,
+                    "title": row.track,
+                    "sub": row.release,
+                    "artist": "",
+                    "album": "",
+                    "source": row.source.removeprefix("video:") or "Player",
+                    "via": "",
+                    "elapsed": elapsed,
+                    "total": total,
+                    "playing": True,
+                    "owner": "",
+                    "art": row.artist,
+                    "track_id": None,
+                    "key": fold_text(f"{row.client} {row.track}"),
+                }
+            )
             continue
         track = entities.find(Track, user, name_key(row.artist, row.track))
         cover = track.release_id if track else None
