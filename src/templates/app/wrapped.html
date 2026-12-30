@@ -13,7 +13,7 @@
       <p class="rounded-lg border border-red-700 bg-red-900/30 px-4 py-2 text-sm text-red-300">{{ error }}</p>
     {% endif %}
 
-    <form method="get" class="space-y-4 text-sm" x-data='{
+    <form id="wrapped-form" method="get" class="space-y-4 text-sm" x-data='{
       layout: "{{ layout }}",
       items: [{% for it in arranged %}{ key: "{{ it.key }}", label: "{{ it.label|escapejs }}", span: "{{ it.span }}", limit: "{{ it.limit }}" }{% if not forloop.last %},{% endif %}{% endfor %}],
       has(key) { return this.items.some(i => i.key === key); },
@@ -195,17 +195,14 @@
           {% endfor %}
         </div>
       </section>
-
-      <div class="flex justify-end">
-        <button class="rounded-md bg-indigo-600 hover:bg-indigo-500 px-5 py-2 text-sm font-medium text-white cursor-pointer">Show</button>
-      </div>
     </form>
 
-    {% if not error %}
-      {% url 'wrapped_export' as export %}
-      <section class="rounded-lg bg-[#1f2328] border border-gray-700 p-4 space-y-3">
-        <div class="flex flex-wrap items-center gap-2 text-xs">
-          <a class="rounded-md bg-indigo-600 hover:bg-indigo-500 px-3 py-2 font-medium text-white" href="{% url 'wrapped_story' %}?{{ query }}">Play as a story</a>
+    <section class="rounded-lg bg-[#1f2328] border border-gray-700 p-4 space-y-3">
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <button type="submit" form="wrapped-form" class="rounded-md bg-indigo-600 hover:bg-indigo-500 px-4 py-2 font-medium text-white cursor-pointer">Show</button>
+        {% if not error %}
+          {% url 'wrapped_export' as export %}
+          <a class="rounded-md bg-[#2c3136] hover:bg-[#3a4046] border border-gray-600 px-3 py-2 font-medium text-white" href="{% url 'wrapped_story' %}?{{ query }}">Play as a story</a>
           <a class="rounded-md bg-[#2c3136] hover:bg-[#3a4046] border border-gray-600 px-3 py-2 text-gray-200" href="{% url 'wrapped_pictures' %}?{{ query }}">Change all pictures</a>
           <a class="rounded-md bg-[#2c3136] hover:bg-[#3a4046] border border-gray-600 px-3 py-2 text-gray-200" href="{{ export }}?{{ query }}&amp;download=1">Page 1 PNG</a>
           <a class="rounded-md bg-[#2c3136] hover:bg-[#3a4046] border border-gray-600 px-3 py-2 text-gray-200" href="{{ export }}?{{ query }}&amp;fmt=zip&amp;download=1">All pages (ZIP)</a>
@@ -221,7 +218,9 @@
               <button class="rounded-md bg-[#2c3136] hover:bg-[#3a4046] border border-gray-600 px-3 py-2 text-gray-200">Save playlist</button>
             </form>
           {% endif %}
-        </div>
+        {% endif %}
+      </div>
+    {% if not error %}
 
         <form method="post" action="{% url 'wrapped_pictures' %}?{{ query }}" enctype="multipart/form-data" class="flex flex-wrap gap-2 items-center border-t border-gray-700 pt-3 text-xs">
           {% csrf_token %}
@@ -233,8 +232,10 @@
           <button name="action" value="hide" class="rounded-md bg-[#2c3136] hover:bg-[#3a4046] border border-gray-600 px-3 py-1 text-gray-200">Disable</button>
           {% if lead_own %}<button name="action" value="reset" class="rounded-md bg-[#2c3136] hover:bg-[#3a4046] border border-gray-600 px-3 py-1 text-gray-200">Automatic</button>{% endif %}
         </form>
-      </section>
+      {% endif %}
+    </section>
 
+    {% if not error %}
       {% if editable_sections or hidden_list %}
         <details class="rounded-lg bg-[#1f2328] border border-gray-700 p-4 text-xs" x-data="{
           hideEntry(name) {

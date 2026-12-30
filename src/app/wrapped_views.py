@@ -362,6 +362,7 @@ def page(request):
             ("panel_opacity", "Card opacity (%)", "100"),
             ("border", "Card border (px)", "0"),
             ("scale", "Text scale (%)", "100"),
+            ("card_scale", "Card scale (%)", "100"),
             ("cols", "Collage columns", "3"),
             ("rows", "Collage rows", "5"),
             ("gap", "Collage gap", "0"),

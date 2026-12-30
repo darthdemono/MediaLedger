@@ -92,8 +92,8 @@ def _span_of(section, look):
 
 
 def _sc(size, look):
-    """Scale a layout dimension by the user's text scale percent."""
-    return max(1, round(size * look.get("scale", 100) / 100))
+    """Scale a card/row dimension by the user's card scale percent."""
+    return max(1, round(size * look.get("card_scale", 100) / 100))
 
 
 def _row_step(row, look):
@@ -187,6 +187,7 @@ def style(params):
         "show_ranks": on("show_ranks", "1"),
         "show_moves": on("show_moves", "1"),
         "scale": number(params, "scale", 100, 80, 130),
+        "card_scale": number(params, "card_scale", 100, 60, 150),
         "pictures": pictures_on,
         "thumbs": on("thumbs", "1") and pictures_on,
         "radius": number(params, "radius", 24, 0, 48),
@@ -561,7 +562,7 @@ ATOMIC = BARS | {"totals", "media_totals"}
 
 def _bounds(look):
     pt, pb, pl, pr = _pads(look)
-    top = pt + (200 if look.get("subtitle") else 172)
+    top = pt + (200 if look.get("subtitle") else 148)
     bottom = HEIGHT - pb - (36 if look.get("footer") else 0)
     return pl, pr, top, bottom
 
