@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Wrapped: always-visible look and card controls, global picture toggle, inline top picture controls, colour pickers, card opacity, border, radius, padding, scale, subtitle, footer, rank/move/period toggles, and collage tile label placement.
 - Wrapped: a Change pictures page to replace, turn off, reset or promote any picture in it, saved per user.
 - `manage.py smoke` reads every page from the running server, signed in, and commands started as root in the container run as the web user.
 - Wrapped: a recap of any period as 9:16 pictures, with six layouts, 26 themes, stories, video, zip, JSON and CSV. See docs/wrapped.md.

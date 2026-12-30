@@ -22,11 +22,13 @@ franchises, abandoned.
 ## Look
 
 - `layout=poster|collage|receipt|festival|iceberg|spotlight`
-- 26 themes (`theme=`), `accent=` hex colour, `bg=cover` for a blurred cover, `font=`,
-  `title=`, `show_name`, `thumbs`
-- Collage: `cols`, `rows` (up to 10), `kind`, `names`, `counts`,
+- 26 themes (`theme=`), plus custom hex overrides (with colour pickers): `bg_top=`, `bg_bottom=`, `panel=`, `text=`, `muted=`, `accent=`
+- `bg=cover` for a blurred cover, `font=`, `title=`, `subtitle=`, `footer=`, `scale=` (80 to 130%)
+- Toggles: `pictures=1|0` (disable all pictures everywhere), `thumbs`, `show_name`, `show_period`, `show_ranks`, `show_moves`
+- Card styling: `pad` (16 to 96), `radius` (0 to 48), `tile_radius` (0 to 48), `panel_opacity` (0 to 100), `border` (0 to 8 px)
+- Collage: `cols`, `rows` (up to 10), `kind`, `names`, `counts`, `tile_labels=overlay|below|none`,
   `order=rank|colour|brightness`, `fill=row|column|diagonal`, `gap`
-- Your own picture can lead the poster (upload on the page, `hero=PATH` on the command line).
+- Your own top picture can be replaced, disabled, or reset directly on `/wrapped/` (or `hero=PATH` on the command line).
 
 ## Downloads
 

@@ -77,3 +77,42 @@ class Pages(SimpleTestCase):
         slips = wrapped_render._slips(full)
         rows = [r["name"] for slip in slips for s in slip for r in s["rows"]]
         self.assertEqual(rows, [r["name"] for s in full for r in s["rows"]])
+
+    def test_customization_options_render(self):
+        """Custom colours, opacity, border, radius, labels, and pictures=0 render."""
+        params = {
+            "layout": "poster",
+            "pictures": "0",
+            "bg_top": "#101820",
+            "bg_bottom": "203040",
+            "panel": "112233",
+            "text": "ffffff",
+            "muted": "99aabb",
+            "accent": "bac964",
+            "radius": "32",
+            "tile_radius": "16",
+            "panel_opacity": "65",
+            "border": "2",
+            "pad": "64",
+            "scale": "110",
+            "subtitle": "Custom subtitle",
+            "footer": "Custom footer",
+            "show_period": "0",
+            "show_ranks": "0",
+            "show_moves": "0",
+        }
+        look = wrapped_render.style(params)
+        self.assertFalse(look["pictures"])
+        self.assertFalse(look["thumbs"])
+        self.assertEqual(look["colors"][0], "#101820")
+        self.assertEqual(look["colors"][5], "#bac964")
+        for layout in ("poster", "collage", "spotlight"):
+            cur = {**look, "layout": layout, "tile_labels": "below"}
+            made = wrapped_render.pages(REPORT, cur, NoArt())
+            self.assertGreaterEqual(len(made), 1, layout)
+            self.assertEqual(wrapped_render._story(made[0](), cur).size, (1080, 1920))
+
+    def test_bad_colour_rejected(self):
+        """Invalid hex colours raise BadWrappedError."""
+        with self.assertRaises(wrapped_render.BadWrappedError):
+            wrapped_render.style({"panel": "not-a-hex"})
