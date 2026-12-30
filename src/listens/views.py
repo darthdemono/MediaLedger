@@ -12,7 +12,7 @@ from django.utils.dateparse import parse_datetime
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from apikeys.scopes import requires_scope
-from app.models import Anime, Book, Comic, Game, Manga, Movie, Show
+from app.models import TV, Anime, Book, Comic, Game, Manga, Movie
 from catalog.normalize import fold_text
 from listens import entities, live, reader, stats
 from listens.api import _user
@@ -268,7 +268,7 @@ def homepage_summary(request):
     top = stats.top_artists(month, 1)
     games = Game.objects.filter(user=user)
     movies_total = Movie.objects.filter(user=user).count()
-    shows_total = Show.objects.filter(user=user).count()
+    shows_total = TV.objects.filter(user=user).count()
     anime_total = Anime.objects.filter(user=user).count()
     books_total = Book.objects.filter(user=user).count()
     comics_total = Comic.objects.filter(user=user).count()
