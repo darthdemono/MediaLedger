@@ -1,6 +1,7 @@
 """Turn the credentials on a request into a Caller (user, scopes and key)."""
 
 import hmac
+import logging
 
 from django.conf import settings
 
@@ -8,22 +9,57 @@ from apikeys.models import KEY_PREFIX, ApiKey
 from apikeys.scopes import CALENDAR_SCOPE, LEGACY_SCOPES, Caller
 from users.models import User
 
-AUTH_SCHEMES = ("Token", "Bearer")
+logger = logging.getLogger(__name__)
+
+AUTH_SCHEMES = ("token", "bearer")
 KEY_HEADER = "X-API-Key"
 
 
 def credential(request):
     """Return the Token, Bearer or X-API-Key credential, or None."""
-    parts = request.headers.get("Authorization", "").split()
-    if len(parts) == 2 and parts[0] in AUTH_SCHEMES:  # noqa: PLR2004
+    header = request.headers.get("Authorization", "")
+    parts = header.split()
+    if len(parts) == 2 and parts[0].lower() in AUTH_SCHEMES:  # noqa: PLR2004
         return parts[1]
     return request.headers.get(KEY_HEADER, "").strip() or None
+
+
+def _auth_failure_reason(request):
+    """Return a non-secret reason code explaining why request failed API auth."""
+    header = request.headers.get("Authorization", "").strip()
+    api_key_header = request.headers.get(KEY_HEADER, "").strip()
+    if not header and not api_key_header:
+        return "missing_header"
+    if header:
+        parts = header.split()
+        if len(parts) != 2 or parts[0].lower() not in AUTH_SCHEMES:  # noqa: PLR2004
+            scheme = parts[0].lower()[:16] if parts else "empty"
+            return f"bad_scheme:{scheme}"
+        raw = parts[1]
+    else:
+        raw = api_key_header
+    if raw.startswith(KEY_PREFIX):
+        return "invalid_or_revoked_key"
+    if not settings.ML_LEGACY_TOKEN:
+        return "non_mlk_key_legacy_disabled"
+    return "invalid_legacy_token"
 
 
 def resolve(request):
     """Return the Caller for valid credentials on request, or None."""
     raw = credential(request)
     return resolve_key(raw) if raw else None
+
+
+def log_auth_failure(request):
+    """Log why API authentication failed without ever logging credentials."""
+    logger.warning(
+        "API auth failed: reason=%s method=%s path=%s ua=%s",
+        _auth_failure_reason(request),
+        request.method,
+        request.path,
+        request.headers.get("User-Agent", "")[:60],
+    )
 
 
 def resolve_key(raw):

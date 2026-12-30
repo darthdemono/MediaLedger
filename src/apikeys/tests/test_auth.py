@@ -20,7 +20,9 @@ class AuthTests(TestCase):
         """Test 5: Token, Bearer and X-API-Key work; an unknown scheme does not."""
         for headers in (
             {"HTTP_AUTHORIZATION": f"Token {self.raw}"},
+            {"HTTP_AUTHORIZATION": f"token {self.raw}"},
             {"HTTP_AUTHORIZATION": f"Bearer {self.raw}"},
+            {"HTTP_AUTHORIZATION": f"bearer {self.raw}"},
             {"HTTP_X_API_KEY": self.raw},
         ):
             with self.subTest(headers=headers):
@@ -29,6 +31,21 @@ class AuthTests(TestCase):
         self.assertIsNone(
             resolve(self.factory.get("/", HTTP_AUTHORIZATION=f"Basic {self.raw}"))
         )
+
+    def test_auth_failure_log_omits_secret(self):
+        """Failed API auth logs a reason code and never leaks the credential."""
+        secret = "mlk_deadbeef_supersecretvalue"  # noqa: S105
+        with self.assertLogs("apikeys.auth", level="WARNING") as logs:
+            response = Client().post(
+                "/apis/listenbrainz/1/submit-listens",
+                data="{}",
+                content_type="application/json",
+                HTTP_AUTHORIZATION=f"Token {secret}",
+            )
+        self.assertEqual(response.status_code, 401)
+        joined = "\n".join(logs.output)
+        self.assertIn("reason=invalid_or_revoked_key", joined)
+        self.assertNotIn(secret, joined)
 
     def test_legacy_token_scopes(self):
         """Test 6: legacy User.token gets every scope except keys:manage."""
