@@ -1,7 +1,7 @@
 """Games playing now: an open push endpoint for any source, and Steam.
 
-Anyone can build a source: POST JSON to /ml/games/playing with the same
-`Authorization: Token ...` header the ListenBrainz endpoint uses. Fields: title
+Anyone can build a source: POST JSON to /ml/games/playing with an API key
+carrying the `games:submit` scope (`Authorization: Token ...`). Fields: title
 (required), source (your tool's name), details, state, image (URL), started_at
 (epoch seconds) and stopped (true to clear). Send it again every 30 seconds;
 a game that stops reporting disappears after 90 seconds.
@@ -18,6 +18,7 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
+from apikeys.scopes import requires_scope
 from app.models import Game
 from listens import playtime
 from listens.api import _error, _user
@@ -47,6 +48,7 @@ def _label(body):
 
 @login_not_required
 @csrf_exempt
+@requires_scope("games:submit")
 @require_POST
 def playing(request):
     """Store, refresh or clear the game a source says is running."""
@@ -101,6 +103,7 @@ def playing(request):
 
 
 @login_not_required
+@requires_scope("games:read")
 @require_GET
 def titles(request):
     """List the games you track, so a watcher can recognise them by themselves."""

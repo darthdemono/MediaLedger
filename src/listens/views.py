@@ -11,6 +11,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from apikeys.scopes import requires_scope
 from app.models import Game
 from catalog.normalize import fold_text
 from listens import entities, reader, stats
@@ -253,6 +254,7 @@ def add_listen(request, username):
 
 
 @login_not_required
+@requires_scope("listens:read")
 @require_GET
 def homepage_summary(request):
     """Flat JSON for a Homepage customapi widget. Auth: Authorization: Token ..."""
