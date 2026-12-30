@@ -367,6 +367,7 @@ def page(request):
             ("pad_bottom", "Pad bottom", ""),
             ("pad_left", "Pad left", ""),
             ("pad_right", "Pad right", ""),
+            ("title_pad", "Below title (px)", "24"),
             ("radius", "Card corner radius", "24"),
             ("panel_opacity", "Card opacity (%)", "100"),
             ("border", "Card border (px)", "0"),

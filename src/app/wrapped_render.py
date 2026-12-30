@@ -188,6 +188,7 @@ def style(params):
         "show_moves": on("show_moves", "1"),
         "scale": number(params, "scale", 100, 80, 130),
         "card_scale": number(params, "card_scale", 100, 60, 150),
+        "title_pad": number(params, "title_pad", 24, 0, 200),
         "pictures": pictures_on,
         "thumbs": on("thumbs", "1") and pictures_on,
         "radius": number(params, "radius", 24, 0, 48),
@@ -562,7 +563,8 @@ ATOMIC = BARS | {"totals", "media_totals"}
 
 def _bounds(look):
     pt, pb, pl, pr = _pads(look)
-    top = pt + (200 if look.get("subtitle") else 148)
+    base = 176 if look.get("subtitle") else 124
+    top = pt + base + look.get("title_pad", 24)
     bottom = HEIGHT - pb - (36 if look.get("footer") else 0)
     return pl, pr, top, bottom
 
