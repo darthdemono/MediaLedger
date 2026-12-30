@@ -731,6 +731,11 @@ AUDIOBOOKSHELF_TOKEN = config(
 )
 KOMGA_URL = config("KOMGA_URL", default="")
 KOMGA_API_KEY = config("KOMGA_API_KEY", default=secret("KOMGA_API_KEY_FILE", ""))
+SUWAYOMI_URL = config("SUWAYOMI_URL", default="")
+SUWAYOMI_USERNAME = config("SUWAYOMI_USERNAME", default="")
+SUWAYOMI_PASSWORD = config(
+    "SUWAYOMI_PASSWORD", default=secret("SUWAYOMI_PASSWORD_FILE", "")
+)
 # Optional OMDb key: IMDb, Rotten Tomatoes and Metacritic ratings on work pages.
 OMDB_API_KEY = config("OMDB_API_KEY", default=secret("OMDB_API_KEY_FILE", ""))
 # Path of a yt-dlp program you installed, for video sites without an open API.
@@ -858,6 +863,7 @@ OPTIONAL_JOBS = {
         60 * 60 * 6,
     ),
     "mirror_komga": (("KOMGA_URL", "KOMGA_API_KEY"), "Mirror Komga", 60 * 60 * 6),
+    "sync_suwayomi": (("SUWAYOMI_URL",), "Sync Suwayomi", 60 * 30),
     "mirror_jellyfin": (
         ("JELLYFIN_URL", "JELLYFIN_API_KEY"),
         "Mirror Jellyfin",
