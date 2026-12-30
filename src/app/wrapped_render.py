@@ -727,13 +727,17 @@ def _header(draw, report, look, head, mark=""):
             "Bold",
         )
     if mark:
-        my = (
-            line_y
-            if (look.get("show_period", True) or look.get("show_name", True))
-            else pt + 22
-        )
+        if look.get("subtitle"):
+            my = sub_y
+            msz = _sz(26, look)
+        elif look.get("show_period", True) or look.get("show_name", True):
+            my = line_y
+            msz = _sz(34, look)
+        else:
+            my = pt + 22
+            msz = _sz(34, look)
         right = (WIDTH - pr, my)
-        _text(draw, right, mark, _sz(34, look), accent, 110, "Bold", align="right")
+        _text(draw, right, mark, msz, accent, 110, "Bold", align="right")
     if look.get("subtitle"):
         _text(
             draw,
@@ -741,7 +745,7 @@ def _header(draw, report, look, head, mark=""):
             look["subtitle"],
             _sz(26, look),
             quiet,
-            avail,
+            avail - (120 if mark else 0),
         )
         draw.rectangle((pl, bar_y, pl + 120, bar_y + 6), fill=accent)
 
