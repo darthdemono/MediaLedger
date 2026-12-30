@@ -91,12 +91,17 @@ def _span_of(section, look):
     return "half"
 
 
+def _sc(size, look):
+    """Scale a layout dimension by the user's text scale percent."""
+    return max(1, round(size * look.get("scale", 100) / 100))
+
+
 def _row_step(row, look):
     if row["art"] and look["thumbs"]:
-        return ROW
+        return _sc(ROW, look)
     if not row.get("sub"):
-        return COMPACT_ROW
-    return PLAIN_ROW
+        return _sc(COMPACT_ROW, look)
+    return _sc(PLAIN_ROW, look)
 
 
 def _limits(params):
@@ -368,10 +373,10 @@ def _lead(report, art, hero, look=None):
 
 def _height(section, look):
     if section["key"] in BARS:
-        return 280
+        return _sc(280, look)
     if section["key"] in ("totals", "media_totals"):
-        return 92 + math.ceil(len(section["rows"]) / 2) * 96
-    return 92 + sum(_row_step(row, look) for row in section["rows"])
+        return _sc(92, look) + math.ceil(len(section["rows"]) / 2) * _sc(96, look)
+    return _sc(92, look) + sum(_row_step(row, look) for row in section["rows"])
 
 
 def _bars(draw, rows, x, y, width, colors, *, key=""):
@@ -412,7 +417,7 @@ def _block(image, draw, section, box, look, art):  # noqa: C901, PLR0915
         width - 48,
         "Bold",
     )
-    y += 72
+    y += _sc(72, look)
     rows = section["rows"]
     if section["key"] in BARS:
         _bars(draw, rows, x + 24, y, width - 48, look["colors"], key=section["key"])
@@ -421,11 +426,12 @@ def _block(image, draw, section, box, look, art):  # noqa: C901, PLR0915
         inner = width - 48
         col_l = int(inner * 0.42)
         col_r = inner - col_l
+        cell_h = _sc(96, look)
         for i, row in enumerate(rows):
             is_right = i % 2 == 1
             left = x + 24 + (col_l if is_right else 0)
             col_w = col_r if is_right else col_l
-            top = y + (i // 2) * 96
+            top = y + (i // 2) * cell_h
             used = _text(
                 draw,
                 (left, top),
@@ -438,16 +444,25 @@ def _block(image, draw, section, box, look, art):  # noqa: C901, PLR0915
             if look.get("show_moves", True) and row["move"] and used < col_w - 72:
                 _text(
                     draw,
-                    (left + used + 8, top + 20),
+                    (left + used + 8, top + _sc(20, look)),
                     row["move"],
                     _sz(22, look),
                     accent,
                     col_w - used - 16,
                 )
-            _text(draw, (left, top + 58), row["name"], _sz(24, look), quiet, col_w - 8)
+            _text(
+                draw,
+                (left, top + _sc(58, look)),
+                row["name"],
+                _sz(24, look),
+                quiet,
+                col_w - 8,
+            )
         return
     place = section.get("from", 0)
     edge = x + width - 24
+    thumb_sz = _sc(68, look)
+    sub_y = _sc(40, look)
     for row in rows:
         thumb = bool(row["art"]) and look["thumbs"]
         left = x + 24
@@ -458,19 +473,27 @@ def _block(image, draw, section, box, look, art):  # noqa: C901, PLR0915
             and counted
         ):
             place += 1
-            _text(draw, (left, y + 16), place, _sz(30, look), quiet, 48, "Bold")
-            left += 50
+            _text(
+                draw,
+                (left, y + _sc(16, look)),
+                place,
+                _sz(30, look),
+                quiet,
+                _sc(48, look),
+                "Bold",
+            )
+            left += _sc(50, look)
         if thumb:
-            tile = _tile(art(row["art"]), row["name"], 68, look["colors"])
+            tile = _tile(art(row["art"]), row["name"], thumb_sz, look["colors"])
             _paste_rounded(
                 image,
                 tile,
                 (left, y),
-                min(look.get("tile_radius", 0), 34),
+                min(look.get("tile_radius", 0), thumb_sz // 2),
                 min(look.get("border", 0), 4),
                 accent,
             )
-            left += 84
+            left += _sc(84, look)
         # single horizontal line when there is no subtitle (e.g. genres)
         move = row["move"] if look.get("show_moves", True) else ""
         second = " ".join(str(t) for t in (row["value"], move) if t != "")
@@ -512,7 +535,7 @@ def _block(image, draw, section, box, look, art):  # noqa: C901, PLR0915
             if second:
                 used = _text(
                     draw,
-                    (edge, y + 40),
+                    (edge, y + sub_y),
                     second,
                     _sz(22, look),
                     accent,
@@ -522,7 +545,7 @@ def _block(image, draw, section, box, look, art):  # noqa: C901, PLR0915
             if row["sub"]:
                 _text(
                     draw,
-                    (left, y + 40),
+                    (left, y + sub_y),
                     row["sub"],
                     _sz(23, look),
                     quiet,
