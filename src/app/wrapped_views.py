@@ -18,7 +18,11 @@ from django.core.paginator import Paginator
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import redirect, render
 from django.urls import reverse
-from django.utils.http import content_disposition_header, urlencode
+from django.utils.http import (
+    content_disposition_header,
+    url_has_allowed_host_and_scheme,
+    urlencode,
+)
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from app import share_card, wrapped, wrapped_art, wrapped_render
@@ -296,11 +300,17 @@ def pictures_view(request):
                 next((r["picture"] for r in rows if r["key"] == name), None),
             )
             back = request.POST.get("next", "")
-            if back.startswith("/") and not back.startswith("//"):
+            if back and url_has_allowed_host_and_scheme(
+                back,
+                allowed_hosts={request.get_host()},
+                require_https=request.is_secure(),
+            ):
                 return redirect(back)
             return redirect(request.get_full_path())
-    except wrapped.BadWrappedError as error:
-        return HttpResponseBadRequest(str(error), content_type="text/plain")
+    except wrapped.BadWrappedError:
+        return HttpResponseBadRequest(
+            "Invalid Wrapped picture request.", content_type="text/plain"
+        )
     for row in rows:
         row["thumb"] = _thumb(row.pop("picture"))
     context = {"rows": rows, "query": query}
@@ -313,8 +323,10 @@ def export_view(request):
     """Serve one export."""
     try:
         data, kind, name = export(request.user, request.GET, timezone_for(request))
-    except wrapped.BadWrappedError as error:
-        return HttpResponseBadRequest(str(error), content_type="text/plain")
+    except wrapped.BadWrappedError:
+        return HttpResponseBadRequest(
+            "Invalid Wrapped export request.", content_type="text/plain"
+        )
     response = HttpResponse(data, content_type=kind)
     inline = not request.GET.get("download")
     response["Content-Disposition"] = content_disposition_header(not inline, name)

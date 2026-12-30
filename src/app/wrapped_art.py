@@ -55,7 +55,13 @@ def _own(user, name):
     folder = getattr(settings, "WRAPPED_PICTURES", None) or (
         Path(settings.BASE_DIR) / "db" / "wrapped_pictures"
     )
-    return Path(folder) / str(user.pk) / hashlib.sha256(name.encode()).hexdigest()
+    base = Path(folder).resolve()
+    digest = hashlib.sha256(name.encode()).hexdigest()
+    target = (base / str(int(user.pk)) / digest).resolve()
+    if not target.is_relative_to(base):
+        msg = "invalid picture path"
+        raise wrapped.BadWrappedError(msg)
+    return target
 
 
 def chosen(user, name):
