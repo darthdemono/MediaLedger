@@ -25,7 +25,7 @@ franchises, abandoned.
 - 26 themes (`theme=`), plus custom hex overrides (with colour pickers): `bg_top=`, `bg_bottom=`, `panel=`, `text=`, `muted=`, `accent=`
 - `bg=cover` for a blurred cover, `font=`, `title=`, `subtitle=`, `footer=`, `scale=` (80 to 130%)
 - Toggles: `pictures=1|0` (disable all pictures everywhere), `thumbs`, `show_name`, `show_period`, `show_ranks`, `show_moves`
-- Card styling: `pad` (all sides, 0 to 400), `pad_top`, `pad_bottom`, `pad_left`, `pad_right` (defaults to Instagram Stories safe margins: top 200, bottom 180, left/right 54), `radius` (0 to 48), `tile_radius` (0 to 48), `panel_opacity` (0 to 100), `border` (0 to 8 px)
+- Card styling: `pad` (all sides, 0 to 400), `pad_top`, `pad_bottom`, `pad_left`, `pad_right` (defaults to Instagram Stories safe margins: top 250, bottom 250, left/right 64), `radius` (0 to 48), `tile_radius` (0 to 48), `panel_opacity` (0 to 100), `border` (0 to 8 px)
 - Section order, width, and per-list item counts: `sections=` sets order; `spans=key:half|full,...` overrides width; `limits=key:count,...` overrides item count per list (blank uses `n`)
 - Collage: `cols`, `rows` (up to 10), `kind`, `names`, `counts`, `tile_labels=overlay|below|none`,
   `order=rank|colour|brightness`, `fill=row|column|diagonal`, `gap`

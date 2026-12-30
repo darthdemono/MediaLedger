@@ -140,7 +140,7 @@ class Pages(SimpleTestCase):
         """Defaults optimize for Insta Stories; pad and per-side params override."""
         d = wrapped_render.style({})
         self.assertEqual(
-            wrapped_render._pads(d), (200, 180, 54, 54)
+            wrapped_render._pads(d), (250, 250, 64, 64)
         )
         all_p = wrapped_render.style({"pad": "40"})
         self.assertEqual(wrapped_render._pads(all_p), (40, 40, 40, 40))

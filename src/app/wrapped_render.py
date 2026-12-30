@@ -54,8 +54,8 @@ ORDERS = ("rank", "colour", "brightness")
 FILLS = ("row", "column", "diagonal")
 TILE_LABELS = ("overlay", "below", "none")
 PAD = 48
-# Instagram Stories 1080x1920 default safe margins
-INSTA_TOP, INSTA_BOTTOM, INSTA_LEFT, INSTA_RIGHT = 200, 180, 54, 54
+# Official Instagram Stories 1080x1920 safe margins
+INSTA_TOP, INSTA_BOTTOM, INSTA_LEFT, INSTA_RIGHT = 250, 250, 64, 64
 MAX_HEIGHT = 12000  # receipt only; it is scaled into the story after
 BARS = {"clock", "weekday", "ratings"}
 RANKED = ("top_", "late", "disc", "best", "oldest")

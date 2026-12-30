@@ -131,9 +131,12 @@
       </section>
 
       <section class="rounded-lg bg-[#1f2328] border border-gray-700 p-4 space-y-4">
-        <div>
-          <h2 class="text-sm font-semibold text-white">Look, card styling, and social padding</h2>
-          <p class="text-xs text-gray-400">Blank padding fields use Instagram Stories safe margins (top 200, bottom 180, left/right 54).</p>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold text-white">Look, card styling, and social padding</h2>
+            <p class="text-xs text-gray-400">Blank padding fields use Instagram Stories safe margins (top 250, bottom 250, left/right 64).</p>
+          </div>
+          <a href="{% url 'wrapped' %}?period={{ period }}{% if params.from %}&amp;from={{ params.from }}{% endif %}{% if params.to %}&amp;to={{ params.to }}{% endif %}{% if params.year %}&amp;year={{ params.year }}{% endif %}{% if chosen %}&amp;sections={{ chosen|join:',' }}{% endif %}" class="rounded-md bg-[#2c3136] hover:bg-[#3a4046] border border-gray-600 px-3 py-1 text-xs text-gray-200">Reset look</a>
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3 items-end">
