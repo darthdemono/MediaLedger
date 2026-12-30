@@ -417,11 +417,34 @@ def process_history_entry(entry, media_type, user):
     return process_creation_entry(new_record, media_type, processed_entry, user)
 
 
+def _format_date_with_precision(value, precision, user):
+    """Format a date while honoring year-only and unknown precision."""
+    if precision == "unknown":
+        return gettext("Date unknown")
+    if precision == "year" and value:
+        return gettext("About %(year)s") % {"year": timezone.localtime(value).year}
+    return app_tags.datetime_format(value, user)
+
+
+def _date_precision_map(record):
+    """Return the start and end precision flags for a history record."""
+    if record is None:
+        return {}
+    return {
+        "start_date": getattr(record, "start_precision", "") or "",
+        "end_date": getattr(record, "date_precision", "") or "",
+    }
+
+
 def process_changed_entry(new_record, old_record, media_type, processed_entry, user):
     """Process an entry representing a change to existing media."""
     delta = new_record.diff_against(old_record)
-    changes = organize_changes(delta.changes, media_type, user)
-    apply_date_status_integration(changes, user)
+    new_prec = _date_precision_map(new_record)
+    old_prec = _date_precision_map(old_record)
+    changes = organize_changes(
+        delta.changes, media_type, user, new_prec=new_prec, old_prec=old_prec
+    )
+    apply_date_status_integration(changes, user, precisions=new_prec)
     build_changes_list(changes, processed_entry)
     return processed_entry
 
@@ -433,14 +456,19 @@ def process_creation_entry(new_record, media_type, processed_entry, user):
         model_name=f"historical{media_type}",
     )
 
-    changes = collect_creation_changes(new_record, history_model, media_type, user)
-    apply_date_status_integration(changes, user)
+    new_prec = _date_precision_map(new_record)
+    changes = collect_creation_changes(
+        new_record, history_model, media_type, user, precisions=new_prec
+    )
+    apply_date_status_integration(changes, user, precisions=new_prec)
     build_changes_list(changes, processed_entry)
     return processed_entry
 
 
-def organize_changes(changes, media_type, user):
+def organize_changes(changes, media_type, user, new_prec=None, old_prec=None):
     """Organize changes into categories."""
+    new_prec = new_prec or {}
+    old_prec = old_prec or {}
     organized = {
         "date_changes": {"start_date": None, "end_date": None},
         "status_change": None,
@@ -460,6 +488,8 @@ def organize_changes(changes, media_type, user):
                 change.new,
                 media_type,
                 user,
+                old_precision=old_prec.get(change.field, ""),
+                new_precision=new_prec.get(change.field, ""),
             ),
             "field": change.field,
             "old": change.old,
@@ -481,8 +511,11 @@ def organize_changes(changes, media_type, user):
     return organized
 
 
-def collect_creation_changes(new_record, history_model, media_type, user):
+def collect_creation_changes(
+    new_record, history_model, media_type, user, precisions=None
+):
     """Collect changes for a creation entry."""
+    precisions = precisions or {}
     organized = {
         "date_changes": {"start_date": None, "end_date": None},
         "status_change": None,
@@ -511,6 +544,7 @@ def collect_creation_changes(new_record, history_model, media_type, user):
                 value,
                 media_type,
                 user,
+                new_precision=precisions.get(field.name, ""),
             ),
         }
 
@@ -524,8 +558,9 @@ def collect_creation_changes(new_record, history_model, media_type, user):
     return organized
 
 
-def apply_date_status_integration(changes, user):
+def apply_date_status_integration(changes, user, precisions=None):
     """Integrate status changes with date changes where appropriate."""
+    precisions = precisions or {}
     date_changes = changes["date_changes"]
     status_change = changes["status_change"]
 
@@ -538,7 +573,13 @@ def apply_date_status_integration(changes, user):
         date_changes["start_date"]["description"] = pgettext(
             "history",
             "Started on %(date)s",
-        ) % {"date": app_tags.datetime_format(date_changes["start_date"]["new"], user)}
+        ) % {
+            "date": _format_date_with_precision(
+                date_changes["start_date"]["new"],
+                precisions.get("start_date", ""),
+                user,
+            )
+        }
         changes["status_change"] = None
 
     # Process end date with status
@@ -550,7 +591,13 @@ def apply_date_status_integration(changes, user):
         date_changes["end_date"]["description"] = pgettext(
             "history",
             "Finished on %(date)s",
-        ) % {"date": app_tags.datetime_format(date_changes["end_date"]["new"], user)}
+        ) % {
+            "date": _format_date_with_precision(
+                date_changes["end_date"]["new"],
+                precisions.get("end_date", ""),
+                user,
+            )
+        }
         changes["status_change"] = None
 
 
@@ -581,15 +628,23 @@ def _note_text(text):
     return text
 
 
-def format_description(field_name, old_value, new_value, media_type=None, user=None):  # noqa: C901, PLR0911, PLR0912
+def format_description(  # noqa: C901, PLR0911, PLR0912, PLR0917
+    field_name,
+    old_value,
+    new_value,
+    media_type=None,
+    user=None,
+    old_precision="",
+    new_precision="",
+):
     """Format change description in a human-readable way.
 
     Provides natural language descriptions for various types of changes,
     taking into account the media type and status transitions.
     """
     if field_name in {"start_date", "end_date"}:
-        new_value = app_tags.datetime_format(new_value, user)
-        old_value = app_tags.datetime_format(old_value, user)
+        new_value = _format_date_with_precision(new_value, new_precision, user)
+        old_value = _format_date_with_precision(old_value, old_precision, user)
 
     if field_name in {"start_precision", "date_precision"}:
         which = (
