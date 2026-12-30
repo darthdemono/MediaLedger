@@ -319,10 +319,10 @@ def _lead(report, art, hero, look=None):
 
 def _height(section, look):
     if section["key"] in BARS:
-        return 300
+        return 308
     if section["key"] == "totals":
-        return 80 + math.ceil(len(section["rows"]) / 2) * 104
-    return 80 + sum(_row_step(row, look) for row in section["rows"])
+        return 104 + math.ceil(len(section["rows"]) / 2) * 104
+    return 104 + sum(_row_step(row, look) for row in section["rows"])
 
 
 def _bars(draw, rows, x, y, width, colors, *, key=""):
@@ -349,7 +349,7 @@ def _bars(draw, rows, x, y, width, colors, *, key=""):
             )
 
 
-def _block(image, draw, section, box, look, art):  # noqa: C901
+def _block(image, draw, section, box, look, art):  # noqa: C901, PLR0915
     """Draw one section in a panel at box = (x, y, width, height)."""
     x, y, width, _height = box
     _, _, _, ink, quiet, accent = look["colors"]
@@ -369,28 +369,33 @@ def _block(image, draw, section, box, look, art):  # noqa: C901
         _bars(draw, rows, x + 24, y, width - 48, look["colors"], key=section["key"])
         return
     if section["key"] == "totals":
-        half = (width - 48) // 2
+        inner = width - 48
+        col_l = int(inner * 0.42)
+        col_r = inner - col_l
         for i, row in enumerate(rows):
-            left, top = x + 24 + (i % 2) * half, y + (i // 2) * 104
+            is_right = i % 2 == 1
+            left = x + 24 + (col_l if is_right else 0)
+            col_w = col_r if is_right else col_l
+            top = y + (i // 2) * 104
             used = _text(
                 draw,
                 (left, top),
                 row["value"],
                 _sz(46, look),
                 ink,
-                half - 8,
+                col_w - 8,
                 "ExtraBold",
             )
-            if look.get("show_moves", True) and row["move"] and used < half - 90:
+            if look.get("show_moves", True) and row["move"] and used < col_w - 72:
                 _text(
                     draw,
                     (left + used + 8, top + 20),
                     row["move"],
                     _sz(22, look),
                     accent,
-                    90,
+                    col_w - used - 16,
                 )
-            _text(draw, (left, top + 58), row["name"], _sz(24, look), quiet, half - 8)
+            _text(draw, (left, top + 58), row["name"], _sz(24, look), quiet, col_w - 8)
         return
     place = section.get("from", 0)
     edge = x + width - 24
@@ -518,7 +523,7 @@ def _flow(sections, look, first_top):  # noqa: C901, PLR0912, PLR0915
                     part, tall = left, _height(section, look)
                     fits = y + tall <= bottom_y
                 else:
-                    part, tall = [], 80
+                    part, tall = [], 104
                     for row in left:
                         step = _row_step(row, look)
                         if y + tall + step > bottom_y:
@@ -546,7 +551,7 @@ def _flow(sections, look, first_top):  # noqa: C901, PLR0912, PLR0915
                     part, tall = left, _height(section, look)
                     fits = y + tall <= bottom_y
                 else:
-                    part, tall = [], 80
+                    part, tall = [], 104
                     for row in left:
                         step = _row_step(row, look)
                         if y + tall + step > bottom_y:
@@ -563,7 +568,7 @@ def _flow(sections, look, first_top):  # noqa: C901, PLR0912, PLR0915
                             part, tall = left, _height(section, look)
                             fits = y + tall <= bottom_y
                         else:
-                            part, tall = [], 80
+                            part, tall = [], 104
                             for row in left:
                                 step = _row_step(row, look)
                                 if y + tall + step > bottom_y:
