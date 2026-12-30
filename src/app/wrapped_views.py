@@ -280,6 +280,14 @@ def _thumb(picture):
     return "data:image/jpeg;base64," + base64.b64encode(out.getvalue()).decode()
 
 
+_PICTURE_ERRORS = {
+    "choose a picture of at most 8 MB": "Choose a picture of at most 8 MB.",
+    "that file is not a picture": "That file is not a supported picture.",
+    "that item has no picture to use": "That item has no picture to use.",
+    "invalid picture path": "Invalid picture key.",
+}
+
+
 @login_required
 @require_http_methods(["GET", "POST"])
 def pictures_view(request):
@@ -307,10 +315,11 @@ def pictures_view(request):
             ):
                 return redirect(back)
             return redirect(request.get_full_path())
-    except wrapped.BadWrappedError:
-        return HttpResponseBadRequest(
-            "Invalid Wrapped picture request.", content_type="text/plain"
+    except wrapped.BadWrappedError as error:
+        reason = _PICTURE_ERRORS.get(
+            str(error), "Invalid Wrapped picture request."
         )
+        return HttpResponseBadRequest(reason, content_type="text/plain")
     for row in rows:
         row["thumb"] = _thumb(row.pop("picture"))
     context = {"rows": rows, "query": query}
