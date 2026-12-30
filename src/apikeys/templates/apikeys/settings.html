@@ -32,30 +32,62 @@
     </div>
     <div class="bg-[#2a2f35] rounded-lg p-6">
       <h2 class="text-xl font-semibold mb-2">{% trans "API keys" %}</h2>
-      <p class="text-gray-400 mb-5 text-sm">
-        {% trans "Keys let scrobblers and scripts call MediaLedger with only the scopes you pick. A key is shown once, when it is created." %}
+      <p class="text-gray-400 mb-3 text-sm">
+        {% trans "Keys let scrobblers, watchers and scripts call MediaLedger with only the scopes you pick. A key is shown once, when it is created." %}
       </p>
-      <p class="text-gray-400 mb-5 text-sm">
-        {% trans "Scrobblers: ListenBrainz URL /apis/listenbrainz/ with a key as token, or Last.fm (custom server) URL /2.0/ with your username and a key as password." %}
-      </p>
+      <div class="bg-[#39404b]/60 rounded-md p-3 mb-5 text-xs text-gray-300 space-y-1">
+        <p><strong>{% trans "Music / Lumae / Koito:" %}</strong> <code>/apis/listenbrainz/1/</code> {% trans "and" %} <code>/apis/web/v1/</code> {% trans "with" %} <code>listens:submit</code>, <code>listens:read</code>.</p>
+        <p><strong>{% trans "Video player plugins:" %}</strong> <code>/api/v1/playback/</code> {% trans "with" %} <code>videos:submit</code>, <code>videos:read</code>.</p>
+        <p><strong>{% trans "Last.fm (custom server):" %}</strong> <code>/2.0/</code> {% trans "with your username and a key as password." %}</p>
+        <p><strong>{% trans "PC game watcher:" %}</strong> <code>/ml/games/playing</code> {% trans "and" %} <code>/ml/games/titles</code> {% trans "with" %} <code>games:submit</code>, <code>games:read</code>.</p>
+      </div>
 
       {% if once %}
         <div class="bg-[#39404b] p-4 rounded-lg mb-6">
           <p class="text-sm mb-2">{% trans "Copy this key now. It will not be shown again." %}</p>
-          <code class="break-all text-sm">{{ once }}</code>
+          <div class="flex items-center gap-3">
+            <code id="apikey-once" class="break-all text-sm flex-1">{{ once }}</code>
+            <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('apikey-once').textContent); this.textContent='Copied';"
+                    class="px-3 py-1 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 text-xs cursor-pointer shrink-0">
+              {% trans "Copy" %}
+            </button>
+          </div>
         </div>
       {% endif %}
 
-      <form method="post" action="{% url 'apikeys_settings' %}" class="space-y-3 mb-6">
+      <form method="post" action="{% url 'apikeys_settings' %}" id="apikey-form" class="space-y-4 mb-6">
         {% csrf_token %}
-        <input type="text" name="name" maxlength="80" required placeholder="{% trans 'Key name' %}"
+        <div>
+          <span class="block text-xs text-gray-400 mb-2">{% trans "Quick presets" %}</span>
+          <div class="flex flex-wrap gap-2">
+            {% for preset in presets %}
+              <button type="button"
+                      data-name="{{ preset.name }}"
+                      data-scopes="{{ preset.scopes }}"
+                      onclick="applyPreset(this)"
+                      class="px-2.5 py-1 bg-[#39404b] hover:bg-[#495260] text-gray-200 rounded text-xs cursor-pointer">
+                {{ preset.name }}
+              </button>
+            {% endfor %}
+          </div>
+        </div>
+        <input type="text" id="apikey-name" name="name" maxlength="80" required placeholder="{% trans 'Key name' %}"
                class="w-full bg-[#39404b] rounded-md px-3 py-2 text-sm">
-        <div class="flex flex-wrap gap-4 text-sm">
-          {% for scope in scope_choices %}
-            <label class="flex items-center gap-2">
-              <input type="checkbox" name="scopes" value="{{ scope }}"{% if scope in default_scopes %} checked{% endif %}>
-              {{ scope }}
-            </label>
+        <div class="grid gap-4 md:grid-cols-2 text-sm">
+          {% for group, items in scope_groups %}
+            <fieldset class="bg-[#39404b]/50 rounded-md p-3 space-y-2">
+              <legend class="text-xs font-semibold uppercase tracking-wide text-gray-400 px-1">{{ group }}</legend>
+              {% for item in items %}
+                <label class="flex items-start gap-2 cursor-pointer">
+                  <input type="checkbox" name="scopes" value="{{ item.scope }}" class="mt-1"{% if item.scope in default_scopes %} checked{% endif %}>
+                  <span>
+                    <span class="font-medium">{{ item.label }}</span>
+                    <code class="text-xs text-gray-400 ml-1">{{ item.scope }}</code>
+                    <span class="block text-xs text-gray-400">{{ item.description }}</span>
+                  </span>
+                </label>
+              {% endfor %}
+            </fieldset>
           {% endfor %}
         </div>
         <button type="submit"
@@ -63,6 +95,17 @@
           {% trans "Create key" %}
         </button>
       </form>
+      <script>
+        function applyPreset(btn) {
+          const form = document.getElementById("apikey-form");
+          const nameInput = document.getElementById("apikey-name");
+          nameInput.value = btn.dataset.name;
+          const wanted = new Set(btn.dataset.scopes.split(",").filter(Boolean));
+          form.querySelectorAll('input[name="scopes"]').forEach((box) => {
+            box.checked = wanted.has(box.value);
+          });
+        }
+      </script>
 
       <table class="w-full text-sm">
         <thead>
@@ -80,9 +123,14 @@
             <tr class="border-t border-[#39404b]">
               <td class="py-2">{{ key.name }}</td>
               <td><code>{{ key.key_id }}</code></td>
-              <td>{{ key.scopes|join:", " }}</td>
+              <td class="text-xs">{{ key.scopes|join:", " }}</td>
               <td>{{ key.last_used_at|default:"-" }}</td>
-              <td>{% if key.is_active %}{% trans "Active" %}{% else %}{% trans "Inactive" %}{% endif %}</td>
+              <td>
+                {% if key.is_active %}{% trans "Active" %}
+                {% elif key.revoked_at %}{% trans "Revoked" %}
+                {% else %}{% trans "Expired" %}
+                {% endif %}
+              </td>
               <td>
                 {% if key.revoked_at is None %}
                   <form method="post" action="{% url 'apikeys_revoke' key.pk %}">
