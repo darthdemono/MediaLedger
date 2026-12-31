@@ -1,13 +1,16 @@
 """Two-way reading progress sync with Suwayomi-Server via its GraphQL API."""
 
 import logging
+from datetime import UTC, datetime, timedelta
 
 import requests
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.utils import timezone
 
 from app.mixins import disable_fetch_releases
 from app.models import Item, Manga, MediaTypes, Sources, Status
+from listens.models import NowPlaying
 
 logger = logging.getLogger(__name__)
 
@@ -56,14 +59,38 @@ def _auth():
     return (user, pw) if user and pw else None
 
 
-def _gql(query, variables=None, post=requests.post):
+def _login(post=requests.post):
+    """Return a Bearer token when Suwayomi uses SIMPLE_LOGIN, else None."""
+    user = getattr(settings, "SUWAYOMI_USERNAME", "")
+    pw = getattr(settings, "SUWAYOMI_PASSWORD", "")
+    url = _endpoint()
+    if not (user and pw and url):
+        return None
+    query = (
+        "mutation($u: String!, $p: String!) { "
+        "login(input: { username: $u, password: $p }) { accessToken } }"
+    )
+    reply = post(
+        url,
+        json={"query": query, "variables": {"u": user, "p": pw}},
+        timeout=TIMEOUT,
+    )
+    if not reply.ok:
+        return None
+    data = (reply.json() or {}).get("data") or {}
+    return (data.get("login") or {}).get("accessToken")
+
+
+def _gql(query, variables=None, post=requests.post, token=None):
     url = _endpoint()
     if not url:
         return None
+    headers = {"Authorization": f"Bearer {token}"} if token else None
     reply = post(
         url,
         json={"query": query, "variables": variables or {}},
-        auth=_auth(),
+        auth=None if token else _auth(),
+        headers=headers,
         timeout=TIMEOUT,
     )
     reply.raise_for_status()
@@ -83,6 +110,9 @@ def _match_manga(user, title, suwayomi_id):
     return (
         Manga.objects.filter(user=user, item__title__iexact=title).first()
         or Manga.objects.filter(
+            user=user, item__media_id=f"suwayomi-{suwayomi_id}"
+        ).first()
+        or Manga.objects.filter(
             user=user, item__media_id=f"suwayomi:{suwayomi_id}"
         ).first()
     )
@@ -96,7 +126,7 @@ def _ensure_manga(user, node):
     if existing is not None:
         return existing, False
     item, _ = Item.objects.get_or_create(
-        media_id=f"suwayomi:{node['id']}",
+        media_id=f"suwayomi-{node['id']}",
         source=Sources.MANUAL.value,
         media_type=MediaTypes.MANGA.value,
         defaults={
@@ -121,7 +151,44 @@ def _sorted_chapters(node):
     )
 
 
-def _sync_node(owner, node, counts, post):
+def _update_reading_now(owner, nodes):
+    """Push the most recently read Suwayomi chapter (within 20m) to NowPlaying."""
+    newest = None
+    for node in nodes:
+        title = str(node.get("title") or "").strip()[:300]
+        for ch in (node.get("chapters") or {}).get("nodes") or []:
+            try:
+                stamp = int(ch.get("lastReadAt") or 0)
+            except (TypeError, ValueError):
+                continue
+            if stamp > 10_000_000_000:  # noqa: PLR2004 - ms -> s
+                stamp //= 1000
+            if stamp > 0 and (newest is None or stamp > newest[0]):
+                newest = (stamp, title, ch)
+    if newest is None:
+        return
+    stamp, title, ch = newest
+    when = datetime.fromtimestamp(stamp, tz=UTC)
+    if timezone.now() - when > timedelta(minutes=20):
+        return
+    ch_name = ch.get("name") or f"Chapter {ch.get('chapterNumber')}"
+    page = ch.get("lastPageRead") or 0
+    details = f"{ch_name} (p. {page + 1})" if page else str(ch_name)
+    NowPlaying.objects.update_or_create(
+        user=owner,
+        source="suwayomi",
+        defaults={
+            "artist": "",
+            "track": title,
+            "release": details[:500],
+            "track_ms": None,
+            "client": "manga",
+            "started_at": when,
+        },
+    )
+
+
+def _sync_node(owner, node, counts, post, token=None):
     manga, created = _ensure_manga(owner, node)
     if manga is None:
         return
@@ -140,7 +207,12 @@ def _sync_node(owner, node, counts, post):
     elif manga.progress > remote_read and chapters:
         to_mark = [c for c in chapters[: manga.progress] if not c.get("isRead")]
         for ch in to_mark:
-            _gql(MARK_CHAPTER_MUTATION, variables={"id": ch["id"]}, post=post)
+            _gql(
+                MARK_CHAPTER_MUTATION,
+                variables={"id": ch["id"]},
+                post=post,
+                token=token,
+            )
             counts["chapters_marked"] += 1
         if to_mark:
             counts["pushed"] += 1
@@ -157,10 +229,13 @@ def sync(user=None, post=requests.post):
     owner = _target_user(user)
     if owner is None:
         return counts
-    data = _gql(LIBRARY_QUERY, post=post)
+    token = _login(post=post)
+    data = _gql(LIBRARY_QUERY, post=post, token=token)
     if not data:
         return counts
+    nodes = (data.get("mangas") or {}).get("nodes") or []
     with disable_fetch_releases():
-        for node in (data.get("mangas") or {}).get("nodes") or []:
-            _sync_node(owner, node, counts, post)
+        for node in nodes:
+            _sync_node(owner, node, counts, post, token=token)
+        _update_reading_now(owner, nodes)
     return counts

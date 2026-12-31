@@ -12,6 +12,7 @@ import time
 import requests
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.utils import timezone
 
 from catalog.normalize import fold_text
 from listens import covers, entities, games_live, live_sources, lyrics, now
@@ -32,6 +33,28 @@ def _pushed(user):
     for row in now.active(user):
         if row.client == "game":
             items.append(games_live.item(row, user))
+            continue
+        if row.client == "manga":
+            items.append(
+                {
+                    "kind": "manga",
+                    "title": row.track,
+                    "sub": row.release,
+                    "artist": "",
+                    "album": "",
+                    "source": row.source.title() or "Suwayomi",
+                    "via": "",
+                    "elapsed": max(
+                        0, int((timezone.now() - row.started_at).total_seconds())
+                    ),
+                    "total": None,
+                    "playing": True,
+                    "owner": "",
+                    "art": row.artist,
+                    "track_id": None,
+                    "key": fold_text(f"manga {row.track}"),
+                }
+            )
             continue
         if row.client in VIDEO_KINDS:
             elapsed, total, _ = now.progress(row)

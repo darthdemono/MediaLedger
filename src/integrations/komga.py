@@ -73,12 +73,13 @@ def _ensure_entry(user, row, media_type, model):
         return None, False
     existing = (
         model.objects.filter(user=user, item__title__iexact=title).first()
+        or model.objects.filter(user=user, item__media_id=f"komga-{row['id']}").first()
         or model.objects.filter(user=user, item__media_id=f"komga:{row['id']}").first()
     )
     if existing is not None:
         return existing, False
     item, _ = Item.objects.get_or_create(
-        media_id=f"komga:{row['id']}",
+        media_id=f"komga-{row['id']}",
         source=Sources.MANUAL.value,
         media_type=media_type,
         defaults={"title": title, "image": settings.IMG_NONE},
