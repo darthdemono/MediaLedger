@@ -1,10 +1,12 @@
 """Remote sources of what is playing: Navidrome's list and Jellyfin sessions."""
 
+from datetime import datetime, timedelta, timezone as dt_timezone
 import logging
 import time
 
 import requests
 from django.conf import settings
+from django.utils import timezone
 
 from catalog.normalize import fold_text
 from listens import covers
@@ -14,6 +16,7 @@ logger = logging.getLogger(__name__)
 TIMEOUT = 6
 TICKS_PER_SECOND = 10_000_000
 STALE_MINUTES = 10
+KOMGA_ACTIVE_MINUTES = 20
 HIDE_USERS = ("svc-",)
 KINDS = {"Episode": "tv", "Movie": "movie", "Audio": "music", "MusicVideo": "music"}
 
@@ -187,3 +190,84 @@ def jellyfin_items(get=requests.get):
         return []
     found = [_jellyfin_item(s) for s in sessions if isinstance(s, dict)]
     return [i for i in found if i]
+
+
+def _parse_iso(value):
+    """Parse an ISO-8601 timestamp into an aware UTC datetime, or None."""
+    if not value:
+        return None
+    try:
+        dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=dt_timezone.utc)
+    return dt
+
+
+def komga_items(post=requests.post):
+    """Return the most recently read Komga book if read within the active window."""
+    base = (getattr(settings, "KOMGA_URL", "") or "").rstrip("/")
+    key = getattr(settings, "KOMGA_API_KEY", "") or ""
+    if not (base and key):
+        return []
+    try:
+        reply = post(
+            f"{base}/api/v1/books/list",
+            params={"size": 5, "sort": "readProgress.readDate,desc"},
+            json={
+                "condition": {
+                    "readStatus": {
+                        "operator": "is",
+                        "value": "IN_PROGRESS",
+                    }
+                }
+            },
+            headers={"X-API-Key": key},
+            timeout=TIMEOUT,
+        )
+        reply.raise_for_status()
+        books = (reply.json() or {}).get("content") or []
+    except (requests.RequestException, ValueError):
+        logger.warning("Komga reading progress unavailable")
+        return []
+    cutoff = timezone.now() - timedelta(minutes=KOMGA_ACTIVE_MINUTES)
+    for book in books:
+        prog = book.get("readProgress") or {}
+        if prog.get("completed"):
+            continue
+        when = _parse_iso(prog.get("readDate") or prog.get("lastModified"))
+        if when is None or when < cutoff:
+            continue
+        series_title = str(book.get("seriesTitle") or book.get("name") or "").strip()
+        ch_name = str(
+            (book.get("metadata") or {}).get("title") or book.get("name") or ""
+        ).strip()
+        page = prog.get("page") or 0
+        pages_total = (book.get("media") or {}).get("pagesCount") or 0
+        if page and pages_total:
+            details = f"{ch_name} (p. {page}/{pages_total})"
+        elif page:
+            details = f"{ch_name} (p. {page})"
+        else:
+            details = ch_name
+        book_id = book.get("id") or ""
+        return [
+            {
+                "kind": "manga",
+                "title": series_title,
+                "sub": details,
+                "artist": "",
+                "album": "",
+                "source": "Komga",
+                "via": "",
+                "elapsed": max(0, int((timezone.now() - when).total_seconds())),
+                "total": None,
+                "playing": True,
+                "owner": "",
+                "art": f"/ml/now/art/kg/{book_id}" if book_id else "",
+                "track_id": None,
+                "key": fold_text(f"komga {series_title} {ch_name}"),
+            }
+        ]
+    return []

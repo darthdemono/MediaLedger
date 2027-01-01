@@ -207,6 +207,7 @@ def items(user):
         _cache["nav"] = live_sources.navidrome_items()
         _cache["jf"] = live_sources.jellyfin_items()
         _cache["steam"] = live_sources.steam_items()
+        _cache["kg"] = live_sources.komga_items()
         _cache["at"] = time.monotonic()
         live_now = {(i["owner"], i["source"], i["key"]) for i in _cache["nav"]}
         for gone in set(_first_seen) - live_now:
@@ -228,11 +229,14 @@ def items(user):
         for i in _cache.get("steam", [])
         if mine(user, i["owner"], parse_map(settings.ML_STEAM_USERS))
     ]
+    kg = _cache.get("kg", [])
     nav = [dict(i) for i in nav]
     _link_tracks(user, nav)
     pushed = _without_echoes(_pushed(user), nav)
     # Whatever is actually playing comes before paused players.
-    ordered = sorted([*nav, *pushed, *jf, *steam], key=lambda i: not i.get("playing"))
+    ordered = sorted(
+        [*nav, *pushed, *jf, *steam, *kg], key=lambda i: not i.get("playing")
+    )
     return [finish(i) for i in ordered]
 
 
@@ -248,6 +252,16 @@ def art(kind, ident):
                 f"{settings.JELLYFIN_URL.rstrip('/')}/Items/{ident}/Images/Primary",
                 params={"maxWidth": 400},
                 headers=live_sources.jellyfin_headers(),
+                timeout=live_sources.TIMEOUT,
+            )
+        elif (
+            kind == "kg"
+            and getattr(settings, "KOMGA_URL", "")
+            and getattr(settings, "KOMGA_API_KEY", "")
+        ):
+            reply = requests.get(
+                f"{settings.KOMGA_URL.rstrip('/')}/api/v1/books/{ident}/thumbnail",
+                headers={"X-API-Key": settings.KOMGA_API_KEY},
                 timeout=live_sources.TIMEOUT,
             )
         else:
