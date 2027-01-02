@@ -25,8 +25,10 @@ def render_card(request):
     else:
         payload = request.POST.dict()
     layout = str(payload.pop("layout", "comment") or "comment")
+    if layout not in layouts.LAYOUTS:
+        return JsonResponse({"error": "Unknown layout."}, status=400)
     try:
         image = layouts.render_layout(layout, request.user, payload)
-    except ValueError as err:
-        return JsonResponse({"error": str(err)}, status=400)
+    except ValueError:
+        return JsonResponse({"error": "Invalid layout parameters."}, status=400)
     return HttpResponse(export.png_bytes(image), content_type="image/png")
