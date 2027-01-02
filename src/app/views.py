@@ -1003,9 +1003,11 @@ def track_modal(
 @require_POST
 def media_save(request):
     """Save or update media data to the database."""
-    media_id = request.POST["media_id"]
-    source = request.POST["source"]
-    media_type = request.POST["media_type"]
+    media_id = request.POST.get("media_id")
+    source = request.POST.get("source")
+    media_type = request.POST.get("media_type")
+    if not media_id or not source or not media_type:
+        return HttpResponseBadRequest(_("Invalid form data"))
     season_number = request.POST.get("season_number")
     instance_id = request.POST.get("instance_id")
 
@@ -1058,8 +1060,10 @@ def media_save(request):
 @require_POST
 def media_delete(request):
     """Delete media data from the database."""
-    instance_id = request.POST["instance_id"]
-    media_type = request.POST["media_type"]
+    instance_id = request.POST.get("instance_id")
+    media_type = request.POST.get("media_type")
+    if not instance_id or not media_type:
+        return HttpResponseBadRequest(_("Invalid form data"))
     media = helpers.get_owned_media_or_404(request, media_type, instance_id)
     media.delete()
     logger.info("%s deleted successfully.", media)
@@ -1089,12 +1093,14 @@ def mark_user_messages_shown(request):
 @require_POST
 def episode_save(request):
     """Handle the creation, deletion, and updating of episodes for a season."""
-    media_id = request.POST["media_id"]
-    source = request.POST["source"]
+    media_id = request.POST.get("media_id")
+    source = request.POST.get("source")
+    if not media_id or not source:
+        return HttpResponseBadRequest(_("Invalid form data"))
     try:
         season_number = int(request.POST["season_number"])
         episode_number = int(request.POST["episode_number"])
-    except ValueError:
+    except (KeyError, ValueError):
         return HttpResponseBadRequest(_("Invalid form data"))
 
     form = EpisodeForm(stored_score(request.POST))
