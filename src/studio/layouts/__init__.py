@@ -66,3 +66,35 @@ LAYOUTS = {
     "list": render_list,
     "milestone": render_milestone,
 }
+
+
+def render_layout(layout, user, payload):
+    """Dispatch any registered layout from a flat dict schema."""
+    renderer = LAYOUTS.get(layout)
+    if renderer is None:
+        msg = f"Unknown layout: {layout}"
+        raise ValueError(msg)
+    params = dict(payload or {})
+    title = str(params.pop("title", "") or "")
+    notes = str(params.pop("notes", "") or "")
+    raw_meta = params.pop("meta", ())
+    if isinstance(raw_meta, str):
+        meta = tuple(x.strip() for x in raw_meta.split(",") if x.strip())
+    else:
+        meta = tuple(str(x) for x in raw_meta if x)
+    if layout == "list":
+        raw_items = params.pop("items", ())
+        if isinstance(raw_items, str):
+            items = [x.strip() for x in raw_items.split(",") if x.strip()]
+        else:
+            items = [str(x) for x in raw_items if x]
+        return renderer(title, items, user=user, params=params, subtitle=notes)
+    if layout == "milestone":
+        value = str(params.pop("value", "") or "")
+        return renderer(
+            title, value, user=user, params=params, subtitle=notes, meta=meta
+        )
+    if layout == "music":
+        return renderer(title, notes=notes, user=user, params=params, meta=meta)
+    media = _as_media(title, notes=notes, meta=meta)
+    return renderer(media, user, params=params)
