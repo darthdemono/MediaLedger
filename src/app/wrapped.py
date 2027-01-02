@@ -14,7 +14,7 @@ from django.apps import apps
 from django.core.cache import cache
 from django.utils import timezone
 
-from catalog.models import Kind, Work
+from catalog.models import Credit, FieldClaim, Kind, Work
 from ledger import insight
 from ledger.models import Experience
 from ledger.templatetags.ledger_tags import rating_stars
@@ -67,6 +67,15 @@ MEDIA_EXTRA = {
     "media_clock": "Activity clock",
     "media_weekday": "Active days",
     "media_months": "Activity by month",
+    "media_decades": "Decades (all media)",
+    "top_actors": "Most watched actors",
+    "top_directors": "Most watched directors",
+    "top_writers": "Most watched writers",
+    "top_cinematographers": "Most watched cinematographers",
+    "top_composers": "Most watched composers",
+    "top_studios": "Most watched studios",
+    "top_countries": "Countries",
+    "top_languages": "Languages",
 }
 OTHER = {
     "ratings": "Ratings",
@@ -942,7 +951,84 @@ def _media_extra(  # noqa: C901, PLR0912, PLR0915, PLR0917
         )
         out["media_months"] = [_row(m, months[m]) for m in sorted(months)]
 
+    _fill_people_and_origin(out, works, ratings, opts["n"], wanted)
+
     return out
+
+
+CREDIT_SECTIONS = (
+    ("top_actors", "actor"),
+    ("top_directors", "director"),
+    ("top_writers", "writer"),
+    ("top_cinematographers", "cinematographer"),
+    ("top_composers", "composer"),
+    ("top_studios", "studio"),
+)
+
+
+def _ranked_rows(counts, rated, limit):
+    rows = []
+    for name, n in counts.most_common(limit):
+        scores = rated.get(name) or []
+        sub = f"avg {sum(scores) / len(scores):.1f}/5" if scores else ""
+        rows.append(_row(name, n, sub=sub))
+    return rows
+
+
+def _fill_credit_sections(out, work_ids, ratings, limit, wanted):
+    wanted_roles = {role: sec for sec, role in CREDIT_SECTIONS if sec in wanted}
+    if not wanted_roles:
+        return
+    counts = defaultdict(Counter)
+    rated = defaultdict(lambda: defaultdict(list))
+    for work_id, role, name in Credit.objects.filter(
+        work_id__in=work_ids, role__in=wanted_roles
+    ).values_list("work_id", "role", "name"):
+        counts[role][name] += 1
+        if work_id in ratings:
+            rated[role][name].append(float(ratings[work_id]))
+    for role, sec in wanted_roles.items():
+        out[sec] = _ranked_rows(counts[role], rated[role], limit)
+
+
+def _fill_origin_sections(out, work_ids, ratings, limit, wanted):
+    claim_map = {
+        sec: field
+        for sec, field in (("top_countries", "country"), ("top_languages", "languages"))
+        if sec in wanted
+    }
+    if not claim_map:
+        return
+    counts = defaultdict(Counter)
+    rated = defaultdict(lambda: defaultdict(list))
+    for work_id, field, value in FieldClaim.objects.filter(
+        work_id__in=work_ids, field__in=claim_map.values()
+    ).values_list("work_id", "field", "value"):
+        items = value if isinstance(value, list) else [value]
+        for label in (str(v or "").strip() for v in items):
+            if not label:
+                continue
+            counts[field][label] += 1
+            if work_id in ratings:
+                rated[field][label].append(float(ratings[work_id]))
+    for sec, field in claim_map.items():
+        out[sec] = _ranked_rows(counts[field], rated[field], limit)
+
+
+def _fill_people_and_origin(out, works, ratings, limit, wanted):
+    """Populate Letterboxd-style cast, crew, studio, country, and decade rows."""
+    work_ids = list(works.keys())
+    if not work_ids:
+        return
+    if "media_decades" in wanted:
+        decades = Counter(
+            f"{(w.first_release_date.year // 10) * 10}s"
+            for w in works.values()
+            if w.first_release_date
+        )
+        out["media_decades"] = [_row(d, decades[d]) for d in sorted(decades)]
+    _fill_credit_sections(out, work_ids, ratings, limit, wanted)
+    _fill_origin_sections(out, work_ids, ratings, limit, wanted)
 
 
 def _media(user, start, end, opts, wanted):  # noqa: C901

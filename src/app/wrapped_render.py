@@ -57,7 +57,15 @@ PAD = 48
 # Official Instagram Stories 1080x1920 safe margins
 INSTA_TOP, INSTA_BOTTOM, INSTA_LEFT, INSTA_RIGHT = 250, 250, 64, 64
 MAX_HEIGHT = 12000  # receipt only; it is scaled into the story after
-BARS = {"clock", "weekday", "ratings", "media_clock", "media_weekday", "media_months"}
+BARS = {
+    "clock",
+    "weekday",
+    "ratings",
+    "media_clock",
+    "media_weekday",
+    "media_months",
+    "media_decades",
+}
 RANKED = ("top_", "late", "disc", "best", "oldest")
 ROW = 84
 PLAIN_ROW = 72

@@ -244,6 +244,43 @@ def movie(media_id):
                         if c.get("job") == "Director"
                     ),
                 ),
+                **get_makers(
+                    "writers",
+                    (
+                        c
+                        for c in response.get("credits", {}).get("crew", [])
+                        if c.get("job") in ("Writer", "Screenplay", "Story")
+                    ),
+                ),
+                **get_makers(
+                    "cinematographers",
+                    (
+                        c
+                        for c in response.get("credits", {}).get("crew", [])
+                        if c.get("job") == "Director of Photography"
+                    ),
+                ),
+                **get_makers(
+                    "composers",
+                    (
+                        c
+                        for c in response.get("credits", {}).get("crew", [])
+                        if c.get("job") in ("Original Music Composer", "Music")
+                    ),
+                ),
+                **get_makers(
+                    "producers",
+                    (
+                        c
+                        for c in response.get("credits", {}).get("crew", [])
+                        if c.get("job") == "Producer"
+                    ),
+                ),
+                **(
+                    {"actors": [m["name"] for m in filtered_cast[:15] if m.get("name")]}
+                    if filtered_cast
+                    else {}
+                ),
             },
             "cast": filtered_cast,
             "total_cast_count": len(cast),

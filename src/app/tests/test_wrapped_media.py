@@ -1,12 +1,12 @@
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
 from app import wrapped
 from app.models import Game, Item
-from catalog.models import Kind, Part, Work
-from ledger.models import Experience
+from catalog.models import Credit, FieldClaim, Kind, Part, Work
+from ledger.models import Experience, Opinion
 
 
 class WrappedMediaTests(TestCase):
@@ -79,3 +79,55 @@ class WrappedMediaTests(TestCase):
         self.assertEqual(len(got["media_clock"]), 24)
         self.assertEqual(len(got["media_weekday"]), 7)
         self.assertEqual(len(got["media_months"]), 1)
+
+    def test_people_origin_and_decade_sections(self):
+        """Letterboxd-style cast, crew, studio, country, language, and decade stats."""
+        self.movie.first_release_date = date(2016, 11, 11)
+        self.movie.save(update_fields=["first_release_date"])
+        Opinion.objects.create(user=self.user, work=self.movie, rating=4.5)
+        Credit.objects.create(
+            work=self.movie, name="Amy Adams", key="amy adams", role="actor"
+        )
+        Credit.objects.create(
+            work=self.movie,
+            name="Denis Villeneuve",
+            key="denis villeneuve",
+            role="director",
+        )
+        Credit.objects.create(
+            work=self.movie, name="Eric Heisserer", key="eric heisserer", role="writer"
+        )
+        Credit.objects.create(
+            work=self.movie, name="Paramount", key="paramount", role="studio"
+        )
+        FieldClaim.objects.create(
+            work=self.movie,
+            field="country",
+            value=["United States", "Canada"],
+            source="tmdb",
+        )
+        FieldClaim.objects.create(
+            work=self.movie,
+            field="languages",
+            value=["English"],
+            source="tmdb",
+        )
+        names = (
+            "top_actors,top_directors,top_writers,top_studios,"
+            "top_countries,top_languages,media_decades"
+        )
+        report = wrapped.build(
+            self.user,
+            {"period": "all", "sections": names},
+            UTC,
+            now=self.now,
+        )
+        got = {s["key"]: s["rows"] for s in report["sections"]}
+        self.assertEqual(got["top_actors"][0]["name"], "Amy Adams")
+        self.assertEqual(got["top_actors"][0]["sub"], "avg 4.5/5")
+        self.assertEqual(got["top_directors"][0]["name"], "Denis Villeneuve")
+        self.assertEqual(got["top_writers"][0]["name"], "Eric Heisserer")
+        self.assertEqual(got["top_studios"][0]["name"], "Paramount")
+        self.assertEqual(len(got["top_countries"]), 2)
+        self.assertEqual(got["top_languages"][0]["name"], "English")
+        self.assertEqual(got["media_decades"][0]["name"], "2010s")
