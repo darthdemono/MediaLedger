@@ -12,7 +12,7 @@
 {% block content %}
   <div class="flex items-center justify-between mb-6" x-data="{ showModal: false }">
     <div>
-      <h1 class="text-3xl font-bold mb-2">{{ custom_list.name }}</h1>
+      <h1 class="ml-page-title">{{ custom_list.name }}</h1>
       <p class="text-sm text-gray-400">{% trans "Music playlist" %} &bull; {{ songs|length }} {% trans "songs" %}</p>
     </div>
     <button @click="showModal = true" class="px-4 py-2 bg-[#39404b] hover:bg-[#454d5a] rounded-md text-sm cursor-pointer">{% trans "Edit List" %}</button>
