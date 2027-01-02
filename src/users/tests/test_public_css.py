@@ -1,11 +1,14 @@
 """The public stylesheet: opt-in, allowlisted, scoped and only on the owner's pages."""
 
+import pytest
 from django.test import TestCase
 from django.urls import reverse
 
 from users import stylesheet
 from users.forms import UserUpdateForm
 from users.models import User
+
+pytestmark = pytest.mark.black_box
 
 
 class ScopeTests(TestCase):

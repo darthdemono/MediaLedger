@@ -4,6 +4,7 @@ import os
 from io import StringIO
 from unittest import mock
 
+import pytest
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase
@@ -11,6 +12,8 @@ from django.test import TestCase
 from apikeys.models import AccessLog, ApiKey
 from ledger import mcp_rpc
 from users.models import User
+
+pytestmark = pytest.mark.black_box
 
 
 class AccessTests(TestCase):

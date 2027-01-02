@@ -2,6 +2,7 @@
 
 from datetime import timedelta
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -10,6 +11,8 @@ from django.utils import timezone
 from app import upnext
 from app.models import Anime, Item, MediaTypes, Sources, Status
 from events.models import Event
+
+pytestmark = pytest.mark.black_box
 
 
 class Waiting(TestCase):

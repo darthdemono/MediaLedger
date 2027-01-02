@@ -1,9 +1,12 @@
 from unittest.mock import patch
 
+import pytest
 from django.utils import timezone
 
 from .base import YamtrackApiTestCase
 from .helpers import check_calendar_event_structure, check_pagination_structure
+
+pytestmark = pytest.mark.white_box
 
 
 class CalendarTests(YamtrackApiTestCase):

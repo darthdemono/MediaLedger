@@ -17,7 +17,7 @@ from PIL import Image
 from apikeys import access
 from apikeys.models import AccessLog
 from app import wrapped, wrapped_views
-from ledger import cli_web, plans
+from ledger import cli_web, mcp, plans
 from ledger.models import Plan
 from listens import cli_share
 
@@ -25,6 +25,7 @@ CONTRACT = {
     "commands": {
         "describe": "Print this contract.",
         "ls": "ml ls --user U --select 'kind=game status=Planning'",
+        "work": "ml work --user U --id N: inspect one catalog work (via work_get)",
         "edit": "ml edit --user U --select '...' --set status=Backlog: makes a plan",
         "apply": "ml apply --user U PLAN_ID [--yes]: one transaction",
         "undo": "ml undo --user U PLAN_ID: restores the old values",
@@ -48,6 +49,11 @@ CONTRACT = {
     },
     "selector": ["kind=", "status=", "title~", "rating>=", "rating<=", "rating="],
     "settable": list(plans.FIELDS),
+    "ui_only": [
+        "saved_views",
+        "bulk_list_cell",
+        "secret_key_entry",
+    ],
     "batch_limit": plans.LIMIT,
     "exit_codes": {
         "0": "ok",
@@ -77,6 +83,7 @@ class Command(BaseCommand):
         parser.add_argument("--limit", type=int, default=20000)
         parser.add_argument("--user")
         parser.add_argument("--select", default="")
+        parser.add_argument("--id", type=int, dest="work_id")
         parser.add_argument("--set", action="append", default=[])
         parser.add_argument("--yes", action="store_true")
         parser.add_argument("--track", help="song id or title")
@@ -199,6 +206,12 @@ class Command(BaseCommand):
             raise plans.PlanError(msg, 3)
         return plan
 
+    def _work(self, user, o):
+        if not o["work_id"]:
+            self._fail("work", "--id N is needed", 10)
+        result = mcp.call_tool(user, "work_get", {"id": o["work_id"]})
+        self._out("work", result)
+
     def _run(self, action, user, o):
         if action == "web":
             self._out(action, cli_web.run(user, {**o, "target": o["plan_id"]}))
@@ -223,6 +236,8 @@ class Command(BaseCommand):
                     ]
                 ],
             )
+        elif action == "work":
+            self._work(user, o)
         elif action == "ls":
             rows = plans.select(user, o["select"])
             self._out(

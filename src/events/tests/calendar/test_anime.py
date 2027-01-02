@@ -2,6 +2,7 @@ import datetime
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
+import pytest
 from django.test import TestCase
 
 from app.models import Item, MediaTypes, Sources
@@ -12,6 +13,8 @@ from events.calendar.anime import (
 )
 from events.models import Event
 from events.tests.calendar.utils import CalendarFixturesMixin
+
+pytestmark = pytest.mark.white_box
 
 
 class CalendarAnimeTests(CalendarFixturesMixin, TestCase):

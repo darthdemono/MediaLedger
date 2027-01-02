@@ -1,3 +1,4 @@
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 
@@ -6,6 +7,8 @@ from app.models import TV, Item, Movie
 from catalog.models import ExternalId, Kind, Work
 from ownership import jellyfin, state
 from ownership.models import Availability
+
+pytestmark = pytest.mark.white_box
 
 
 class JellyfinMirrorTests(TestCase):

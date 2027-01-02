@@ -1,11 +1,14 @@
 from datetime import UTC, datetime
 from unittest.mock import patch
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
 from app import tracking
 from app.models import TV, Episode, Item, MediaTypes, Season, Sources, Status
+
+pytestmark = pytest.mark.white_box
 
 
 @patch("app.providers.services.get_media_metadata")

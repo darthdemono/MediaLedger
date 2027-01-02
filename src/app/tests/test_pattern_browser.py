@@ -13,6 +13,7 @@ import threading
 from datetime import timedelta
 from unittest import mock
 
+import pytest
 import requests
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -33,6 +34,8 @@ from ledger.models import Experience, Opinion
 from listens import ingest
 from listens.models import Artist, Release, Track
 from lists.models import CustomList, CustomListItem
+
+pytestmark = pytest.mark.black_box
 
 WIDTHS = (1400, 390)
 OK, BAD_REQUEST = 200, 400

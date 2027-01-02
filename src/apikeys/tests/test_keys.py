@@ -8,6 +8,7 @@ from datetime import timedelta
 from io import StringIO
 from unittest import mock
 
+import pytest
 from django.core.management import call_command
 from django.test import Client, TestCase
 from django.utils import timezone
@@ -15,6 +16,8 @@ from django.utils import timezone
 from apikeys.models import ApiKey
 from apikeys.scopes import DEFAULT_SCOPES
 from users.models import User
+
+pytestmark = pytest.mark.black_box
 
 KEY_RE = re.compile(r"^mlk_[0-9a-f]{8}_[A-Za-z0-9_-]{32}$")
 

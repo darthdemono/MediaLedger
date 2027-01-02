@@ -1,5 +1,6 @@
 from unittest import mock
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -8,6 +9,8 @@ from app.models import TV, Game, Item, Manga, MediaTypes, Season, Sources, Statu
 from app.templatetags import app_tags
 from listens.models import Artist
 from ownership.models import Entitlement
+
+pytestmark = pytest.mark.black_box
 
 
 class MissedAsksTests(TestCase):

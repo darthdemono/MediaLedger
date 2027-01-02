@@ -3,6 +3,7 @@
 from datetime import timedelta
 from unittest.mock import patch
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.test import TestCase
@@ -19,6 +20,8 @@ from relations import map as tree_map
 from relations.models import Franchise, FranchiseMembership, Relation
 from sports import services as sports
 from sports.models import Follow
+
+pytestmark = pytest.mark.black_box
 
 
 class SecondIdeaTests(TestCase):

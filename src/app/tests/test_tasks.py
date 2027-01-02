@@ -1,11 +1,14 @@
 from datetime import timedelta
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from app.models import UserMessage, UserMessageLevel
 from app.tasks import cleanup_user_messages
+
+pytestmark = pytest.mark.white_box
 
 
 class CleanupUserMessagesTaskTests(TestCase):

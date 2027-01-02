@@ -1,5 +1,6 @@
 """Tests for the Jellyfin watch-history importer."""
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.utils import timezone
@@ -8,6 +9,8 @@ from app.models import Item
 from integrations.imports import jellyfin
 from integrations.imports.helpers import MediaImportError
 from integrations.models import Removed
+
+pytestmark = pytest.mark.white_box
 
 
 class JellyfinImportTests(TestCase):

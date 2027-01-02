@@ -6,6 +6,7 @@ import time
 from datetime import timedelta
 from pathlib import Path
 
+import pytest
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.test import TestCase
@@ -16,6 +17,8 @@ from app.activity import recent
 from app.models import Game, Item
 from listens import playtime
 from listens.models import NowPlaying
+
+pytestmark = pytest.mark.white_box
 
 WATCHER = Path(settings.BASE_DIR).parent / "tools" / "ml-game-watcher.py"
 

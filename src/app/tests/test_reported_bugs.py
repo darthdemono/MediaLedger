@@ -3,6 +3,7 @@
 import json
 from decimal import Decimal
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -11,6 +12,8 @@ from app.forms import get_form_class, stored_score
 from app.models import Game, Item, MediaTypes, Sources, Status
 from catalog.models import Kind, Work
 from relations.models import Relation
+
+pytestmark = pytest.mark.black_box
 
 
 def _game(user, media_id, title, **fields):

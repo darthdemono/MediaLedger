@@ -1,5 +1,6 @@
 """Friends, plans and comments: who can see and change what."""
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -7,6 +8,8 @@ from django.urls import reverse
 from catalog.models import Kind, Work
 from social import access
 from social.models import Comment, SharedPlan
+
+pytestmark = pytest.mark.black_box
 
 
 def make(name):

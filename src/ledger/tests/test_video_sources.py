@@ -1,9 +1,12 @@
 from unittest import mock
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 
 from ledger import video
+
+pytestmark = pytest.mark.white_box
 
 
 class VideoSourceTests(TestCase):

@@ -2,12 +2,15 @@
 
 from unittest.mock import patch
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
 from app import config
 from app.models import Anime, Item, MediaTypes, Season, Sources, Status
+
+pytestmark = pytest.mark.black_box
 
 
 class Rewatching(TestCase):

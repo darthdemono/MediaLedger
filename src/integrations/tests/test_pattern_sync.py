@@ -14,6 +14,7 @@ from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -53,6 +54,8 @@ from listens import editing, games_live
 from listens.ingest import record
 from listens.models import Listen, NowPlaying
 from ownership.jellyfin import list_available
+
+pytestmark = pytest.mark.black_box
 
 MOCK = Path(__file__).resolve().parent / "mock_data"
 

@@ -1,5 +1,6 @@
 """Link-only sharing, wider comments, list extras, feed, reactions and reminders."""
 
+import pytest
 from django.urls import reverse
 from django.utils import timezone
 
@@ -12,6 +13,8 @@ from social import access, privacy, wants
 from social.models import Comment, Notification, Reaction, SharedPlan
 from social.tasks import plan_reminders
 from social.tests.test_sharing import Base
+
+pytestmark = pytest.mark.black_box
 
 
 class LinkAndHoldingTests(Base):

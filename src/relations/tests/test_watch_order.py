@@ -1,3 +1,4 @@
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -6,6 +7,8 @@ from django.utils import timezone
 from catalog.models import Kind, Work
 from relations import map as tree_map
 from relations.models import Franchise, FranchiseMembership, Relation
+
+pytestmark = pytest.mark.black_box
 
 
 class WatchOrderTests(TestCase):

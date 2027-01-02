@@ -2,12 +2,15 @@
 
 from unittest import mock
 
+import pytest
 from django.test import TestCase
 from django.urls import reverse
 
 from app import anime_format
 from app.models import Anime, Item, MediaTypes, Sources, Status
 from users.models import User
+
+pytestmark = pytest.mark.black_box
 
 
 class AnimeFormatTests(TestCase):

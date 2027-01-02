@@ -2,6 +2,7 @@
 
 import json
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
@@ -9,6 +10,8 @@ from catalog.models import ExternalId, Kind, Work
 from ledger import mcp_rpc, video
 from ledger.models import Progress
 from relations.models import Relation
+
+pytestmark = pytest.mark.black_box
 
 INFO = {
     "title": "A talk",

@@ -2,11 +2,14 @@ import csv
 from io import StringIO
 from xml.etree import ElementTree as ET
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
 from app.models import Anime, Item, MediaTypes, Movie, Sources, Status
+
+pytestmark = pytest.mark.black_box
 
 
 class ExportServiceTests(TestCase):

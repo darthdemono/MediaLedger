@@ -1,6 +1,9 @@
+import pytest
 from django.test import SimpleTestCase
 
 from integrations.webhooks import anime_mappings
+
+pytestmark = pytest.mark.white_box
 
 MAPPING = {
     "tvdb_show:1:s2": {"mal:61967": {"1-11": "1-11"}},

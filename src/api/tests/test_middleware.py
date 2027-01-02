@@ -1,7 +1,10 @@
+import pytest
 from django.http import HttpResponse
 from django.test import RequestFactory, SimpleTestCase, override_settings
 
 from api.middleware import ApiJsonErrorMiddleware
+
+pytestmark = pytest.mark.black_box
 
 
 class ApiJsonErrorMiddlewareTests(SimpleTestCase):

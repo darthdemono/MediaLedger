@@ -1,3 +1,4 @@
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -5,6 +6,8 @@ from django.urls import reverse
 from app.models import Item, MediaTypes, Movie, Sources, Status
 from catalog.backfill import work_for_item
 from social import privacy
+
+pytestmark = pytest.mark.black_box
 
 
 class OnlyMeTests(TestCase):

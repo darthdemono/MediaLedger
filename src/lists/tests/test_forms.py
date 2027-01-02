@@ -1,7 +1,10 @@
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
 from lists.forms import CustomListForm
+
+pytestmark = pytest.mark.white_box
 
 
 class CustomListFormTest(TestCase):

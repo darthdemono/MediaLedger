@@ -1,6 +1,7 @@
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
 from django.conf import settings
 from django.core.cache import cache
 from django.test import TestCase, override_settings
@@ -16,6 +17,8 @@ from app.providers import (
     tmdb,
 )
 from app.tests.hardcover_limit import hardcover_or_skip
+
+pytestmark = pytest.mark.white_box
 
 mock_path = Path(__file__).resolve().parent.parent / "mock_data"
 

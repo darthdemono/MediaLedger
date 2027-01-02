@@ -2,6 +2,7 @@
 
 import logging
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -11,6 +12,8 @@ from apikeys.auth import resolve_key
 from apikeys.models import ApiKey
 from apikeys.redact import RedactKeys
 from apikeys.scopes import CALENDAR_SCOPE
+
+pytestmark = pytest.mark.black_box
 
 FEEDS = ("download_calendar", "ml_plans_ics")
 

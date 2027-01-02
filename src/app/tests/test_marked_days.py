@@ -1,5 +1,6 @@
 from datetime import date
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
@@ -7,6 +8,8 @@ from app import overview
 from app.models import Game, Item, MediaTypes, Sources, Status
 from catalog.backfill import work_for_item
 from gameplay.models import Run
+
+pytestmark = pytest.mark.white_box
 
 
 class MarkedDayTests(TestCase):

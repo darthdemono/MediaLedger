@@ -2,6 +2,7 @@
 
 from unittest.mock import patch
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser
 from django.db import connection
@@ -16,6 +17,8 @@ from ledger.models import Experience, Opinion
 from lists.models import CustomList
 from social import access, privacy
 from social.models import EntryShare, FriendGroup, ListShare, PlanRsvp, SharedPlan
+
+pytestmark = pytest.mark.black_box
 
 
 def make(name, **extra):

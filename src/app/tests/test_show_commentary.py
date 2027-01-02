@@ -1,10 +1,13 @@
 from unittest import mock
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
 from app.models import TV, Item, MediaTypes, Season, Sources, Status
+
+pytestmark = pytest.mark.black_box
 
 
 class ShowCommentaryTests(TestCase):

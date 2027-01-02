@@ -1,5 +1,6 @@
 """A visitor gets the owner's pages to read: no forms, nothing private."""
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -9,6 +10,8 @@ from app.models import Item, MediaTypes, Movie, Sources, Status
 from app.public import _public_art
 from listens.ingest import record
 from listens.models import Take, Track
+
+pytestmark = pytest.mark.black_box
 
 
 class ReadOnlyTests(TestCase):

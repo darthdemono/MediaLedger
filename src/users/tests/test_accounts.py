@@ -1,10 +1,13 @@
 import io
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
 from PIL import Image
+
+pytestmark = pytest.mark.black_box
 
 
 class AccountTests(TestCase):

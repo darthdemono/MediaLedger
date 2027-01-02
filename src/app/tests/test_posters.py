@@ -1,9 +1,12 @@
 import tempfile
 from unittest import mock
 
+import pytest
 from django.test import TestCase, override_settings
 
 from app import posters
+
+pytestmark = pytest.mark.black_box
 
 
 class PosterCacheTests(TestCase):

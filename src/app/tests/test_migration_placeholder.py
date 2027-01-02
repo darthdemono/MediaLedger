@@ -1,11 +1,14 @@
 import importlib
 
+import pytest
 from django.apps import apps
 from django.conf import settings
 from django.contrib.staticfiles import finders
 from django.test import SimpleTestCase, TestCase
 
 from app.models import Item, MediaTypes, Sources
+
+pytestmark = pytest.mark.white_box
 
 migration_module = importlib.import_module(
     "app.migrations.0085_local_image_placeholder",

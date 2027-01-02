@@ -4,6 +4,7 @@ from io import BytesIO, StringIO
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+import pytest
 import requests
 from django.contrib.auth import get_user_model
 from django.test import TestCase
@@ -21,6 +22,8 @@ from app.tests.hardcover_limit import hardcover_or_skip
 from integrations.imports import (
     goodreads,
 )
+
+pytestmark = pytest.mark.white_box
 
 mock_path = Path(__file__).resolve().parent.parent / "mock_data"
 app_mock_path = (

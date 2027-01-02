@@ -1,3 +1,4 @@
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.utils import timezone
@@ -5,6 +6,8 @@ from django.utils import timezone
 from catalog.models import Kind, Work
 from ownership import state
 from ownership.models import Availability, Entitlement, Possession
+
+pytestmark = pytest.mark.white_box
 
 
 class OwnershipTests(TestCase):

@@ -1,6 +1,7 @@
 from datetime import timedelta
 from unittest import mock
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -13,6 +14,8 @@ from catalog.models import Kind, Work
 from events import alerts
 from ownership.models import Entitlement
 from users import preferences
+
+pytestmark = pytest.mark.black_box
 
 
 class IdeasBatchTests(TestCase):

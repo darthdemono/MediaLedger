@@ -1,5 +1,6 @@
 """Saving an entry today is not the same as watching it today."""
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.utils import timezone
@@ -7,6 +8,8 @@ from django.utils import timezone
 from app import activity
 from app.models import TV, Episode, Item, MediaTypes, Season, Sources, Status
 from app.tracking import note_today
+
+pytestmark = pytest.mark.white_box
 
 
 class WatchedTodayTests(TestCase):

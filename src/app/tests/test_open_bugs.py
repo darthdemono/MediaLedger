@@ -2,6 +2,7 @@
 
 from decimal import Decimal
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
@@ -14,6 +15,8 @@ from ledger.models import Opinion
 from listens import stats
 from listens.models import Artist, Listen, Take
 from relations.models import Relation
+
+pytestmark = pytest.mark.black_box
 
 
 class OpenBugs(TestCase):

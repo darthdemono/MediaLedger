@@ -1,3 +1,4 @@
+import pytest
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.test import TestCase
@@ -14,6 +15,8 @@ from app.models import (
 )
 from app.templatetags import app_tags
 from users.forms import UserUpdateForm
+
+pytestmark = pytest.mark.black_box
 
 
 class MediaListViewTests(TestCase):

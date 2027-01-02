@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from http import HTTPStatus
 from urllib.parse import urljoin, urlsplit
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.core.signals import got_request_exception
 from django.test import TestCase
@@ -33,6 +34,8 @@ from ledger import backfill as ledger_backfill
 from listens.ingest import record
 from listens.models import Note, Take
 from lists.models import CustomList
+
+pytestmark = pytest.mark.black_box
 
 TITLE = "A" * 180 + ' "quoted" <script>x</script> & %s {{ x }} ékezet 漢字 🎮'
 NOTES = "||hidden|| | a | b |\n|---|\n\n```unclosed\n> quote [link](javascript:x) " * 3

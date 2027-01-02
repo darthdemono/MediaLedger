@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import pytest
 from django.test import TestCase
 
 from app.models import (
@@ -7,6 +8,8 @@ from app.models import (
     MediaTypes,
     Sources,
 )
+
+pytestmark = pytest.mark.white_box
 
 mock_path = Path(__file__).resolve().parent.parent / "mock_data"
 

@@ -1,6 +1,7 @@
 from datetime import date, datetime
 from unittest.mock import patch
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -10,6 +11,8 @@ from ledger.models import SavedView
 from listens import navidrome_sync
 from listens.ingest import record
 from listens.models import Take, Track
+
+pytestmark = pytest.mark.black_box
 
 
 def fake_navidrome(path, **params):

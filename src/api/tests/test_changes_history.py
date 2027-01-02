@@ -1,5 +1,9 @@
+import pytest
+
 from .base import YamtrackApiTestCase
 from .helpers import check_changes_history_entry_structure, check_pagination_structure
+
+pytestmark = pytest.mark.white_box
 
 
 class ChangesHistoryTests(YamtrackApiTestCase):

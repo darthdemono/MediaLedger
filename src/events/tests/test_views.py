@@ -2,6 +2,7 @@ import calendar
 from datetime import date, timedelta
 from unittest.mock import patch
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.contrib.messages import get_messages
 from django.test import TestCase
@@ -13,6 +14,8 @@ from apikeys.scopes import CALENDAR_SCOPE
 from app.models import Item, MediaTypes, Sources
 from events.models import Event
 from users.models import WeekStartDayChoices
+
+pytestmark = pytest.mark.black_box
 
 
 class CalendarViewTests(TestCase):

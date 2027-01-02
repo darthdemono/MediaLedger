@@ -1,11 +1,14 @@
 from unittest.mock import patch
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 
 from app.models import Game
 from integrations.imports import steam
 from ownership.models import Entitlement
+
+pytestmark = pytest.mark.white_box
 
 GAMES = {
     "response": {

@@ -1,5 +1,6 @@
 from unittest.mock import patch
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -18,6 +19,8 @@ from app.models import (
 )
 from events.models import Event
 from users.models import HomeSortChoices
+
+pytestmark = pytest.mark.black_box
 
 
 class HomeViewTests(TestCase):

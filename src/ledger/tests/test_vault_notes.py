@@ -1,6 +1,7 @@
 import io
 import zipfile
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
@@ -8,6 +9,8 @@ from app.models import Item, Movie, Sources, Status
 from catalog.backfill import work_for_item
 from ledger import vault
 from ledger.models import Progress
+
+pytestmark = pytest.mark.white_box
 
 
 def rewrite(data, old, new):

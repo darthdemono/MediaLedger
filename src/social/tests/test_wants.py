@@ -2,6 +2,7 @@
 
 from io import StringIO
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import TestCase
@@ -14,6 +15,8 @@ from ledger.models import Progress
 from ownership import standing
 from ownership.models import Entitlement, Possession
 from social import wants
+
+pytestmark = pytest.mark.black_box
 
 
 def _work(kind=Kind.GAME, title="Hades", media_type="game", media_id="1"):

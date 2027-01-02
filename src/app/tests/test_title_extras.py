@@ -2,6 +2,7 @@ from datetime import UTC, datetime, timedelta
 from io import BytesIO
 from unittest import mock
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -27,6 +28,8 @@ from catalog.backfill import work_for_item
 from catalog.models import Kind, Work
 from listens.models import Artist, Listen
 from relations.models import Relation
+
+pytestmark = pytest.mark.black_box
 
 
 def item(media_type, media_id="1", title="T", **extra):

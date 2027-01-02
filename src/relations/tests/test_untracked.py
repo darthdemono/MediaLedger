@@ -1,11 +1,14 @@
 from unittest import mock
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
 from app.models import Item, Movie
 from app.providers import services
+
+pytestmark = pytest.mark.black_box
 
 
 class UntrackedTitleTests(TestCase):

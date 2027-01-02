@@ -1,3 +1,4 @@
+import pytest
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.test import TestCase
@@ -14,6 +15,8 @@ from app.models import (
     Sources,
     Status,
 )
+
+pytestmark = pytest.mark.black_box
 
 
 class CreateEntryViewTests(TestCase):

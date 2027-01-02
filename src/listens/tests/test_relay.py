@@ -3,11 +3,14 @@
 import json
 from unittest import mock
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 
 from listens import relay
 from listens.models import Listen
+
+pytestmark = pytest.mark.black_box
 
 ITEM = {
     "listened_at": 1796000000,

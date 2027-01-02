@@ -1,6 +1,7 @@
 from datetime import timedelta
 from decimal import Decimal
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -12,6 +13,8 @@ from ledger.models import Fit
 from ledger.services import log_experience
 from ownership import spending
 from ownership.models import Entitlement, Possession, Subscription
+
+pytestmark = pytest.mark.black_box
 
 
 class SpendingTests(TestCase):

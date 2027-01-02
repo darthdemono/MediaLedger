@@ -1,5 +1,6 @@
 from unittest import mock
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.core import signing
 from django.core.cache import cache
@@ -9,6 +10,8 @@ from django.urls import reverse
 from app.models import Item, MediaTypes, Movie, Sources, Status
 from social import guest
 from social.models import GiftClaim, GuestRating
+
+pytestmark = pytest.mark.black_box
 
 
 class GuestTests(TestCase):

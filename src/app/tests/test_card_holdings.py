@@ -1,5 +1,6 @@
 """List cards and rows say what the owner holds, and only to the owner."""
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -7,6 +8,8 @@ from django.urls import reverse
 from app.models import Game, Item
 from catalog.models import Kind, Work
 from ownership.models import Entitlement
+
+pytestmark = pytest.mark.black_box
 
 
 class CardHoldings(TestCase):

@@ -8,6 +8,7 @@ from io import StringIO
 from pathlib import Path
 from unittest import mock, skipUnless
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import RequestFactory, TestCase, override_settings
@@ -15,6 +16,8 @@ from django.test import RequestFactory, TestCase, override_settings
 from app import share_card
 from listens import lyrics, pages_lyrics, video
 from listens.models import Note, Take, Track
+
+pytestmark = pytest.mark.black_box
 
 LINES = [[0.0, "first line"], [2.0, ""], [4.0, "a much longer line " * 5]]
 

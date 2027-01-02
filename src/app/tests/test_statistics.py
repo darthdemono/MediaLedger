@@ -1,6 +1,7 @@
 import datetime
 from unittest.mock import MagicMock, patch
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.utils import translation
@@ -18,6 +19,8 @@ from app.models import (
     Status,
 )
 from users.models import WeekStartDayChoices
+
+pytestmark = pytest.mark.white_box
 
 User = get_user_model()
 

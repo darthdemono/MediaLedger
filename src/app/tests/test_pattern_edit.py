@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime
 
+import pytest
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.messages import get_messages
@@ -19,6 +20,8 @@ from app.tests.pattern_fixtures import (
     offline,
     rolled_back,
 )
+
+pytestmark = pytest.mark.black_box
 
 DAY = datetime(2024, 3, 5, 12, 30, tzinfo=UTC)
 LATER = datetime(2024, 4, 6, 18, 0, tzinfo=UTC)

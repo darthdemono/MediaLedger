@@ -1,8 +1,11 @@
 """Book taxonomy classification."""
 
+import pytest
 from django.test import SimpleTestCase
 
 from catalog import taxonomy
+
+pytestmark = pytest.mark.white_box
 
 
 class Classify(SimpleTestCase):

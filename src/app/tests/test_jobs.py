@@ -1,9 +1,12 @@
 import json
 
+import pytest
 from django.test import TestCase, override_settings
 from django_celery_results.models import TaskResult
 
 from config import jobs
+
+pytestmark = pytest.mark.white_box
 
 
 @jobs.shared_task(name="Test add")

@@ -1,11 +1,14 @@
 from unittest import mock
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
 from catalog.models import BookDetail, Work
 from ledger import lookup
+
+pytestmark = pytest.mark.black_box
 
 ARXIV = b"""<feed xmlns="http://www.w3.org/2005/Atom"><entry>
 <title>A

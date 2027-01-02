@@ -1,12 +1,15 @@
 from datetime import timedelta
 from unittest import mock
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from listens import ingest, outbox
 from listens.models import Outbound
+
+pytestmark = pytest.mark.white_box
 
 KEYS = {
     "LISTENBRAINZ_TOKEN": "t",

@@ -1,11 +1,14 @@
 """The preferences list and the time unit preference."""
 
+import pytest
 from django.test import TestCase
 from django.urls import reverse
 
 from app import formatters
 from app.templatetags.app_tags import hours_for
 from users.models import DateFormatChoices, User
+
+pytestmark = pytest.mark.black_box
 
 
 class TimeUnitTests(TestCase):

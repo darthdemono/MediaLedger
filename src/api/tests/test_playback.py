@@ -1,10 +1,13 @@
 """Plugin playback API (/api/v1/playback/) and video scope enforcement."""
 
+import pytest
 from django.test import TestCase
 
 from apikeys.models import ApiKey
 from listens import live
 from users.models import User
+
+pytestmark = pytest.mark.black_box
 
 
 class PlaybackApiTests(TestCase):

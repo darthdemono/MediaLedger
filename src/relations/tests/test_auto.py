@@ -2,11 +2,14 @@
 
 from unittest import mock
 
+import pytest
 from django.test import TestCase
 
 from catalog.models import ExternalId, Kind, Work
 from relations import nesting, series, tasks
 from relations.models import Franchise, FranchiseMembership, RelationCheck
+
+pytestmark = pytest.mark.black_box
 
 
 class AutoTests(TestCase):

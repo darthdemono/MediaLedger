@@ -1,6 +1,9 @@
+import pytest
 from django.test import SimpleTestCase
 
 from users import stylesheet
+
+pytestmark = pytest.mark.white_box
 
 
 class PresetTests(SimpleTestCase):

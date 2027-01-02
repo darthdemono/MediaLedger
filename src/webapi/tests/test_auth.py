@@ -2,9 +2,12 @@
 
 import json
 
+import pytest
 from django.test import Client
 
 from webapi.tests.support import BASE, PASSWORD, WebApiCase, bearer
+
+pytestmark = pytest.mark.black_box
 
 READS = (
     ("listens", "listens:read"),

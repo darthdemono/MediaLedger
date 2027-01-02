@@ -1,10 +1,13 @@
 from datetime import UTC, datetime
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
 
 from apikeys.models import ApiKey
 from listens.models import Listen, NowPlaying
+
+pytestmark = pytest.mark.black_box
 
 STAMP = int(datetime(2026, 1, 2, 12, tzinfo=UTC).timestamp())
 

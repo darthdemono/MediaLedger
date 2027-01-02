@@ -1,10 +1,13 @@
 import datetime
 from unittest.mock import patch
 
+import pytest
 from django.test import TestCase
 from django.utils import timezone
 
 from app import statistics
+
+pytestmark = pytest.mark.white_box
 
 
 @patch("app.statistics.timezone.localdate", return_value=datetime.date(2028, 2, 29))

@@ -2,7 +2,11 @@
 
 import json
 
+import pytest
+
 from webapi.tests.support import BASE, WebApiCase
+
+pytestmark = pytest.mark.black_box
 
 
 class ExportTests(WebApiCase):

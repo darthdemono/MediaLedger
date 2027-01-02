@@ -1,8 +1,11 @@
 from unittest import mock
 
+import pytest
 from django.test import SimpleTestCase
 
 from gameplay import achievements
+
+pytestmark = pytest.mark.white_box
 
 
 class SteamRarityTests(SimpleTestCase):

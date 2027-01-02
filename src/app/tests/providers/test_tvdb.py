@@ -1,8 +1,11 @@
 from unittest.mock import patch
 
+import pytest
 from django.test import TestCase, override_settings
 
 from app.providers import tvdb
+
+pytestmark = pytest.mark.white_box
 
 
 class TVDBProviderTests(TestCase):

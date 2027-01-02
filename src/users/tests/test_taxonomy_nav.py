@@ -1,3 +1,4 @@
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -12,6 +13,8 @@ from integrations.imports.mal import MyAnimeListImporter
 from ledger import navigation
 from ledger.models import Experience
 from sports.models import Event, Follow
+
+pytestmark = pytest.mark.black_box
 
 
 def _track(user, model, media_type, title, **extra):

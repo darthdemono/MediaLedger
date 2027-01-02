@@ -1,10 +1,13 @@
 """A launcher's short name finds the game you track."""
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
 from app.models import Game, Item, MediaTypes, Sources, Status
 from listens import playtime
+
+pytestmark = pytest.mark.white_box
 
 
 class TrackedTitle(TestCase):

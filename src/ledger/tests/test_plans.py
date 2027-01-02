@@ -3,6 +3,7 @@
 import json
 from io import StringIO
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.core.management.base import CommandError
@@ -10,6 +11,8 @@ from django.test import TestCase
 
 from catalog.models import Kind, Work
 from ledger.models import Progress
+
+pytestmark = pytest.mark.black_box
 
 
 def ml(*args):

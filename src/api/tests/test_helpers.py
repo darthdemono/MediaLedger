@@ -1,8 +1,11 @@
+import pytest
 from django.test import SimpleTestCase
 
 from api.exceptions import ApiError
 from api.helpers import validate_media_path
 from app.models import MediaTypes, Sources
+
+pytestmark = pytest.mark.white_box
 
 
 class ValidateMediaPathTests(SimpleTestCase):

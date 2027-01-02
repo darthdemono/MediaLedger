@@ -1,9 +1,12 @@
 """Named listening periods."""
 
+import pytest
 from django.test import SimpleTestCase
 from django.utils import timezone
 
 from listens.stats import since_period
+
+pytestmark = pytest.mark.white_box
 
 
 class PeriodTests(SimpleTestCase):

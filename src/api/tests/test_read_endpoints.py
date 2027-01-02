@@ -1,3 +1,4 @@
+import pytest
 from django.urls import reverse
 from django.utils import timezone
 
@@ -9,6 +10,8 @@ from relations.models import Franchise, FranchiseMembership, Relation
 
 from .base import YamtrackApiTestCase
 from .schema_validation import assert_response_matches_schema
+
+pytestmark = pytest.mark.black_box
 
 
 class ReadEndpointTests(YamtrackApiTestCase):

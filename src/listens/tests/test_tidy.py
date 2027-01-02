@@ -1,6 +1,7 @@
 from datetime import timedelta
 from io import StringIO
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import TestCase
@@ -8,6 +9,8 @@ from django.utils import timezone
 
 from listens import entities, ingest, stats
 from listens.models import Listen
+
+pytestmark = pytest.mark.black_box
 
 
 class CreditTests(TestCase):

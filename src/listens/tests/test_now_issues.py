@@ -3,6 +3,7 @@
 from datetime import UTC, datetime
 from unittest import mock
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.test import TestCase, override_settings
@@ -11,6 +12,8 @@ from django.urls import reverse
 from integrations.models import ProviderKey
 from listens import games_live, live, lyrics, tasks
 from listens.models import Listen, ListenSource
+
+pytestmark = pytest.mark.black_box
 
 
 def _item(title, artist, source):

@@ -2,6 +2,7 @@
 
 from unittest.mock import patch
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -12,6 +13,8 @@ from catalog.models import BookDetail, Kind, Work
 from ledger import services
 from ledger.models import Plan
 from social.models import EntryShare
+
+pytestmark = pytest.mark.black_box
 
 
 class BulkPageTests(TestCase):

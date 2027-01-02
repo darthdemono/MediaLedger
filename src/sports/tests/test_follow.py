@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime
 
+import pytest
 import requests
 from django.contrib.auth import get_user_model
 from django.test import TestCase
@@ -11,6 +12,8 @@ from apikeys.models import ApiKey
 from apikeys.scopes import CALENDAR_SCOPE
 from sports import fixtures, services
 from sports.models import Event, Follow
+
+pytestmark = pytest.mark.black_box
 
 WHEN = datetime(2026, 12, 20, 19, 30, tzinfo=UTC)
 ROW = {

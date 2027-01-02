@@ -2,6 +2,7 @@ import json
 import tempfile
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import TestCase
@@ -10,6 +11,8 @@ from django.urls import reverse
 from listens import importers, parsers
 from listens.ingest import record
 from listens.models import Listen
+
+pytestmark = pytest.mark.black_box
 
 T0 = datetime(2026, 1, 2, 12, 0, 0, tzinfo=UTC)
 

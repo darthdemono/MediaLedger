@@ -1,10 +1,13 @@
 import json
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from ownership import heroic
+
+pytestmark = pytest.mark.black_box
 
 
 class HeroicTests(TestCase):

@@ -1,11 +1,14 @@
 """Works, diary, wants, copies, events and exports over the REST API."""
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 from rest_framework.test import APITestCase
 
 from catalog.models import Kind, Work
 from ownership.models import Possession
+
+pytestmark = pytest.mark.black_box
 
 
 class WorksApiTests(APITestCase):

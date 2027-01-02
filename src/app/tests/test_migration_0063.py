@@ -1,10 +1,13 @@
 import importlib
 
+import pytest
 from django.apps import apps
 from django.conf import settings
 from django.test import TestCase
 
 from app.models import Item, MediaTypes, Sources
+
+pytestmark = pytest.mark.white_box
 
 migration_module = importlib.import_module(
     "app.migrations.0063_season_image_fallback_to_tv",

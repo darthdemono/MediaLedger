@@ -3,10 +3,13 @@ import zoneinfo
 from datetime import datetime
 from unittest.mock import Mock, patch
 
+import pytest
 from django.test import TestCase
 from django_celery_beat.models import CrontabSchedule, PeriodicTask
 
 from users import helpers
+
+pytestmark = pytest.mark.white_box
 
 
 class HelpersTest(TestCase):

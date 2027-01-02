@@ -1,5 +1,6 @@
 from types import SimpleNamespace
 
+import pytest
 from django.template import Context, Template
 from django.test import TestCase
 from django.utils import translation
@@ -7,6 +8,8 @@ from django.utils.dates import MONTHS, WEEKDAYS
 from django.utils.text import capfirst
 
 from users.models import DateFormatChoices
+
+pytestmark = pytest.mark.white_box
 
 
 class TemplateFiltersTagsTests(TestCase):

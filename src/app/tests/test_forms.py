@@ -1,3 +1,4 @@
+import pytest
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.test import TestCase
@@ -17,6 +18,8 @@ from app.forms import (
     TvForm,
 )
 from app.models import TV, Item, MediaTypes, Season, Sources, Status
+
+pytestmark = pytest.mark.white_box
 
 
 class BasicMediaForm(TestCase):

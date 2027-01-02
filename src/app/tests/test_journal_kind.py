@@ -4,12 +4,15 @@
 from datetime import UTC, datetime
 from unittest import mock
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
 from app import journal_kind
 from app.models import Item, MediaTypes, Movie, Sources, Status
+
+pytestmark = pytest.mark.black_box
 
 
 class ClassifyTests(TestCase):

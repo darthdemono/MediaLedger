@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 from io import BytesIO
 from unittest import mock
 
+import pytest
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
@@ -16,6 +17,8 @@ from catalog.models import Work
 from listens import covers, entities, importers, links, live, live_sources, now, parsers
 from listens.ingest import record
 from listens.models import Artist, Listen, Note, NowPlaying, Release, Take, Track
+
+pytestmark = pytest.mark.black_box
 
 T0 = datetime(2026, 3, 1, 12, 0, tzinfo=UTC)
 

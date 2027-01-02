@@ -1,6 +1,7 @@
 from datetime import timedelta
 from unittest.mock import MagicMock, patch
 
+import pytest
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import models
@@ -21,6 +22,8 @@ from events.notifications import (
     send_notifications,
     send_releases,
 )
+
+pytestmark = pytest.mark.white_box
 
 
 @override_settings(JOBS_EAGER=True)

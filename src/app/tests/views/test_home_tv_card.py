@@ -2,10 +2,13 @@
 
 from unittest import mock
 
+import pytest
 from django.template.loader import render_to_string
 from django.test import TestCase
 
 from app.models import MediaTypes, Status
+
+pytestmark = pytest.mark.white_box
 
 
 class HomeTvCardTests(TestCase):

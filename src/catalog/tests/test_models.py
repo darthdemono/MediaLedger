@@ -1,9 +1,12 @@
+import pytest
 from django.db import IntegrityError, transaction
 from django.test import TestCase
 
 from app.models import Item, MediaTypes, Sources
 from catalog import backfill, claims
 from catalog.models import Edition, ExternalId, Kind, Part, Work
+
+pytestmark = pytest.mark.white_box
 
 
 class CatalogTests(TestCase):

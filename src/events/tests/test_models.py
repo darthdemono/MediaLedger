@@ -1,6 +1,7 @@
 import datetime
 from zoneinfo import ZoneInfo
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.utils import timezone
@@ -18,6 +19,8 @@ from app.models import (
 )
 from events.calendar.helpers import date_parser
 from events.models import Event, SentinelDatetime
+
+pytestmark = pytest.mark.white_box
 
 
 class SentinelDatetimeTests(TestCase):

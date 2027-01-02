@@ -1,11 +1,14 @@
 from unittest import mock
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
 from app import breakdown
 from app.models import Anime, AnimeEpisode, AnimeLink, Item, MediaTypes, Status
+
+pytestmark = pytest.mark.black_box
 
 
 class PartRatingTests(TestCase):

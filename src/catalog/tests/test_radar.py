@@ -1,6 +1,7 @@
 from datetime import timedelta
 from unittest.mock import patch
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.test import TestCase, override_settings
@@ -8,6 +9,8 @@ from django.urls import reverse
 from django.utils import timezone
 
 from catalog.models import CreatorFollow, Credit, Work
+
+pytestmark = pytest.mark.black_box
 
 
 @override_settings(TMDB_API="test")

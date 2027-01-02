@@ -1,5 +1,6 @@
 """Select mode, inline cells, tags, saved views, backdrop and page budgets."""
 
+import pytest
 from django.test import TestCase
 from django.urls import reverse
 
@@ -8,6 +9,8 @@ from app.providers.tmdb import get_backdrop_url
 from catalog.models import Kind, Work
 from ledger.models import Opinion, Plan, SavedView
 from users.models import User
+
+pytestmark = pytest.mark.black_box
 
 
 class ListToolsTests(TestCase):

@@ -2,11 +2,14 @@ import sqlite3
 import tempfile
 from pathlib import Path
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 
 from listens import tasks
 from listens.models import Listen
+
+pytestmark = pytest.mark.white_box
 
 
 def navidrome_db(path):

@@ -4,6 +4,7 @@ import json
 from io import StringIO
 from unittest import mock
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.core.management.base import CommandError
@@ -13,6 +14,8 @@ from django.urls import reverse
 from catalog.models import Kind, Work
 from ledger import jsonl_export, upgrade
 from ledger.models import BackupRun, Progress
+
+pytestmark = pytest.mark.black_box
 
 
 class UpgradeTests(TestCase):

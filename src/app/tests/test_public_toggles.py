@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime
 
+import pytest
 from django.test import TestCase
 from django.urls import reverse
 
@@ -12,6 +13,8 @@ from ownership.models import Entitlement
 from social import privacy
 from social.models import Audience, EntryShare
 from users.models import User
+
+pytestmark = pytest.mark.black_box
 
 PAGES = {
     "home": "public_home",

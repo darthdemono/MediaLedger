@@ -1,8 +1,11 @@
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
 from app.models import UserMessage, UserMessageLevel
+
+pytestmark = pytest.mark.black_box
 
 
 class PersistentUserMessageViewTests(TestCase):

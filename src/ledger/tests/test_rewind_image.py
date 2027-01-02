@@ -1,3 +1,4 @@
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -5,6 +6,8 @@ from django.utils import timezone
 
 from catalog.models import Kind, Work
 from ledger.models import Experience
+
+pytestmark = pytest.mark.black_box
 
 
 class MonthRewindTests(TestCase):

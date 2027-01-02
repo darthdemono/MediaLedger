@@ -3,11 +3,14 @@
 from datetime import UTC, datetime
 from unittest import mock
 
+import pytest
 from django.test import TestCase
 
 from app import statistics
 from app.models import Item, MediaTypes, Season, Sources, Status
 from users.models import User
+
+pytestmark = pytest.mark.white_box
 
 
 class EpisodeRatingTests(TestCase):

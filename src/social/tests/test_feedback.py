@@ -2,6 +2,7 @@
 
 import json
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -9,6 +10,8 @@ from django.urls import reverse
 from app.models import Item
 from catalog.models import Kind, Work
 from social import wants
+
+pytestmark = pytest.mark.black_box
 
 
 class HtmxActions(TestCase):

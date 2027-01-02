@@ -1,6 +1,7 @@
 import datetime
 from unittest.mock import MagicMock, patch
 
+import pytest
 import requests
 from django.core.cache import cache
 from django.test import TestCase
@@ -17,6 +18,8 @@ from events.calendar.tv import (
 )
 from events.models import Event
 from events.tests.calendar.utils import CalendarFixturesMixin
+
+pytestmark = pytest.mark.white_box
 
 
 class CalendarTVTests(CalendarFixturesMixin, TestCase):

@@ -1,8 +1,11 @@
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
 from catalog.models import Kind, Work
 from social import privacy
+
+pytestmark = pytest.mark.white_box
 
 
 class LinkRevokeTests(TestCase):

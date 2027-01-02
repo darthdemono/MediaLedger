@@ -1,9 +1,12 @@
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
 from app.models import Item, Sources
 from lists.models import CustomList
+
+pytestmark = pytest.mark.black_box
 
 
 class RankedListTests(TestCase):

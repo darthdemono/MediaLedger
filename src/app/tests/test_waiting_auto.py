@@ -3,6 +3,7 @@
 from datetime import timedelta
 from unittest.mock import patch
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.utils import timezone
@@ -10,6 +11,8 @@ from django.utils import timezone
 from app import waiting
 from app.models import Anime, Item, MediaTypes, Sources, Status
 from events.models import Event
+
+pytestmark = pytest.mark.white_box
 
 
 @override_settings(TIME_ZONE="Europe/Budapest")  # a zone ahead of UTC

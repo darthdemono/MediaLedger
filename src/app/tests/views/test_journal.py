@@ -1,5 +1,6 @@
 import datetime
 
+import pytest
 from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.test import TestCase
@@ -16,6 +17,8 @@ from app.models import (
     Sources,
     Status,
 )
+
+pytestmark = pytest.mark.black_box
 
 
 class JournalViewTests(TestCase):

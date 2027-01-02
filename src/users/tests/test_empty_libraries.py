@@ -1,7 +1,10 @@
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
 from ledger import navigation
+
+pytestmark = pytest.mark.white_box
 
 
 class EmptyLibraryTests(TestCase):

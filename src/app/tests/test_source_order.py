@@ -1,5 +1,6 @@
 from unittest.mock import patch
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -7,6 +8,8 @@ from django.urls import reverse
 from app import config
 from app.models import MediaTypes, Sources
 from app.providers import services
+
+pytestmark = pytest.mark.black_box
 
 EMPTY = {"page": 1, "total_results": 0, "total_pages": 1, "results": []}
 

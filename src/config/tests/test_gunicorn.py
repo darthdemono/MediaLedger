@@ -1,7 +1,10 @@
 import sys
 from unittest import mock, skipIf
 
+import pytest
 from django.test import SimpleTestCase
+
+pytestmark = pytest.mark.white_box
 
 # gunicorn is not available on Windows
 if sys.platform != "win32":
