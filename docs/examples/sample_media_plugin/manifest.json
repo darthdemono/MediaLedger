@@ -1,0 +1,28 @@
+{
+  "id": "sample-media-service",
+  "name": "Sample Media Service",
+  "version": "1.0.0",
+  "description": "Reference template implementing the MediaLedger Media Service Plugin Contract.",
+  "capabilities": [
+    "list_library",
+    "pull_progress",
+    "push_progress",
+    "now_playing",
+    "fetch_art",
+    "search"
+  ],
+  "settings": [
+    {
+      "key": "url",
+      "label": "Server URL",
+      "type": "url",
+      "required": true
+    },
+    {
+      "key": "api_key",
+      "label": "API Key",
+      "type": "secret",
+      "required": true
+    }
+  ]
+}
