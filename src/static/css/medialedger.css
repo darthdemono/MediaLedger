@@ -483,6 +483,11 @@ button:not(:disabled), [role="button"], summary { cursor: pointer; }
 /* Canonical UI component primitives (prevents session-to-session drift). */
 .ml-page-title { font-size: 1.875rem; line-height: 2.25rem; font-weight: 700; margin-bottom: 0.5rem; }
 .ml-section-title { font-size: 1.25rem; line-height: 1.75rem; font-weight: 600; margin-bottom: 1rem; }
+.ml-panel {
+  background: var(--ml-surface, #2a2f35);
+  border-radius: var(--ml-radius, 0.5rem);
+  padding: 1.5rem;
+}
 .ml-input {
   width: 100%;
   background: var(--ml-raised, #39404b);

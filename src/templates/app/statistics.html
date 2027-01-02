@@ -94,7 +94,7 @@
   <div class="space-y-8">
     <!-- Statistics Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-8">
-      <div class="bg-[#2a2f35] rounded-lg p-6 flex items-center">
+      <div class="ml-panel flex items-center">
         <div class="bg-indigo-600/20 p-4 rounded-full mr-4">
           {% include "app/icons/states/completed.svg" with classes="w-8 h-8 text-indigo-400" %}
         </div>
@@ -109,7 +109,7 @@
           {% endif %}
         </div>
       </div>
-      <div class="bg-[#2a2f35] rounded-lg p-6 flex items-center">
+      <div class="ml-panel flex items-center">
         <div class="bg-sky-600/20 p-4 rounded-full mr-4">
           {% include "app/icons/states/in-progress.svg" with classes="w-8 h-8 text-sky-400" %}
         </div>
@@ -122,7 +122,7 @@
           {% endif %}
         </div>
       </div>
-      <div class="bg-[#2a2f35] rounded-lg p-6 flex items-center">
+      <div class="ml-panel flex items-center">
         <div class="bg-yellow-600/20 p-4 rounded-full mr-4">
           {% include "app/icons/ribbon.svg" with classes="w-8 h-8 text-yellow-400" %}
         </div>
@@ -137,7 +137,7 @@
           {% endif %}
         </div>
       </div>
-      <div class="bg-[#2a2f35] rounded-lg p-6 flex items-center">
+      <div class="ml-panel flex items-center">
         <div class="bg-emerald-600/20 p-4 rounded-full mr-4">
           {% include "app/icons/star.svg" with classes="w-8 h-8 text-emerald-400" %}
         </div>
@@ -158,7 +158,7 @@
 
     <!-- Consumption Section -->
     {% if consumption_stats %}
-      <div class="bg-[#2a2f35] rounded-lg p-6">
+      <div class="ml-panel">
         <h2 class="ml-section-title">{% trans "Consumption" %}</h2>
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
           {% for stat in consumption_stats %}
@@ -176,7 +176,7 @@
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
       <!-- Media Type Distribution Section -->
-      <div class="bg-[#2a2f35] rounded-lg p-6">
+      <div class="ml-panel">
         <h2 class="ml-section-title">{% trans "Media Type Distribution" %}</h2>
 
         {% if media_type_distribution.labels %}
@@ -195,7 +195,7 @@
       </div>
 
       <!-- Status Distribution Section -->
-      <div class="bg-[#2a2f35] rounded-lg p-6">
+      <div class="ml-panel">
         <h2 class="ml-section-title">{% trans "Status Distribution" %}</h2>
 
         {% if status_pie_chart_data.labels %}
@@ -214,7 +214,7 @@
       </div>
 
       <!-- Status Distribution by Media Type Section -->
-      <div class="bg-[#2a2f35] rounded-lg p-6">
+      <div class="ml-panel">
         <h2 class="ml-section-title">{% trans "Status Distribution by Media Type" %}</h2>
 
         {% if media_type_distribution.labels %}
@@ -235,7 +235,7 @@
       </div>
 
       <!-- Score Distribution by Media Type Section -->
-      <div class="bg-[#2a2f35] rounded-lg p-6">
+      <div class="ml-panel">
         <h2 class="ml-section-title">{% trans "Score Distribution by Media Type" %}</h2>
 
         {% if score_distribution.total_scored %}
@@ -259,7 +259,7 @@
         {% if people_stats.roles %}
           <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
             {% for group in people_stats.roles %}
-              <section class="bg-[#2a2f35] rounded-lg p-6 min-w-0">
+              <section class="ml-panel min-w-0">
                 <h2 class="ml-section-title">{{ group.label }}</h2>
                 <ul class="space-y-2 text-sm">
                   {% for row in group.rows %}
@@ -284,7 +284,7 @@
         {% if people_stats.countries or people_stats.languages or people_stats.decades %}
           <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
             {% if people_stats.countries %}
-              <section class="bg-[#2a2f35] rounded-lg p-6 min-w-0">
+              <section class="ml-panel min-w-0">
                 <h2 class="ml-section-title">{% trans "Countries" %}</h2>
                 <ul class="space-y-2 text-sm">
                   {% for row in people_stats.countries %}
@@ -303,7 +303,7 @@
             {% endif %}
 
             {% if people_stats.languages %}
-              <section class="bg-[#2a2f35] rounded-lg p-6 min-w-0">
+              <section class="ml-panel min-w-0">
                 <h2 class="ml-section-title">{% trans "Languages" %}</h2>
                 <ul class="space-y-2 text-sm">
                   {% for row in people_stats.languages %}
@@ -322,7 +322,7 @@
             {% endif %}
 
             {% if people_stats.decades %}
-              <section class="bg-[#2a2f35] rounded-lg p-6 min-w-0">
+              <section class="ml-panel min-w-0">
                 <h2 class="ml-section-title">{% trans "Decades" %}</h2>
                 <ul class="space-y-2 text-sm">
                   {% for d in people_stats.decades %}
@@ -343,7 +343,7 @@
     {% endif %}
 
     {% if episode_ratings %}
-      <div class="bg-[#2a2f35] rounded-lg p-6 mb-6">
+      <div class="ml-panel mb-6">
         <h2 class="text-xl font-semibold mb-1">{% trans "Episode ratings" %}</h2>
         <p class="text-sm text-gray-400 mb-4">{{ episode_ratings.count }} {% trans "episodes rated, average" %} {{ episode_ratings.average|score_text:user }}</p>
         <ul class="text-sm space-y-1">
@@ -352,7 +352,7 @@
       </div>
     {% endif %}
     <!-- Top Rated Media Section -->
-    <div class="bg-[#2a2f35] rounded-lg p-6">
+    <div class="ml-panel">
       <h2 class="ml-section-title">{% trans "Top Rated Media" %}</h2>
 
       {% if top_rated %}

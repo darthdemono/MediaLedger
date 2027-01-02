@@ -1,5 +1,5 @@
 {% if music.listens %}
-  <div class="bg-[#2a2f35] rounded-lg p-6 mb-8">
+  <div class="ml-panel mb-8">
     <div class="flex items-center justify-between mb-4">
       <h2 class="text-xl font-semibold">Music</h2>
       <a class="text-sm text-indigo-400 hover:underline" href="{% url 'ml_music' owner.username|default:user.username %}?period=all">Open music</a>

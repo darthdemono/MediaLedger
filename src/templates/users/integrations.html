@@ -16,23 +16,23 @@
   {% absolute_app_url emby_webhook_path as emby_webhook_url %}
   {% url 'kodi_webhook' request.user.token as kodi_webhook_path %}
   <div class="space-y-6">
-    <a href="{% url 'sync_settings' %}" class="block bg-[#2a2f35] rounded-lg p-6 hover:bg-[#313842]">
+    <a href="{% url 'sync_settings' %}" class="block ml-panel hover:bg-[#313842]">
       <h2 class="text-xl font-semibold">{% trans "Write back to other services" %}</h2>
       <p class="text-gray-400 text-sm mt-1">{% trans "Jellyfin, Trakt, Simkl, AniList, Last.fm and Navidrome. All off until you choose." %}</p>
     </a>
-    <div class="bg-[#2a2f35] rounded-lg p-6">
+    <div class="ml-panel">
       <h2 class="text-xl font-semibold">{% trans "Kodi" %}</h2>
       <p class="text-gray-400 text-sm mt-1 mb-2">{% trans "Point a Kodi webhook add-on here. It takes the same JSON as the Jellyfin webhook (Play and Stop)." %}</p>
       <input readonly type="text" value="{% absolute_app_url kodi_webhook_path %}" aria-label="{% trans 'Kodi webhook address' %}"
              class="w-full rounded-md bg-[#39404b] px-3 py-2 text-sm font-mono text-gray-300">
     </div>
     {% if user.is_superuser %}
-      <a href="{% url 'provider_keys' %}" class="block bg-[#2a2f35] rounded-lg p-6 hover:bg-[#313842]">
+      <a href="{% url 'provider_keys' %}" class="block ml-panel hover:bg-[#313842]">
         <h2 class="text-xl font-semibold">{% trans "Provider API keys" %}</h2>
         <p class="text-gray-400 text-sm mt-1">{% trans "Set the keys for TMDB, Steam, ComicVine and the other providers." %}</p>
       </a>
     {% endif %}
-    <div class="bg-[#2a2f35] rounded-lg p-6">
+    <div class="ml-panel">
       <div class="flex items-center mb-4">
         {% include "app/icons/padlock.svg" with classes="w-6 h-6 text-indigo-400 mr-3" %}
         <h2 class="text-xl font-semibold">{% trans "Token" %}</h2>
@@ -75,7 +75,7 @@
         </div>
       </div>
     </div>
-    <div class="bg-[#2a2f35] rounded-lg p-6">
+    <div class="ml-panel">
       <div class="flex items-center mb-4">
         {% include "app/icons/server.svg" with classes="w-6 h-6 text-indigo-400 mr-3" %}
         <h2 class="text-xl font-semibold">{% trans "Media Servers" %}</h2>
