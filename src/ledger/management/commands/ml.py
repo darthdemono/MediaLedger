@@ -20,6 +20,8 @@ from app import wrapped, wrapped_views
 from ledger import cli_web, mcp, plans
 from ledger.models import Plan
 from listens import cli_share
+from studio import export as studio_export
+from studio import layouts as studio_layouts
 
 CONTRACT = {
     "commands": {
@@ -45,6 +47,12 @@ CONTRACT = {
             "[--data layout=collage] [--data K=V]... --out FILE: the Wrapped page; "
             "fmt=png|json|csv|zip|mp4, hero=PATH, playlist=1, pictures=1, "
             "picture=KEY with file=PATH|hide=1|reset=1|lead=1"
+        ),
+        "studio": (
+            "ml studio --user U [--data layout=comment|music|list|milestone] "
+            "[--data title=...] [--data notes=...] [--data value=...] "
+            "[--data items=a,b] [--data K=V]... [--out FILE]: "
+            "list Studio layouts or render a card PNG"
         ),
     },
     "selector": ["kind=", "status=", "title~", "rating>=", "rating<=", "rating="],
@@ -212,11 +220,43 @@ class Command(BaseCommand):
         result = mcp.call_tool(user, "work_get", {"id": o["work_id"]})
         self._out("work", result)
 
+    def _studio(self, user, o):
+        params = dict(pair.split("=", 1) for pair in o["data"] if "=" in pair)
+        if not o["out"]:
+            return self._out("studio", {"layouts": sorted(studio_layouts.LAYOUTS)})
+        layout = params.pop("layout", "comment")
+        renderer = studio_layouts.LAYOUTS.get(layout)
+        if renderer is None:
+            self._fail("studio", f"Unknown layout: {layout}", 10)
+        title = params.pop("title", "")
+        notes = params.pop("notes", "")
+        meta = tuple(x.strip() for x in params.pop("meta", "").split(",") if x.strip())
+        if layout == "list":
+            items = [x.strip() for x in params.pop("items", "").split(",") if x.strip()]
+            image = renderer(title, items, user=user, params=params, subtitle=notes)
+        elif layout == "milestone":
+            value = params.pop("value", "")
+            image = renderer(
+                title, value, user=user, params=params, subtitle=notes, meta=meta
+            )
+        elif layout == "music":
+            image = renderer(title, notes=notes, user=user, params=params, meta=meta)
+        else:
+            media = studio_layouts._as_media(title, notes=notes, meta=meta)
+            image = renderer(media, user, params=params)
+        raw = studio_export.png_bytes(image)
+        Path(o["out"]).write_bytes(raw)
+        return self._out(
+            "studio", {"layout": layout, "out": o["out"], "bytes": len(raw)}
+        )
+
     def _run(self, action, user, o):
         if action == "web":
             self._out(action, cli_web.run(user, {**o, "target": o["plan_id"]}))
         elif action == "wrapped":
             self._wrapped(user, o)
+        elif action == "studio":
+            self._studio(user, o)
         elif action in ("card", "story"):
             self._out(action, cli_share.run(user, action, o))
         elif action == "audit":
