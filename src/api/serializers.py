@@ -482,8 +482,13 @@ class InfoSerializer(serializers.Serializer):
 
     @extend_schema_field(serializers.URLField())
     def get_frontend_url(self, obj):
-        """Return the base URL of the app, or the local one if it isn't set."""
-        return obj.BASE_URL or "http://localhost:8000"
+        """Return the base URL of the app, the first configured URL, or localhost."""
+        if obj.BASE_URL:
+            return obj.BASE_URL
+        urls = getattr(obj, "URLS", None) or []
+        if urls:
+            return urls[0]
+        return "http://localhost:8000"
 
 
 class PaginatedListsMinimizedResponseSerializer(serializers.Serializer):

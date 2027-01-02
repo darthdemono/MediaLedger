@@ -68,9 +68,9 @@ def _plan(user, args):
     if plan is None:
         msg = "Plan not found"
         raise plans.PlanError(msg, 3)
-    if args.get("approve") is not True:
-        msg = "Approval required: ask the user, then call again with approve=true"
-        raise plans.PlanError(msg, 8)
+    plans.require_confirmation(
+        plan, confirmed=args.get("approve") is True, surface="mcp"
+    )
     return plan
 
 
