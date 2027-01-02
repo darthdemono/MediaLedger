@@ -155,3 +155,27 @@ class SuwayomiSyncTests(TestCase):
         self.assertEqual(counts["chapters_marked"], 2)
         marked_ids = [c["variables"]["id"] for c in calls[1:]]
         self.assertEqual(marked_ids, [11, 12])
+
+    @override_settings(
+        SUWAYOMI_URL="http://suwayomi:4567",
+        SUWAYOMI_USERNAME="reader",
+        SUWAYOMI_PASSWORD="pw",  # noqa: S106
+    )
+    def test_simple_login_session_extracts_csrf_token(self):
+        """SIMPLE_LOGIN posts user, pass, and csrf-token to /login.html."""
+        session = mock.Mock()
+        session.cookies = {"JSESSIONID": "abc"}
+        session.get.return_value = mock.Mock(
+            ok=True,
+            text='<input type="hidden" name="csrf-token" value="tok-123"/>',
+        )
+        session.post.return_value = mock.Mock(status_code=303)
+        with mock.patch("integrations.suwayomi.requests.Session", return_value=session):
+            got = suwayomi._simple_login_session()
+        self.assertIs(got, session)
+        session.post.assert_called_once_with(
+            "http://suwayomi:4567/login.html",
+            data={"user": "reader", "pass": "pw", "csrf-token": "tok-123"},
+            allow_redirects=False,
+            timeout=suwayomi.TIMEOUT,
+        )

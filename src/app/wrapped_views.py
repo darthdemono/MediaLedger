@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 import zipfile
 from pathlib import Path
+from urllib.parse import parse_qsl
 
 import requests
 from django.contrib import messages
@@ -20,7 +21,6 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.http import (
     content_disposition_header,
-    url_has_allowed_host_and_scheme,
     urlencode,
 )
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
@@ -308,17 +308,13 @@ def pictures_view(request):
                 next((r["picture"] for r in rows if r["key"] == name), None),
             )
             back = request.POST.get("next", "")
-            if back and url_has_allowed_host_and_scheme(
-                back,
-                allowed_hosts={request.get_host()},
-                require_https=request.is_secure(),
-            ):
-                return redirect(back)
-            return redirect(request.get_full_path())
+            wrapped_url = reverse("wrapped")
+            if back.startswith(wrapped_url):
+                return redirect(f"{wrapped_url}?{query}" if query else wrapped_url)
+            pictures_url = reverse("wrapped_pictures")
+            return redirect(f"{pictures_url}?{query}" if query else pictures_url)
     except wrapped.BadWrappedError as error:
-        reason = _PICTURE_ERRORS.get(
-            str(error), "Invalid Wrapped picture request."
-        )
+        reason = _PICTURE_ERRORS.get(str(error), "Invalid Wrapped picture request.")
         return HttpResponseBadRequest(reason, content_type="text/plain")
     for row in rows:
         row["thumb"] = _thumb(row.pop("picture"))
@@ -500,8 +496,10 @@ def story(request):
     try:
         look, report, art = _drawn(request.user, params, timezone_for(request), 20)
         seconds = wrapped.number(params, "seconds", 5, 2, 15)
-    except wrapped.BadWrappedError as error:
-        return HttpResponseBadRequest(str(error), content_type="text/plain")
+    except wrapped.BadWrappedError:
+        return HttpResponseBadRequest(
+            "Invalid Wrapped story request.", content_type="text/plain"
+        )
     base = reverse("wrapped_export")
     keep = {k: v for k, v in params.items() if v and k not in ("fmt", "page")}
     total = len(wrapped_render.pages(report, look, art))
@@ -520,5 +518,8 @@ def playlist_view(request):
         messages.error(request, str(error))
     else:
         messages.success(request, f"Playlist made with {count} songs.")
-    query = request.POST.get("query", "")
-    return redirect(f"{reverse('wrapped')}?{query}")
+    safe_query = urlencode(
+        [(k, v) for k, v in parse_qsl(request.POST.get("query", "")) if v]
+    )
+    wrapped_url = reverse("wrapped")
+    return redirect(f"{wrapped_url}?{safe_query}" if safe_query else wrapped_url)

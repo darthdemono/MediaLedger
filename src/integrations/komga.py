@@ -111,10 +111,7 @@ def _sync_row(owner, row, lib_types, counts):
     if total > 0 and read_count >= total and entry.status != Status.COMPLETED.value:
         entry.status = Status.COMPLETED.value
         changed = True
-    elif (
-        (read_count > 0 or in_progress > 0)
-        and entry.status == Status.PLANNING.value
-    ):
+    elif (read_count > 0 or in_progress > 0) and entry.status == Status.PLANNING.value:
         entry.status = Status.IN_PROGRESS.value
         changed = True
     if changed:

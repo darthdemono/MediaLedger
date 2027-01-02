@@ -139,9 +139,7 @@ class Pages(SimpleTestCase):
     def test_insta_padding_defaults_and_per_side_overrides(self):
         """Defaults optimize for Insta Stories; pad and per-side params override."""
         d = wrapped_render.style({})
-        self.assertEqual(
-            wrapped_render._pads(d), (250, 250, 64, 64)
-        )
+        self.assertEqual(wrapped_render._pads(d), (250, 250, 64, 64))
         all_p = wrapped_render.style({"pad": "40"})
         self.assertEqual(wrapped_render._pads(all_p), (40, 40, 40, 40))
         mixed = wrapped_render.style({"pad": "40", "pad_top": "250", "pad_right": "80"})

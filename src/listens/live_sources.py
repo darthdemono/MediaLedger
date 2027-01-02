@@ -1,8 +1,8 @@
 """Remote sources of what is playing: Navidrome's list and Jellyfin sessions."""
 
-from datetime import datetime, timedelta, timezone as dt_timezone
 import logging
 import time
+from datetime import UTC, datetime, timedelta
 
 import requests
 from django.conf import settings
@@ -197,11 +197,11 @@ def _parse_iso(value):
     if not value:
         return None
     try:
-        dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        dt = datetime.fromisoformat(str(value))
     except ValueError:
         return None
     if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=dt_timezone.utc)
+        dt = dt.replace(tzinfo=UTC)
     return dt
 
 

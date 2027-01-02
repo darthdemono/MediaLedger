@@ -121,10 +121,15 @@ class Art:
         root = str(getattr(settings, "MEDIA_URL", "") or "")
         folder = getattr(settings, "MEDIA_ROOT", "")
         if root and folder and url.startswith(root):
-            base = Path(folder).resolve()
-            path = (base / url[len(root) :]).resolve()
-            if path.is_file() and path.is_relative_to(base):
-                return _open(path.read_bytes())
+            base_dir = Path(folder).resolve()
+            rel = url[len(root) :].lstrip("/")
+            candidate = (base_dir / rel).resolve()
+            if (
+                os.path.commonpath([str(base_dir), str(candidate)]) == str(base_dir)
+                and candidate.is_file()
+            ):
+                with candidate.open("rb") as handle:
+                    return _open(handle.read())
         cached = CACHE / hashlib.sha256(url.encode()).hexdigest()
         if cached.is_file():
             return _open(cached.read_bytes())  # empty means it failed before

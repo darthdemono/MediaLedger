@@ -841,7 +841,7 @@ def watch_provider_regions():
                 url,
                 params=params,
             )
-        except requests.RequestException:
+        except (requests.RequestException, services.ProviderAPIError):
             # a settings page must still open; nothing is cached, so it retries
             logger.warning("TMDB watch regions unavailable")
             return [("", _("Disabled"))]

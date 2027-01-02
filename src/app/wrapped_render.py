@@ -196,15 +196,11 @@ def style(params):
         "panel_opacity": number(params, "panel_opacity", 100, 0, 100),
         "border": number(params, "border", 0, 0, 8),
         "pad": _opt_pad(params, "pad", PAD),
-        "pad_top": _opt_pad(
-            params, "pad_top", _opt_pad(params, "pad", INSTA_TOP)
-        ),
+        "pad_top": _opt_pad(params, "pad_top", _opt_pad(params, "pad", INSTA_TOP)),
         "pad_bottom": _opt_pad(
             params, "pad_bottom", _opt_pad(params, "pad", INSTA_BOTTOM)
         ),
-        "pad_left": _opt_pad(
-            params, "pad_left", _opt_pad(params, "pad", INSTA_LEFT)
-        ),
+        "pad_left": _opt_pad(params, "pad_left", _opt_pad(params, "pad", INSTA_LEFT)),
         "pad_right": _opt_pad(
             params, "pad_right", _opt_pad(params, "pad", INSTA_RIGHT)
         ),
@@ -310,9 +306,7 @@ def _paste_rounded(canvas, tile, xy, radius=0, border=0, accent="#ffffff"):
                 (x, y, x + w - 1, y + h - 1), radius, outline=accent, width=border
             )
         else:
-            draw.rectangle(
-                (x, y, x + w - 1, y + h - 1), outline=accent, width=border
-            )
+            draw.rectangle((x, y, x + w - 1, y + h - 1), outline=accent, width=border)
 
 
 def _panel(image, draw, box, look):
@@ -327,9 +321,7 @@ def _panel(image, draw, box, look):
         r, g, b = ImageColor.getrgb(panel)
         alpha = round(255 * opacity / 100)
         overlay = Image.new("RGBA", image.size, (0, 0, 0, 0))
-        ImageDraw.Draw(overlay).rounded_rectangle(
-            rect, radius, fill=(r, g, b, alpha)
-        )
+        ImageDraw.Draw(overlay).rounded_rectangle(rect, radius, fill=(r, g, b, alpha))
         composited = Image.alpha_composite(image.convert("RGBA"), overlay).convert(
             "RGB"
         )
@@ -785,9 +777,7 @@ def poster(report, look, art, hero=None, *, lead=True):
             _block(image, draw, section, box, look, art)
         if not sections:
             empty = "Nothing logged in this period."
-            _text(
-                draw, (pl, top_y), empty, _sz(36, look), look["colors"][4], avail_w
-            )
+            _text(draw, (pl, top_y), empty, _sz(36, look), look["colors"][4], avail_w)
         _footer(draw, look)
         return image
 

@@ -585,9 +585,7 @@ class _Music:
         tags = (genre, *(n for n, _ in matched[:2]))
         parts = [p.replace(" ", "-") for p in tags if p]
         if len(parts) >= 2:  # noqa: PLR2004
-            rows.append(
-                _row("-".join(parts), sub="your blended listening persona")
-            )
+            rows.append(_row("-".join(parts), sub="your blended listening persona"))
         return rows
 
     def listeners(self, lookups):
@@ -784,12 +782,8 @@ def _media_extra(  # noqa: C901, PLR0912, PLR0915, PLR0917
     tz = timezone.get_current_timezone()
     ep_rows = [r for r in seen_full if r[3] is not None]
     work_of = {r[0]: works.get(r[0]) for r in seen_full}
-    anime_works = {
-        k: w for k, w in works.items() if "anime" in (w.facets or [])
-    }
-    anime_eps = [
-        r for r in ep_rows if r[0] in anime_works
-    ]
+    anime_works = {k: w for k, w in works.items() if "anime" in (w.facets or [])}
+    anime_eps = [r for r in ep_rows if r[0] in anime_works]
     tv_eps = [r for r in ep_rows if r[0] not in anime_works]
 
     def best(found):
@@ -854,9 +848,7 @@ def _media_extra(  # noqa: C901, PLR0912, PLR0915, PLR0917
 
     if "watch_streak" in wanted:
         days = {
-            timezone.localtime(r[4], tz).date()
-            for r in seen_full
-            if r[4] is not None
+            timezone.localtime(r[4], tz).date() for r in seen_full if r[4] is not None
         }
         length, s_day, e_day = _streak_days(days)
         if length:
@@ -948,9 +940,7 @@ def _media_extra(  # noqa: C901, PLR0912, PLR0915, PLR0917
             for r in seen_full
             if r[4] is not None and r[0] in work_of and work_of[r[0]] is not None
         )
-        out["media_months"] = [
-            _row(m, months[m]) for m in sorted(months)
-        ]
+        out["media_months"] = [_row(m, months[m]) for m in sorted(months)]
 
     return out
 

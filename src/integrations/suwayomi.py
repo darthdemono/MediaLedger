@@ -1,6 +1,7 @@
 """Two-way reading progress sync with Suwayomi-Server via its GraphQL API."""
 
 import logging
+import re
 from datetime import UTC, datetime, timedelta
 
 import requests
@@ -59,8 +60,40 @@ def _auth():
     return (user, pw) if user and pw else None
 
 
+_CSRF_RE = re.compile(r'name="csrf-token"\s+value="([^"]+)"')
+
+
+def _simple_login_session():
+    """Return an authenticated Session when Suwayomi uses SIMPLE_LOGIN, else None."""
+    user = getattr(settings, "SUWAYOMI_USERNAME", "")
+    pw = getattr(settings, "SUWAYOMI_PASSWORD", "")
+    base = (settings.SUWAYOMI_URL or "").rstrip("/")
+    if not (user and pw and base):
+        return None
+    session = requests.Session()
+    try:
+        page = session.get(f"{base}/login.html", timeout=TIMEOUT)
+    except requests.RequestException:
+        return None
+    match = _CSRF_RE.search(page.text or "") if page.ok else None
+    if not match:
+        return None
+    try:
+        reply = session.post(
+            f"{base}/login.html",
+            data={"user": user, "pass": pw, "csrf-token": match.group(1)},
+            allow_redirects=False,
+            timeout=TIMEOUT,
+        )
+    except requests.RequestException:
+        return None
+    if reply.status_code in (302, 303) and session.cookies:
+        return session
+    return None
+
+
 def _login(post=requests.post):
-    """Return a Bearer token when Suwayomi uses SIMPLE_LOGIN, else None."""
+    """Return a Bearer token when Suwayomi uses UI_LOGIN, else None."""
     user = getattr(settings, "SUWAYOMI_USERNAME", "")
     pw = getattr(settings, "SUWAYOMI_PASSWORD", "")
     url = _endpoint()
@@ -85,14 +118,14 @@ def _gql(query, variables=None, post=requests.post, token=None):
     url = _endpoint()
     if not url:
         return None
-    headers = {"Authorization": f"Bearer {token}"} if token else None
-    reply = post(
-        url,
-        json={"query": query, "variables": variables or {}},
-        auth=None if token else _auth(),
-        headers=headers,
-        timeout=TIMEOUT,
-    )
+    kwargs = {
+        "json": {"query": query, "variables": variables or {}},
+        "auth": None if token else _auth(),
+        "timeout": TIMEOUT,
+    }
+    if token:
+        kwargs["headers"] = {"Authorization": f"Bearer {token}"}
+    reply = post(url, **kwargs)
     reply.raise_for_status()
     payload = reply.json()
     if payload.get("errors"):
@@ -229,13 +262,24 @@ def sync(user=None, post=requests.post):
     owner = _target_user(user)
     if owner is None:
         return counts
-    token = _login(post=post)
-    data = _gql(LIBRARY_QUERY, post=post, token=token)
-    if not data:
-        return counts
-    nodes = (data.get("mangas") or {}).get("nodes") or []
-    with disable_fetch_releases():
-        for node in nodes:
-            _sync_node(owner, node, counts, post, token=token)
-        _update_reading_now(owner, nodes)
+    session = None
+    token = None
+    if post is requests.post:
+        session = _simple_login_session()
+        if session is not None:
+            post = session.post
+        else:
+            token = _login(post=post)
+    try:
+        data = _gql(LIBRARY_QUERY, post=post, token=token)
+        if not data:
+            return counts
+        nodes = (data.get("mangas") or {}).get("nodes") or []
+        with disable_fetch_releases():
+            for node in nodes:
+                _sync_node(owner, node, counts, post, token=token)
+            _update_reading_now(owner, nodes)
+    finally:
+        if session is not None:
+            session.close()
     return counts
