@@ -1,5 +1,6 @@
 from unittest.mock import patch
 
+import pytest
 from django.test import TestCase
 from django.utils import timezone
 
@@ -7,6 +8,8 @@ from app.models import Item, Sources
 from events.calendar.main import cleanup_invalid_events, fetch_releases, save_events
 from events.models import Event
 from events.tests.calendar.utils import CalendarFixturesMixin
+
+pytestmark = pytest.mark.white_box
 
 
 class CalendarMainTests(CalendarFixturesMixin, TestCase):

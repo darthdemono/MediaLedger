@@ -3,6 +3,7 @@
 from datetime import date
 from unittest import mock
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
@@ -11,6 +12,8 @@ from django.urls import reverse
 from catalog.models import Kind, Work
 from gameplay import achievements, analyzer, warframe
 from gameplay.models import Achievement, PlayMode, RankSnapshot, Run
+
+pytestmark = pytest.mark.black_box
 
 PROFILE = {
     "Results": [

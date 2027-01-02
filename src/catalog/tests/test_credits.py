@@ -1,9 +1,12 @@
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
 from catalog import credits as credit_rows
 from catalog.models import Credit, Kind, Work
+
+pytestmark = pytest.mark.black_box
 
 
 class CreditTests(TestCase):

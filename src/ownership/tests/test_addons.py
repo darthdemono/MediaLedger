@@ -2,6 +2,7 @@
 
 from io import StringIO
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import SimpleTestCase, TestCase
@@ -11,6 +12,8 @@ from catalog.models import Kind, Work
 from ownership import addons
 from ownership.models import Entitlement
 from relations.models import Relation
+
+pytestmark = pytest.mark.black_box
 
 
 class Titles(SimpleTestCase):

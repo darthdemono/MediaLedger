@@ -1,10 +1,13 @@
 from unittest.mock import patch
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.contrib.messages import get_messages
 from django.db import IntegrityError
 from django.test import TestCase, override_settings
 from django.urls import reverse
+
+pytestmark = pytest.mark.black_box
 
 
 class RegenerateTokenTests(TestCase):

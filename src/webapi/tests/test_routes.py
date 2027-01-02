@@ -1,9 +1,12 @@
 """Every route in Koito's engine/routes.go resolves to a view taking its method."""
 
+import pytest
 from django.urls import resolve
 
 from webapi.serializers import image_uuid
 from webapi.tests.support import BASE, WebApiCase
+
+pytestmark = pytest.mark.black_box
 
 LBZ = "/apis/listenbrainz/1/"
 

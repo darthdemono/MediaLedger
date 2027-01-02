@@ -3,6 +3,7 @@
 from io import BytesIO
 from unittest import mock
 
+import pytest
 import requests
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
@@ -12,6 +13,8 @@ from PIL import Image
 from listens import lyrics
 from listens.models import Take, Track
 from listens.tests.test_music_system import make_listens
+
+pytestmark = pytest.mark.black_box
 
 LONG = "word " * 100
 SYNCED = [{"start": i, "value": v} for i, v in enumerate(["one", LONG, "歌" * 300])]

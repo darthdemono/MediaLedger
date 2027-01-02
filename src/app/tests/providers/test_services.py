@@ -1,6 +1,7 @@
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+import pytest
 import requests
 from django.test import TestCase
 from django.utils import translation
@@ -12,6 +13,8 @@ from app.providers import (
     services,
     tmdb,
 )
+
+pytestmark = pytest.mark.white_box
 
 mock_path = Path(__file__).resolve().parent.parent / "mock_data"
 

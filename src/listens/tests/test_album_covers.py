@@ -1,9 +1,12 @@
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
 from listens import covers
 from listens.models import Artist, Release
 from listens.views import cover_ids
+
+pytestmark = pytest.mark.white_box
 
 
 class AlbumCoverTests(TestCase):

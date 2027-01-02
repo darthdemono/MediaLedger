@@ -1,5 +1,6 @@
 from unittest.mock import MagicMock, patch
 
+import pytest
 from django.conf import settings
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -9,6 +10,8 @@ from django.utils.translation import pgettext
 from app import config
 from app.models import Item, MediaTypes, Sources
 from app.templatetags import app_tags
+
+pytestmark = pytest.mark.black_box
 
 
 class AppTagsTests(TestCase):

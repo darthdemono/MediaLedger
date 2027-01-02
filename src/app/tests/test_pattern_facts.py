@@ -6,6 +6,7 @@ season, and finishing one marks its released episodes as watched, undated.
 
 from datetime import timedelta
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -21,6 +22,8 @@ from app.tests.pattern_fixtures import (
     rolled_back,
 )
 from integrations.tests import test_pattern_sync as syncs
+
+pytestmark = pytest.mark.black_box
 
 SOURCES = {
     "movie": "tmdb",

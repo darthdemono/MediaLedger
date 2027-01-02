@@ -1,3 +1,4 @@
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
@@ -6,6 +7,8 @@ from app.models import Game, Item
 from catalog.models import Kind, Work
 from ownership import reshelf
 from ownership.models import Entitlement
+
+pytestmark = pytest.mark.white_box
 
 
 class ReshelfTests(TestCase):

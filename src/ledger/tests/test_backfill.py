@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.utils import timezone
@@ -7,6 +8,8 @@ from django.utils import timezone
 from app.models import TV, Episode, Item, MediaTypes, Movie, Season, Sources, Status
 from ledger import backfill
 from ledger.models import Experience, Opinion, Progress
+
+pytestmark = pytest.mark.white_box
 
 
 class BackfillTests(TestCase):

@@ -1,3 +1,4 @@
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
@@ -5,6 +6,8 @@ from app import public
 from app.models import Item, MediaTypes, Movie, Status
 from catalog.models import Work
 from ownership.models import Entitlement
+
+pytestmark = pytest.mark.black_box
 
 
 def _user(name):

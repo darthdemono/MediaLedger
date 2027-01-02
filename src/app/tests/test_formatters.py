@@ -2,12 +2,15 @@
 
 from decimal import Decimal
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.template import Context, Template
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
 from app import formatters
+
+pytestmark = pytest.mark.black_box
 
 
 class Display(SimpleTestCase):

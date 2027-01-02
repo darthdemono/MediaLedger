@@ -6,12 +6,15 @@ import shutil
 from datetime import UTC, datetime
 from urllib.parse import urldefrag, urlparse
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
 from app.models import Item, MediaTypes, Movie, Sources, Status
 from listens.ingest import record
 from listens.models import Release
+
+pytestmark = pytest.mark.black_box
 
 LINK = re.compile(r'<a\b[^>]*?href="([^"#][^"]*)"')
 IMAGE = re.compile(r'<img\b[^>]*?src="([^"]+)"')

@@ -1,5 +1,6 @@
 from unittest.mock import patch
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -10,6 +11,8 @@ from catalog.models import Work
 from ledger.models import Fit
 from ownership.models import Possession
 from social.models import EntryShare
+
+pytestmark = pytest.mark.black_box
 
 META = {
     "media_id": "7",

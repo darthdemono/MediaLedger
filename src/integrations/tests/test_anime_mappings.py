@@ -1,11 +1,14 @@
 import json
 from unittest.mock import patch
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
 from django.urls import reverse
 
 from integrations.webhooks import anime_mappings
+
+pytestmark = pytest.mark.black_box
 
 
 class AnimeMappingsTests(TestCase):

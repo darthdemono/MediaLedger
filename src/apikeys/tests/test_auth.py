@@ -1,10 +1,13 @@
 """Header forms, legacy tokens, scope errors on the listens routes."""
 
+import pytest
 from django.test import Client, RequestFactory, TestCase
 
 from apikeys.auth import resolve
 from apikeys.models import ApiKey
 from users.models import User
+
+pytestmark = pytest.mark.black_box
 
 
 class AuthTests(TestCase):

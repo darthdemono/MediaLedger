@@ -1,8 +1,11 @@
+import pytest
 from django.test import TestCase
 
 from catalog.models import ExternalId, Kind, Work
 from relations import sources
 from relations.models import Franchise, FranchiseMembership, Relation
+
+pytestmark = pytest.mark.white_box
 
 
 def _movie(title, tmdb_id):

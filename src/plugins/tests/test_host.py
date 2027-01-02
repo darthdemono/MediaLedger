@@ -7,12 +7,15 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
 from plugins import host
 from plugins.manifest import Manifest, ManifestError
 from plugins.models import PluginAudit
+
+pytestmark = pytest.mark.white_box
 
 SCRIPT = """#!/usr/bin/env python3
 import json, os, socket, sys

@@ -2,6 +2,7 @@ import csv
 from datetime import UTC, datetime
 from io import StringIO
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.db.models import Q
 from django.test import TestCase
@@ -20,6 +21,8 @@ from app.models import (
     Sources,
     Status,
 )
+
+pytestmark = pytest.mark.black_box
 
 
 class ExportCSVTest(TestCase):

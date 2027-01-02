@@ -1,6 +1,7 @@
 import json
 from decimal import Decimal
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
@@ -9,6 +10,8 @@ from catalog.models import Kind, Work
 from ledger.models import Progress
 from ownership import importers
 from ownership.models import Entitlement
+
+pytestmark = pytest.mark.white_box
 
 LEGENDARY = json.dumps(
     [

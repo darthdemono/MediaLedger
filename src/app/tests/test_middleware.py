@@ -1,3 +1,4 @@
+import pytest
 from django.contrib.auth import get_user_model
 from django.contrib.auth.middleware import AuthenticationMiddleware
 from django.contrib.sessions.middleware import SessionMiddleware
@@ -6,6 +7,8 @@ from django.urls import reverse
 from django.utils import translation
 
 from app.middleware import AutoLoginMiddleware
+
+pytestmark = pytest.mark.black_box
 
 UserModel = get_user_model()
 

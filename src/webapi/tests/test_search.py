@@ -1,7 +1,11 @@
 """Search: q required, eight results per kind, isolation between users."""
 
+import pytest
+
 from listens.models import Track
 from webapi.tests.support import BASE, WebApiCase, add_listen, bearer
+
+pytestmark = pytest.mark.black_box
 
 
 class SearchTests(WebApiCase):

@@ -2,9 +2,12 @@
 
 from pathlib import Path
 
+import pytest
 from django.template import TemplateSyntaxError
 from django.template.loader import get_template
 from django.test import SimpleTestCase
+
+pytestmark = pytest.mark.white_box
 
 ROOT = Path(__file__).resolve().parents[2]
 

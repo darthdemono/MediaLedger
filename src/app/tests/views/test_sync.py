@@ -1,5 +1,6 @@
 from unittest.mock import patch
 
+import pytest
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.messages import get_messages
@@ -9,6 +10,8 @@ from django.urls import reverse
 
 from app import sync
 from app.models import Item, MediaTypes, Sources
+
+pytestmark = pytest.mark.black_box
 
 
 @patch("app.models.Item.fetch_releases")

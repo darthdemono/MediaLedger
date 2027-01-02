@@ -2,6 +2,7 @@
 
 from datetime import UTC, date, datetime
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -10,6 +11,8 @@ from catalog.models import Kind, Work
 from ledger.models import Progress
 from listens.ingest import record
 from relations.models import Franchise, FranchiseMembership, Relation
+
+pytestmark = pytest.mark.black_box
 
 
 class RelationViewTests(TestCase):

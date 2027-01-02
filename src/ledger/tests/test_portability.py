@@ -2,6 +2,7 @@ import tempfile
 from decimal import Decimal
 from pathlib import Path
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.utils import timezone
@@ -13,6 +14,8 @@ from ledger.jsonl_import import import_jsonl
 from ledger.models import Experience, Opinion, Progress
 from ownership.models import Entitlement, Possession
 from relations.models import Franchise, FranchiseMembership, Relation
+
+pytestmark = pytest.mark.white_box
 
 
 def snapshot(user):

@@ -1,7 +1,11 @@
 """Top tracks, albums and artists: counts, period, clamp and isolation."""
 
+import pytest
+
 from listens.models import Artist
 from webapi.tests.support import BASE, WebApiCase, add_listen
+
+pytestmark = pytest.mark.black_box
 
 
 class TopTests(WebApiCase):

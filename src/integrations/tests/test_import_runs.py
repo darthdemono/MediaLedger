@@ -1,5 +1,6 @@
 from unittest.mock import patch
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -9,6 +10,8 @@ from app.models import Item, MediaTypes, Movie, Sources, Status
 from integrations import importrun
 from integrations.models import ImportRun
 from integrations.tasks import import_media
+
+pytestmark = pytest.mark.black_box
 
 
 def make_item(media_id, title):

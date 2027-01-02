@@ -1,5 +1,6 @@
 """Listening, ownership and game routes added after the read API."""
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 from rest_framework.test import APITestCase
@@ -7,6 +8,8 @@ from rest_framework.test import APITestCase
 from apikeys.models import ApiKey
 from catalog.models import Kind, Work
 from listens.models import Listen, Take
+
+pytestmark = pytest.mark.black_box
 
 
 class WriteApiTests(APITestCase):

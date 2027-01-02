@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import pytest
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.template.loader import get_template
@@ -9,6 +10,8 @@ from django.utils import translation
 
 from app.models import MediaTypes
 from lists.models import CustomList
+
+pytestmark = pytest.mark.black_box
 
 
 class TemplateCompilationTests(SimpleTestCase):

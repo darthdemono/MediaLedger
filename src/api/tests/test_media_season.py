@@ -1,6 +1,7 @@
 import copy
 from unittest.mock import patch
 
+import pytest
 from django.utils import timezone
 
 from app.models import Episode, MediaTypes, Sources
@@ -14,6 +15,8 @@ from .helpers import (
     check_minimized_lists_structure,
     check_pagination_structure,
 )
+
+pytestmark = pytest.mark.white_box
 
 
 class MediaSeasonTests(YamtrackApiTestCase):

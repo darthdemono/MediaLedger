@@ -1,8 +1,11 @@
 """Anime parts: Steins;Gate and its films and specials become one entry."""
 
+import pytest
 from django.test import SimpleTestCase
 
 from app import anime_parts
+
+pytestmark = pytest.mark.white_box
 
 GRAPH = {
     "1": ("Steins;Gate", "2011-04", "tv", [("2", "side_story"), ("3", "sequel")]),

@@ -1,11 +1,14 @@
 from unittest.mock import patch
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import Client, RequestFactory, TestCase
 from django.urls import reverse
 
 from app.models import TV, Anime, Item, MediaTypes, Movie, Sources, Status
 from lists.models import CustomList, CustomListItem
+
+pytestmark = pytest.mark.black_box
 
 
 class ListsViewTests(TestCase):

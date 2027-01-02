@@ -1,5 +1,6 @@
 from unittest.mock import MagicMock, patch
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
@@ -9,6 +10,8 @@ from integrations.imports import jellyfin
 from integrations.webhooks import anime_mappings
 from ledger import backfill
 from ledger.models import Experience
+
+pytestmark = pytest.mark.white_box
 
 
 class ReplayTests(TestCase):

@@ -2,6 +2,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.db.models import Prefetch
 from django.test import TestCase
@@ -24,6 +25,8 @@ from app.models import (
 )
 from events.models import Event
 from users.models import HomeSortChoices, MediaStatusChoices
+
+pytestmark = pytest.mark.white_box
 
 mock_path = Path(__file__).resolve().parent.parent / "mock_data"
 

@@ -1,5 +1,6 @@
 """Plan answers, votes and the calendar stay inside the plan's members."""
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -8,6 +9,8 @@ from apikeys.models import ApiKey
 from apikeys.scopes import CALENDAR_SCOPE
 from catalog.models import Kind, Work
 from social.models import PlanMember, PlanRsvp, PlanVote, SharedPlan
+
+pytestmark = pytest.mark.black_box
 
 
 class PlanAnswerTests(TestCase):

@@ -2,12 +2,15 @@
 
 from datetime import UTC, datetime
 
+import pytest
 from django.test import Client
 from django.utils import timezone
 
 from listens.models import Artist, Listen, NowPlaying, Track
 from webapi.serializers import parse_image_uuid
 from webapi.tests.support import BASE, WebApiCase, add_listen
+
+pytestmark = pytest.mark.black_box
 
 
 class ListensTests(WebApiCase):

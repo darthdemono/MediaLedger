@@ -1,5 +1,6 @@
 import datetime
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -15,6 +16,8 @@ from app.models import (
     Sources,
     Status,
 )
+
+pytestmark = pytest.mark.black_box
 
 
 class CreateMedia(TestCase):

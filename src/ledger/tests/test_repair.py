@@ -2,6 +2,7 @@
 
 from io import StringIO
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import TestCase
@@ -10,6 +11,8 @@ from app.mixins import disable_fetch_releases
 from app.models import Game, Item, Movie
 from catalog.models import Kind, Work
 from ownership.models import Entitlement
+
+pytestmark = pytest.mark.black_box
 
 
 def _game(user, n, status, progress=0, *, owned=False):

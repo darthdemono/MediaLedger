@@ -1,10 +1,13 @@
 """Franchises nest to any depth: Marvel, the MCU, Spider-Man, then films."""
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
 from catalog.models import Kind, Work
 from relations.models import Franchise, FranchiseMembership
+
+pytestmark = pytest.mark.black_box
 
 
 class TreeTests(TestCase):

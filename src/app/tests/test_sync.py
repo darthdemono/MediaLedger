@@ -1,11 +1,14 @@
 from unittest.mock import patch
 
+import pytest
 from django.conf import settings
 from django.core.cache import cache
 from django.test import TestCase
 
 from app import sync
 from app.models import Item, MediaTypes, Sources
+
+pytestmark = pytest.mark.white_box
 
 
 @patch("app.models.Item.fetch_releases")

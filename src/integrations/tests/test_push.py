@@ -1,5 +1,6 @@
 from unittest.mock import patch
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.test import TestCase, override_settings
@@ -12,6 +13,8 @@ from integrations import push
 from integrations.models import SyncSettings
 from integrations.webhooks.jellyfin import JellyfinWebhookProcessor
 from relations.models import Franchise, FranchiseMembership
+
+pytestmark = pytest.mark.black_box
 
 JELLYFIN = {
     "JELLYFIN_URL": "http://jf",

@@ -2,6 +2,7 @@
 
 from unittest import mock
 
+import pytest
 import requests
 from django.contrib.auth import get_user_model
 from django.test import TestCase
@@ -12,6 +13,8 @@ from simple_history.utils import bulk_create_with_history
 from app.management.commands.smoke import plain_paths
 from app.models import BasicMedia, Item, MediaTypes, Status
 from listens.models import Listen
+
+pytestmark = pytest.mark.black_box
 
 TYPES = [t for t in MediaTypes.values if t not in ("season", "episode")]
 

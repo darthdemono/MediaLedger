@@ -1,6 +1,7 @@
 from datetime import timedelta
 from unittest.mock import patch
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.template.loader import render_to_string
 from django.test import TestCase
@@ -12,6 +13,8 @@ from app.forms import get_update_form
 from app.models import Item, Movie, Status, TitleNote, ViewPrefs
 from catalog.models import Kind, Work
 from gameplay.models import Run
+
+pytestmark = pytest.mark.black_box
 
 METADATA = {"max_progress": 1}
 

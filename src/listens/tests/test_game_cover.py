@@ -2,10 +2,13 @@
 
 from unittest import mock
 
+import pytest
 from django.test import TestCase
 
 from listens import games_live
 from users.models import User
+
+pytestmark = pytest.mark.white_box
 
 
 class GameCoverTests(TestCase):

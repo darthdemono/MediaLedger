@@ -1,6 +1,7 @@
 from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock, patch
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.utils import timezone
@@ -13,6 +14,8 @@ from users.models import (
     QuickWatchDateChoices,
     WeekStartDayChoices,
 )
+
+pytestmark = pytest.mark.white_box
 
 
 class UserUpdatePreferenceTests(TestCase):

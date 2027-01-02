@@ -2,12 +2,15 @@
 
 from datetime import UTC, datetime
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
 from sports import services
 from sports.models import Attendance, Event
+
+pytestmark = pytest.mark.black_box
 
 WHEN = datetime(2026, 12, 20, 19, 30, tzinfo=UTC)
 

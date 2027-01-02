@@ -2,6 +2,7 @@ import tempfile
 from io import StringIO
 from pathlib import Path
 
+import pytest
 from django.conf import settings
 from django.core.management import call_command
 from django.test import SimpleTestCase
@@ -15,6 +16,8 @@ from api.helpers import (
 from app.models import Sources, Status
 
 from .schema_validation import get_schema_errors, iter_response_examples
+
+pytestmark = pytest.mark.black_box
 
 
 class SchemaTests(SimpleTestCase):

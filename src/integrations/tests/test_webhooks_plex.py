@@ -2,6 +2,7 @@ import json
 from datetime import timedelta
 from unittest.mock import patch
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
 from django.urls import reverse
@@ -9,6 +10,8 @@ from django.utils import timezone
 
 from app.models import TV, Anime, Episode, Item, MediaTypes, Movie, Season, Status
 from integrations.webhooks.plex import PlexWebhookProcessor
+
+pytestmark = pytest.mark.black_box
 
 
 class PlexWebhookTests(TestCase):

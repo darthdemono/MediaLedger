@@ -4,6 +4,7 @@ import io
 import tempfile
 import zoneinfo
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
@@ -14,6 +15,8 @@ from PIL import Image
 
 from app import wrapped_art, wrapped_views
 from listens.models import Listen
+
+pytestmark = pytest.mark.black_box
 
 TZ = zoneinfo.ZoneInfo("Europe/Budapest")
 RED = (250, 0, 0)

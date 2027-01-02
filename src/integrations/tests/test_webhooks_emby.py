@@ -1,6 +1,7 @@
 import json
 from datetime import timedelta
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
 from django.urls import reverse
@@ -8,6 +9,8 @@ from django.utils import timezone
 
 from app.models import TV, Anime, Episode, Item, MediaTypes, Movie, Season, Status
 from integrations.webhooks.emby import EmbyWebhookProcessor
+
+pytestmark = pytest.mark.black_box
 
 
 class EmbyWebhookTests(TestCase):

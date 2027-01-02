@@ -3,6 +3,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.utils import timezone
@@ -17,6 +18,8 @@ from integrations.imports import (
     anilist,
     helpers,
 )
+
+pytestmark = pytest.mark.white_box
 
 mock_path = Path(__file__).resolve().parent.parent / "mock_data"
 app_mock_path = (

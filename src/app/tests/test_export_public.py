@@ -2,9 +2,12 @@ import tempfile
 from io import StringIO
 from pathlib import Path
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import TestCase
+
+pytestmark = pytest.mark.black_box
 
 
 class ExportPublicTests(TestCase):

@@ -1,8 +1,11 @@
 """Everything picked is drawn, over as many 9:16 pages as it takes."""
 
+import pytest
 from django.test import SimpleTestCase
 
 from app import wrapped_render
+
+pytestmark = pytest.mark.white_box
 
 
 def section(key, count, *, pictured=True):

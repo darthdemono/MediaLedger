@@ -1,8 +1,11 @@
 import tempfile
 
+import pytest
 from django.test import SimpleTestCase
 
 from config.filecache import FileCache
+
+pytestmark = pytest.mark.white_box
 
 
 class FileCacheTests(SimpleTestCase):

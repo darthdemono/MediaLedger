@@ -1,8 +1,11 @@
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
 from catalog.models import Work
 from gameplay.models import GameIdentity, RankSnapshot
+
+pytestmark = pytest.mark.black_box
 
 
 class PublicRankTests(TestCase):

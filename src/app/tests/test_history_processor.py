@@ -1,12 +1,15 @@
 from datetime import timedelta
 from types import SimpleNamespace
 
+import pytest
 from django.test import TestCase
 from django.utils import timezone, translation
 
 from app import config, history_processor
 from app.history_processor import format_description
 from app.models import MediaTypes, Status
+
+pytestmark = pytest.mark.white_box
 
 
 class HistoryProcessorTests(TestCase):

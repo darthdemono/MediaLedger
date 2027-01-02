@@ -1,5 +1,6 @@
 from unittest.mock import patch
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -11,6 +12,8 @@ from app.models import (
     Sources,
     Status,
 )
+
+pytestmark = pytest.mark.black_box
 
 
 class TrackModalViewTests(TestCase):

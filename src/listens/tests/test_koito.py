@@ -3,6 +3,7 @@
 import sqlite3
 from datetime import UTC, datetime
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -11,6 +12,8 @@ from listens import koito
 from listens.importers import import_file, import_koito
 from listens.ingest import record
 from listens.models import Listen
+
+pytestmark = pytest.mark.black_box
 
 SCHEMA = """
 CREATE TABLE tracks (id INTEGER PRIMARY KEY, musicbrainz_id TEXT,

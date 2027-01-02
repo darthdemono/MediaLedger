@@ -1,9 +1,13 @@
 from unittest.mock import patch
 
+import pytest
+
 from api.helpers import MAX_SEARCH_PROVIDER_PAGES
 
 from .base import YamtrackApiTestCase
 from .helpers import check_pagination_structure, provider_api_error
+
+pytestmark = pytest.mark.white_box
 
 
 def _search_result(media_id, title):

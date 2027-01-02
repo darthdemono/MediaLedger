@@ -1,11 +1,14 @@
 from unittest import mock
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
 from app.models import Item, MediaTypes, Movie, Sources, Status
 from listens import live
+
+pytestmark = pytest.mark.black_box
 
 
 class ExtrasTests(TestCase):

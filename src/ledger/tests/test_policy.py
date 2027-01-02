@@ -4,12 +4,15 @@ import tempfile
 import zipfile
 from pathlib import Path
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from ledger import policy
 from ledger.models import BackupRun
+
+pytestmark = pytest.mark.black_box
 
 
 class PolicyTests(TestCase):

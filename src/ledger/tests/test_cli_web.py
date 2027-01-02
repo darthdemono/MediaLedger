@@ -3,9 +3,12 @@
 import json
 from io import StringIO
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.core.management import CommandError, call_command
 from django.test import TestCase
+
+pytestmark = pytest.mark.black_box
 
 
 class Web(TestCase):

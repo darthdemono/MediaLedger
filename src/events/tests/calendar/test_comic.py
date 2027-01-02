@@ -1,5 +1,6 @@
 from unittest.mock import patch
 
+import pytest
 from django.test import TestCase
 
 from app.models import Item, MediaTypes, Sources
@@ -8,6 +9,8 @@ from events.calendar.comic import process_comic
 from events.calendar.helpers import date_parser
 from events.models import Event
 from events.tests.calendar.utils import CalendarFixturesMixin
+
+pytestmark = pytest.mark.white_box
 
 
 class CalendarComicTests(CalendarFixturesMixin, TestCase):

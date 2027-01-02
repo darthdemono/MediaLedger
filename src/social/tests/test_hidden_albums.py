@@ -1,3 +1,4 @@
+import pytest
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser
 from django.test import TestCase
@@ -6,6 +7,8 @@ from django.utils import timezone
 from catalog.models import Kind, Work
 from listens.models import Listen, Release
 from social import privacy
+
+pytestmark = pytest.mark.white_box
 
 
 class HiddenAlbumTests(TestCase):

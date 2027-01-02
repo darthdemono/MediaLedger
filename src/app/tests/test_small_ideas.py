@@ -1,6 +1,7 @@
 from io import StringIO
 from unittest import mock
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import TestCase
@@ -9,6 +10,8 @@ from django.urls import reverse
 from events import alerts
 from listens.models import Listen
 from users import preferences
+
+pytestmark = pytest.mark.black_box
 
 
 class SmallIdeaTests(TestCase):

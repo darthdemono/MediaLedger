@@ -1,5 +1,6 @@
 from unittest.mock import patch
 
+import pytest
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.test import TestCase
@@ -8,6 +9,8 @@ from django.urls import reverse
 from config import jobs
 from integrations import provider_keys
 from integrations.models import ProviderKey
+
+pytestmark = pytest.mark.black_box
 
 
 class ProviderKeyTests(TestCase):

@@ -1,7 +1,10 @@
+import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase
 
 from app import attachments
+
+pytestmark = pytest.mark.white_box
 
 
 class VoiceNoteTests(SimpleTestCase):

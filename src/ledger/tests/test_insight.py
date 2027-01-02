@@ -3,6 +3,7 @@
 from datetime import timedelta
 from unittest.mock import patch
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -13,6 +14,8 @@ from gameplay.models import Achievement
 from ledger import insight
 from ledger.models import Experience, Opinion, Progress
 from relations.models import Franchise, FranchiseMembership
+
+pytestmark = pytest.mark.black_box
 
 
 class InsightTests(TestCase):

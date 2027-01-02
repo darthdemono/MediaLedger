@@ -1,9 +1,12 @@
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from apikeys.auth import resolve_key, webhook_user
 from apikeys.models import ApiKey
+
+pytestmark = pytest.mark.black_box
 
 
 class WebhookTokenTests(TestCase):

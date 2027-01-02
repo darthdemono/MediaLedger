@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from unittest import mock
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import TestCase
@@ -17,6 +18,8 @@ from PIL import Image
 
 from app import wrapped, wrapped_art, wrapped_render, wrapped_views
 from listens.models import Artist, Listen, Release
+
+pytestmark = pytest.mark.black_box
 
 TZ = zoneinfo.ZoneInfo("Europe/Budapest")
 NOW = datetime(2026, 3, 31, 15, 0, tzinfo=TZ)  # a Tuesday, after the clock change

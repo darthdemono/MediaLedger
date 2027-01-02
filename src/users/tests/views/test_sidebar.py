@@ -1,5 +1,6 @@
 from unittest.mock import patch
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.contrib.messages import get_messages
 from django.test import TestCase
@@ -8,6 +9,8 @@ from django.utils import translation
 
 from app.models import MediaTypes
 from users.models import WeekStartDayChoices
+
+pytestmark = pytest.mark.black_box
 
 
 class SidebarViewTests(TestCase):

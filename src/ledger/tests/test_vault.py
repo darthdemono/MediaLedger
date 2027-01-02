@@ -3,6 +3,7 @@
 import io
 import zipfile
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -10,6 +11,8 @@ from django.urls import reverse
 from catalog.models import Kind, Work
 from ledger import vault
 from ledger.models import Opinion, Progress
+
+pytestmark = pytest.mark.black_box
 
 
 def _edit(data, work_id, old, new):

@@ -5,6 +5,7 @@ import io
 import zipfile
 from unittest import mock
 
+import pytest
 from django.test import TestCase
 from django.urls import reverse
 
@@ -23,6 +24,8 @@ from integrations.imports import letterboxd, storygraph
 from integrations.imports.helpers import MediaImportError
 from lists.models import CustomList
 from users.models import User
+
+pytestmark = pytest.mark.black_box
 
 # upstream Yamtrack src/app/models.py (dev, 133c7c29)
 UPSTREAM_STATUSES = {"Completed", "In progress", "Planning", "Paused", "Dropped"}

@@ -1,5 +1,6 @@
 from unittest import mock
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -11,6 +12,8 @@ from ledger import mcp_rpc
 from ledger.models import Progress, SavedView
 from listens import ingest
 from relations.models import Franchise, FranchiseMembership
+
+pytestmark = pytest.mark.black_box
 
 
 class MoreIdeasTests(TestCase):

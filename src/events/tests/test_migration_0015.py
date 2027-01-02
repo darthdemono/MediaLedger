@@ -2,11 +2,14 @@ import importlib
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+import pytest
 from django.apps import apps
 from django.test import TestCase
 
 from events.models import Event, SentinelDatetime
 from events.tests.calendar.utils import CalendarFixturesMixin
+
+pytestmark = pytest.mark.white_box
 
 migration_module = importlib.import_module(
     "events.migrations.0015_normalize_unknown_date_events",

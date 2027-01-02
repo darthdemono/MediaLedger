@@ -1,3 +1,4 @@
+import pytest
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
@@ -5,6 +6,8 @@ from django.urls import reverse
 
 from catalog.models import Kind, Work
 from ownership.models import Entitlement, Possession
+
+pytestmark = pytest.mark.black_box
 
 
 class Phase3ViewTests(TestCase):

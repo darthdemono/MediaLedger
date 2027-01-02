@@ -1,10 +1,13 @@
 from unittest.mock import patch
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.utils import translation
 
 from integrations.tasks import import_media
+
+pytestmark = pytest.mark.white_box
 
 
 class ImportMediaLanguageTests(TestCase):

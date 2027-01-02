@@ -1,5 +1,6 @@
 from unittest.mock import patch
 
+import pytest
 import requests
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
@@ -7,6 +8,8 @@ from django.test import TestCase
 from django.urls import reverse
 
 from app.providers import services
+
+pytestmark = pytest.mark.black_box
 
 DOWN = requests.exceptions.ConnectionError("down")
 

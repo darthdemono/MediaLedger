@@ -1,6 +1,10 @@
 """Artist, album and track reads and the signed cover route."""
 
+import pytest
+
 from webapi.tests.support import BASE, WebApiCase, bearer
+
+pytestmark = pytest.mark.black_box
 
 
 class EntityTests(WebApiCase):

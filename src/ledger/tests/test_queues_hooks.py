@@ -6,6 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import mock
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -18,6 +19,8 @@ from ledger import policy, queues
 from ledger.models import Progress
 from ownership.models import Availability, Possession
 from relations.models import Franchise, FranchiseMembership
+
+pytestmark = pytest.mark.black_box
 
 
 class QueueTests(TestCase):

@@ -1,5 +1,6 @@
 """Friends, plans, sports, relations, profile and preferences over the API."""
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 from django.utils import timezone
@@ -8,6 +9,8 @@ from rest_framework.test import APITestCase
 from catalog.models import Kind, Work
 from relations.models import Franchise
 from sports.models import Event
+
+pytestmark = pytest.mark.black_box
 
 
 class SocialApiTests(APITestCase):

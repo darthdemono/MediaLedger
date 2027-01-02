@@ -1,9 +1,12 @@
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
 from app.models import Item, MediaTypes, Sources
 from lists.models import CustomList, CustomListItem
+
+pytestmark = pytest.mark.black_box
 
 
 class PublicHeaderTests(TestCase):

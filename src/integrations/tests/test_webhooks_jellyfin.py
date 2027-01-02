@@ -2,6 +2,7 @@ import json
 from datetime import timedelta
 from unittest.mock import patch
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
 from django.urls import reverse
@@ -19,6 +20,8 @@ from app.models import (
     Status,
 )
 from integrations.webhooks.jellyfin import JellyfinWebhookProcessor
+
+pytestmark = pytest.mark.black_box
 
 
 class JellyfinWebhookTests(TestCase):

@@ -1,11 +1,14 @@
 from unittest import mock
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 
 from catalog.models import Kind, Work
 from ownership import navidrome
 from ownership.models import Availability
+
+pytestmark = pytest.mark.white_box
 
 
 class NavidromeTests(TestCase):

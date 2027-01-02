@@ -2,12 +2,15 @@
 
 import json
 
+import pytest
 from django.test import TestCase
 from django.urls import reverse
 
 from apikeys.models import ApiKey
 from listens import live
 from users.models import User
+
+pytestmark = pytest.mark.black_box
 
 
 class GameSourceTests(TestCase):

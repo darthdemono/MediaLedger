@@ -1,10 +1,13 @@
 """Editing the catalogue, listens, account and purge."""
 
+import pytest
 from django.utils import timezone
 
 from listens.ingest import record
 from listens.models import Artist, Listen, Track
 from webapi.tests.support import BASE, WebApiCase, bearer
+
+pytestmark = pytest.mark.black_box
 
 
 class WriteTests(WebApiCase):

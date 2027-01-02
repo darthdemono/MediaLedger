@@ -1,10 +1,13 @@
 from unittest import SkipTest
 from unittest.mock import patch
 
+import pytest
 import requests
 from django.test import SimpleTestCase
 
 from app.tests.hardcover_limit import HOST, hardcover_or_skip
+
+pytestmark = pytest.mark.white_box
 
 
 def answer(status):

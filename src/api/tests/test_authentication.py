@@ -1,5 +1,9 @@
+import pytest
+
 from .base import YamtrackApiTestCase
 from .endpoints import get_endpoint_cases
+
+pytestmark = pytest.mark.white_box
 
 
 class AuthenticationMatrixTests(YamtrackApiTestCase):

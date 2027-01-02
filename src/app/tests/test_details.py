@@ -1,12 +1,15 @@
 from datetime import UTC, datetime
 from unittest.mock import patch
 
+import pytest
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
 from app import details
 from app.models import TV, Episode, Item, MediaTypes, Season, Sources, Status
+
+pytestmark = pytest.mark.white_box
 
 
 @patch("app.models.Item.fetch_releases")

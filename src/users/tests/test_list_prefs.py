@@ -3,6 +3,7 @@
 from datetime import timedelta
 from unittest.mock import patch
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -14,6 +15,8 @@ from ledger import queues, tasks
 from ledger.models import Progress
 from relations.models import Franchise, FranchiseMembership, Relation
 from social import wants
+
+pytestmark = pytest.mark.black_box
 
 
 class ListPrefTests(TestCase):

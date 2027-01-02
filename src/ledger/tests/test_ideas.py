@@ -1,5 +1,6 @@
 """Ready to play, next in order and one-tap want."""
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -13,6 +14,8 @@ from ownership.models import Availability, Entitlement
 from relations import map as tree_map
 from relations.models import Franchise, FranchiseMembership
 from social import wants
+
+pytestmark = pytest.mark.black_box
 
 
 class IdeaTests(TestCase):

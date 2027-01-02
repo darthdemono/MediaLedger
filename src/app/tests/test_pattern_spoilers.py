@@ -10,6 +10,7 @@ from datetime import timedelta
 from html.parser import HTMLParser
 from http import HTTPStatus
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -24,6 +25,8 @@ from ledger import backfill as ledger_backfill
 from listens.ingest import record
 from listens.models import Note, Take
 from social.models import Comment
+
+pytestmark = pytest.mark.black_box
 
 # the hyphen keeps random tokens in the page from matching
 WORD = re.compile(r"Zq-[a-z]+")

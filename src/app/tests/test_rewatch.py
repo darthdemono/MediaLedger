@@ -1,3 +1,4 @@
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -5,6 +6,8 @@ from django.urls import reverse
 from app.forms import get_update_form
 from app.models import Anime, Item, MediaTypes, Sources, Status
 from app.templatetags.app_tags import rewatch_note
+
+pytestmark = pytest.mark.black_box
 
 
 class RewatchTests(TestCase):

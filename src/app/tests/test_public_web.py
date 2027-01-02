@@ -1,5 +1,8 @@
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+
+pytestmark = pytest.mark.black_box
 
 
 class PublicWebTests(TestCase):

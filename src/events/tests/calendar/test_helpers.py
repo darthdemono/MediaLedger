@@ -1,7 +1,10 @@
+import pytest
 from django.test import TestCase
 
 from events.calendar.helpers import date_parser
 from events.models import SentinelDatetime
+
+pytestmark = pytest.mark.white_box
 
 
 class CalendarHelperTests(TestCase):

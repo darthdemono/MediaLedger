@@ -1,5 +1,6 @@
 from unittest.mock import MagicMock, patch
 
+import pytest
 from django.test import TestCase
 
 from app.models import Item, MediaTypes, Sources
@@ -8,6 +9,8 @@ from events.calendar.helpers import date_parser
 from events.calendar.other import process_other
 from events.models import SentinelDatetime
 from events.tests.calendar.utils import CalendarFixturesMixin
+
+pytestmark = pytest.mark.white_box
 
 
 class CalendarOtherTests(CalendarFixturesMixin, TestCase):

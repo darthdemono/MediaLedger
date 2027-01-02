@@ -1,9 +1,12 @@
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
 from app.models import Item, MediaTypes, Movie, Status
 from lists.models import CustomList
+
+pytestmark = pytest.mark.black_box
 
 
 def _movie(user, media_id, **fields):

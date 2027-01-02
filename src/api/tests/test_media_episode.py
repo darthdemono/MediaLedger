@@ -1,5 +1,6 @@
 from unittest.mock import patch
 
+import pytest
 from django.urls import reverse
 from django.utils import timezone
 
@@ -12,6 +13,8 @@ from .helpers import (
     check_minimized_lists_structure,
     check_pagination_structure,
 )
+
+pytestmark = pytest.mark.black_box
 
 
 class MediaEpisodeTests(YamtrackApiTestCase):

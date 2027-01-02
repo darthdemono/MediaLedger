@@ -1,11 +1,14 @@
 import importlib
 import tempfile
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 
 from app.models import Item, MediaTypes, Movie, Sources, Status
 from ledger import compare, tasks
+
+pytestmark = pytest.mark.white_box
 
 
 class CompareTests(TestCase):

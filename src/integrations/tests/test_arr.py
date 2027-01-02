@@ -1,10 +1,13 @@
 from unittest import mock
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from integrations import arr
+
+pytestmark = pytest.mark.black_box
 
 
 @override_settings(RADARR_URL="http://radarr.invalid", SEERR_URL="http://seerr.invalid")

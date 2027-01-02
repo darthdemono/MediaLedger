@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
@@ -9,6 +10,8 @@ from catalog.normalize import normalize_title
 from ledger.models import Experience, Opinion, Progress
 from ownership.models import Entitlement
 from relations.models import Relation
+
+pytestmark = pytest.mark.white_box
 
 
 class NormalizeTests(TestCase):

@@ -4,6 +4,7 @@ from datetime import date
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import pytest
 import requests
 from django.conf import settings
 from django.test import TestCase
@@ -22,6 +23,8 @@ from app.providers import (
     tmdb,
 )
 from app.tests.hardcover_limit import hardcover_or_skip
+
+pytestmark = pytest.mark.white_box
 
 mock_path = Path(__file__).resolve().parent.parent / "mock_data"
 

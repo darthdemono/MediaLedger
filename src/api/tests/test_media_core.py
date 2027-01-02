@@ -2,6 +2,7 @@ from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
 from uuid import UUID
 
+import pytest
 from django.conf import settings
 from django.core.cache import cache
 from django.utils import timezone
@@ -31,6 +32,8 @@ from .helpers import (
     check_pagination_structure,
     provider_api_error,
 )
+
+pytestmark = pytest.mark.white_box
 
 
 class MediaCoreTests(YamtrackApiTestCase):

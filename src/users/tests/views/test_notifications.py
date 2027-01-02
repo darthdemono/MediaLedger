@@ -1,11 +1,14 @@
 from unittest.mock import MagicMock, patch
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.contrib.messages import get_messages
 from django.test import TestCase
 from django.urls import reverse
 
 from app.models import Item, MediaTypes, Sources
+
+pytestmark = pytest.mark.black_box
 
 
 class NotificationTests(TestCase):

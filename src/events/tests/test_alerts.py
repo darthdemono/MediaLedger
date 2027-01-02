@@ -1,5 +1,6 @@
 from unittest import mock
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.test import TestCase
@@ -10,6 +11,8 @@ from app.models import Item, MediaTypes, Movie, Sources, Status
 from catalog.models import Kind, Work
 from events import alerts
 from ownership.models import Possession
+
+pytestmark = pytest.mark.black_box
 
 
 class AlertTests(TestCase):

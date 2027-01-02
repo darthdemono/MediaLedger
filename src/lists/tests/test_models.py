@@ -1,3 +1,4 @@
+import pytest
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError
 from django.test import TestCase
@@ -5,6 +6,8 @@ from django.test import TestCase
 from app.models import Item, MediaTypes, Sources
 from lists.models import CustomList, CustomListItem
 from users.models import ListSortChoices
+
+pytestmark = pytest.mark.white_box
 
 
 class CustomListModelTest(TestCase):

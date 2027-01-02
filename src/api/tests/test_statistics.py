@@ -1,11 +1,15 @@
 from datetime import UTC, date, datetime
 from unittest.mock import patch
 
+import pytest
+
 from api.helpers import MEDIA_STATUS_MAP
 from app.models import Status
 
 from .base import YamtrackApiTestCase
 from .helpers import check_statistics_structure
+
+pytestmark = pytest.mark.white_box
 
 
 class StatisticsTests(YamtrackApiTestCase):

@@ -1,6 +1,9 @@
+import pytest
 from fakeredis import FakeRedisConnection
 
 from .settings import *  # noqa: F403
+
+pytestmark = pytest.mark.white_box
 
 CACHES = {
     "default": {

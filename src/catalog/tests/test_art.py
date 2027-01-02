@@ -1,9 +1,12 @@
 from unittest import mock
 
+import pytest
 from django.test import TestCase, override_settings
 
 from catalog import art
 from catalog.models import ExternalId, Kind, Work
+
+pytestmark = pytest.mark.white_box
 
 
 class ArtTests(TestCase):

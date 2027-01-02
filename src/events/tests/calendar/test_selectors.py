@@ -1,5 +1,6 @@
 from unittest.mock import MagicMock, patch
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.utils import timezone
@@ -13,6 +14,8 @@ from events.calendar.selectors import (
 )
 from events.models import Event
 from events.tests.calendar.utils import CalendarFixturesMixin
+
+pytestmark = pytest.mark.white_box
 
 
 class CalendarSelectorTests(CalendarFixturesMixin, TestCase):

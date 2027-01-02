@@ -1,8 +1,11 @@
+import pytest
 from django.db import IntegrityError, transaction
 from django.test import TestCase
 
 from catalog.models import Kind, Work
 from relations.models import Relation
+
+pytestmark = pytest.mark.white_box
 
 
 class RelationTests(TestCase):

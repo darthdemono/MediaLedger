@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -8,6 +9,8 @@ from catalog.models import Kind, Work
 from ledger import services
 from ledger.models import Experience, Opinion
 from ownership.models import Entitlement
+
+pytestmark = pytest.mark.black_box
 
 
 class ViewTests(TestCase):

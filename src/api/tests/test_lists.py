@@ -1,5 +1,6 @@
 from unittest.mock import patch
 
+import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
@@ -13,6 +14,8 @@ from .helpers import (
     check_complete_media_structure,
     check_pagination_structure,
 )
+
+pytestmark = pytest.mark.black_box
 
 
 class ListsTests(YamtrackApiTestCase):

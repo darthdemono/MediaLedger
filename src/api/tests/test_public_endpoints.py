@@ -1,8 +1,12 @@
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import pytest
+
 from .base import YamtrackApiTestCase
 from .helpers import check_health_structure, check_info_structure
+
+pytestmark = pytest.mark.black_box
 
 
 class PublicEndpointsTests(YamtrackApiTestCase):

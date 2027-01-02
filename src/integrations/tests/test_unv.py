@@ -6,9 +6,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
 from django.test import SimpleTestCase
 
 from integrations import unv
+
+pytestmark = pytest.mark.white_box
 
 ENTRIES = [
     {"provider": "Tmdb", "api_key": "tmdb-value"},

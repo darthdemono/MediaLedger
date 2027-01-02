@@ -1,9 +1,12 @@
 from unittest.mock import patch
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
 from users.forms import NotificationSettingsForm
+
+pytestmark = pytest.mark.white_box
 
 
 class NotificationSettingsFormTests(TestCase):

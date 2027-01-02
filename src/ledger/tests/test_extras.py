@@ -3,6 +3,7 @@
 import tempfile
 from pathlib import Path
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
@@ -12,6 +13,8 @@ from catalog.models import Kind, Work
 from ledger import diary, parity, policy, services, suggest, video
 from ledger.models import Progress
 from social import wants
+
+pytestmark = pytest.mark.black_box
 
 FEED = b"""<feed xmlns:yt="http://www.youtube.com/xml/schemas/2015"
  xmlns="http://www.w3.org/2005/Atom"><title>Talks</title>

@@ -1,5 +1,6 @@
 from unittest.mock import patch
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -7,6 +8,8 @@ from django.urls import reverse
 from app.models import Movie
 from integrations.models import WatchPrompt
 from integrations.webhooks.jellyfin import JellyfinWebhookProcessor
+
+pytestmark = pytest.mark.black_box
 
 PAYLOAD = {
     "Event": "Stop",

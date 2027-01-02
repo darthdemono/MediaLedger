@@ -1,5 +1,6 @@
 import re
 
+import pytest
 import yaml
 from django.conf import settings
 from django.test import SimpleTestCase
@@ -7,6 +8,8 @@ from django.test import SimpleTestCase
 from api.permissions import HasScope
 from api.urls import urlpatterns
 from apikeys.scopes import SCOPES
+
+pytestmark = pytest.mark.black_box
 
 # Routes anyone may call. Adding one here is a deliberate decision.
 PUBLIC = {"api_health", "api_info"}

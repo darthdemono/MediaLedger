@@ -2,12 +2,15 @@
 
 from datetime import datetime, timedelta
 
+import pytest
 from django.test import SimpleTestCase
 from django.utils import timezone
 
 from app.statistics import calculate_streaks
 from events.models import SentinelDatetime
 from integrations.imports.hltb import HowLongToBeatImporter
+
+pytestmark = pytest.mark.white_box
 
 
 class DateFixTests(SimpleTestCase):

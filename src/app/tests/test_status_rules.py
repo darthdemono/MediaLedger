@@ -1,5 +1,6 @@
 """Status and date rules: what a status offers, and when an end date is allowed."""
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
@@ -7,6 +8,8 @@ from app import config
 from app.forms import GameForm, MovieForm
 from app.mixins import disable_fetch_releases
 from app.models import NO_END_STATUSES, Game, Item, MediaTypes, Movie, Status
+
+pytestmark = pytest.mark.white_box
 
 
 def _item(media_type, media_id):

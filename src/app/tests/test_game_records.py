@@ -2,6 +2,7 @@
 
 import json
 
+import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
@@ -9,6 +10,8 @@ from django.urls import reverse
 from app.models import GameRecord, Item, MediaTypes, Sources
 from app.templatetags.app_tags import md
 from users.models import User
+
+pytestmark = pytest.mark.black_box
 
 
 class MarkdownTests(TestCase):

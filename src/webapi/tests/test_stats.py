@@ -1,7 +1,11 @@
 """Stats, summary, first activity and listen activity."""
 
+import pytest
+
 from listens.models import Track
 from webapi.tests.support import BASE, WebApiCase, add_listen
+
+pytestmark = pytest.mark.black_box
 
 
 class StatsTests(WebApiCase):

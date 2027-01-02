@@ -1,6 +1,7 @@
 import json
 from unittest.mock import MagicMock, patch
 
+import pytest
 from django import forms
 from django.contrib.auth import get_user_model
 from django.http import HttpRequest
@@ -16,6 +17,8 @@ from app.helpers import (
     redirect_back,
 )
 from app.models import Item, MediaTypes, Movie, Sources, Status
+
+pytestmark = pytest.mark.black_box
 
 
 class HelpersTest(TestCase):

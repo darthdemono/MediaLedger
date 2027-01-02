@@ -1,6 +1,9 @@
+import pytest
 from django.test import SimpleTestCase
 
 from ledger import fuzz_target
+
+pytestmark = pytest.mark.fuzz
 
 SEEDS = [
     b"",

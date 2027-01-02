@@ -2,11 +2,14 @@ import logging
 import tempfile
 from pathlib import Path
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
 from config import diagnostics
+
+pytestmark = pytest.mark.black_box
 
 # joined while running: a value written out in the source would count as code
 PRIVATE = tuple(

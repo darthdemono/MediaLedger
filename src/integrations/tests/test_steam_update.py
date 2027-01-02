@@ -1,10 +1,13 @@
 from unittest.mock import patch
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
 from app.models import Game, Item, MediaTypes, Sources, Status
 from integrations.imports import steam
+
+pytestmark = pytest.mark.white_box
 
 
 @patch("integrations.imports.steam.services.api_request")

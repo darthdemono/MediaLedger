@@ -1,5 +1,6 @@
 """Every medium, every status move, through the real save view."""
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -8,6 +9,8 @@ from app import config
 from app.forms import get_form_class
 from app.mixins import disable_fetch_releases
 from app.models import NO_END_STATUSES, Item, MediaTypes
+
+pytestmark = pytest.mark.black_box
 
 START = "2024-05-01"
 STALE_END = "2024-01-01"  # before the start

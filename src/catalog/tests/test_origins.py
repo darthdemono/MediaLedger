@@ -1,10 +1,13 @@
 from unittest import mock
 
+import pytest
 from django.test import TestCase
 
 from app.models import Item, MediaTypes
 from catalog import backfill
 from catalog.models import ComicDetail
+
+pytestmark = pytest.mark.white_box
 
 
 class OriginTests(TestCase):

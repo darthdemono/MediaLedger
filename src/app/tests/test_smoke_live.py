@@ -3,11 +3,14 @@
 import io
 from unittest import mock
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.core.management import CommandError, call_command
 from django.test import TestCase
 
 import manage
+
+pytestmark = pytest.mark.black_box
 
 
 class SmokeThroughServer(TestCase):

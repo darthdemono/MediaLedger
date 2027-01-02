@@ -1,5 +1,6 @@
 from unittest import mock
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -7,6 +8,8 @@ from django.urls import reverse
 from catalog.models import BookDetail, ExternalId, Kind, Work
 from ownership import mirrors
 from ownership.models import Availability
+
+pytestmark = pytest.mark.black_box
 
 
 def replies(*bodies):
