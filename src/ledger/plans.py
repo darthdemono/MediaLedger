@@ -236,14 +236,29 @@ def _run(plan, forward):
             _write(plan.user, change, change[after])
 
 
+def needs_confirmation(plan, *, surface="cli"):
+    """Return True when applying or undoing a plan requires explicit confirmation."""
+    if surface == "mcp":
+        return True
+    return len(plan.changes) > CONFIRM_ABOVE
+
+
+def require_confirmation(plan, *, confirmed=False, surface="cli"):
+    """Raise PlanError(8) when confirmation is required but missing."""
+    if needs_confirmation(plan, surface=surface) and not confirmed:
+        if surface == "mcp":
+            msg = "Approval required: ask the user, then call again with approve=true"
+        else:
+            msg = f"{len(plan.changes)} changes need --yes"
+        raise PlanError(msg, 8)
+
+
 def apply_plan(plan, *, confirmed=False):
     """Apply a planned plan in one transaction."""
     if plan.state != Plan.State.PLANNED:
         msg = f"Plan is {plan.state}"
         raise PlanError(msg, 6)
-    if len(plan.changes) > CONFIRM_ABOVE and not confirmed:
-        msg = f"{len(plan.changes)} changes need --yes"
-        raise PlanError(msg, 8)
+    require_confirmation(plan, confirmed=confirmed, surface="cli")
     _run(plan, forward=True)
     plan.state = Plan.State.APPLIED
     plan.save()
