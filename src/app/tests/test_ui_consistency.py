@@ -62,3 +62,18 @@ class UIConsistencyTests(SimpleTestCase):
                 if "p-4" not in line:
                     bad.append(f"{rel}:{idx}: fixed inset-0 missing p-4")
         self.assertEqual(bad, [])
+
+    def test_canonical_heading_classes(self):
+        """Exact legacy page/section heading combos must use .ml-* primitives."""
+        raw_h1 = 'class="text-3xl font-bold mb-2"'
+        raw_h2 = 'class="text-xl font-semibold mb-4"'
+        bad = []
+        for path in self._templates():
+            text = path.read_text(errors="ignore")
+            rel = path.relative_to(settings.BASE_DIR)
+            for idx, line in enumerate(text.splitlines(), 1):
+                if "<h1" in line and raw_h1 in line:
+                    bad.append(f"{rel}:{idx}: use .ml-page-title")
+                if "<h2" in line and raw_h2 in line:
+                    bad.append(f"{rel}:{idx}: use .ml-section-title")
+        self.assertEqual(bad, [])
