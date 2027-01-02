@@ -11,9 +11,10 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from app.models import Game
+from apikeys.scopes import requires_scope
+from app.models import TV, Anime, Book, Comic, Game, Manga, Movie
 from catalog.normalize import fold_text
-from listens import entities, reader, stats
+from listens import entities, live, reader, stats
 from listens.api import _user
 from listens.importers import ADAPTERS, import_file
 from listens.ingest import record
@@ -253,6 +254,7 @@ def add_listen(request, username):
 
 
 @login_not_required
+@requires_scope("listens:read")
 @require_GET
 def homepage_summary(request):
     """Flat JSON for a Homepage customapi widget. Auth: Authorization: Token ..."""
@@ -265,6 +267,13 @@ def homepage_summary(request):
     last = stats.listens(user).first()
     top = stats.top_artists(month, 1)
     games = Game.objects.filter(user=user)
+    movies_total = Movie.objects.filter(user=user).count()
+    shows_total = TV.objects.filter(user=user).count()
+    anime_total = Anime.objects.filter(user=user).count()
+    books_total = Book.objects.filter(user=user).count()
+    comics_total = Comic.objects.filter(user=user).count()
+    manga_total = Manga.objects.filter(user=user).count()
+    games_total = games.count()
     return JsonResponse(
         {
             "listens_total": stats.listens(user).count(),
@@ -275,10 +284,29 @@ def homepage_summary(request):
             "last_listen": f"{last.artist} - {last.track}" if last else "",
             "games_backlog": games.filter(status="Backlog").count(),
             "games_wishlist": games.filter(status="Wishlist").count(),
-            "games_playing": games.filter(status="In progress").count(),
+            "games_playing": games.filter(
+                status__in=("In progress", "Rewatching")
+            ).count(),
             "games_owned": Entitlement.objects.filter(user=user)
             .values("work")
             .distinct()
             .count(),
+            "movies_total": movies_total,
+            "shows_total": shows_total,
+            "anime_total": anime_total,
+            "books_total": books_total,
+            "comics_total": comics_total,
+            "manga_total": manga_total,
+            "games_total": games_total,
+            "media_total": (
+                movies_total
+                + shows_total
+                + anime_total
+                + books_total
+                + comics_total
+                + manga_total
+                + games_total
+            ),
+            "playing_now": len(live.items(user)),
         }
     )

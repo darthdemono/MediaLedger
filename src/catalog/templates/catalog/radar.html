@@ -12,7 +12,7 @@
           {% if r.work_id %}<a class="hover:underline" href="{% url 'ml_work' r.work_id %}">{{ r.title }}</a>{% else %}<a class="hover:underline" href="{{ r.url }}" rel="noopener noreferrer" target="_blank">{{ r.title }}</a>{% endif %}
           <span class="text-gray-400">{{ r.kind }}, <a class="hover:underline" href="{% url 'ml_creator' r.by %}">{{ r.by }}</a></span>
         </span>
-        <span class="shrink-0 text-gray-400">{% if r.coming %}<span class="text-indigo-300">{% trans "coming" %}</span> {% endif %}{{ r.date }}</span>
+        <span class="shrink-0 text-gray-400">{% if r.coming %}<span class="text-indigo-300">{% trans "coming" %}</span> {% endif %}{{ r.date }}{% if r.work_id %} {% include "ledger/_want.html" with work_id=r.work_id %}{% endif %}</span>
       </li>
     {% empty %}
       <li class="text-gray-400">{% if follows %}{% trans "Nothing new from the people you follow." %}{% else %}{% trans "You follow nobody yet. Open a creator and press Follow." %} <a class="text-indigo-400 hover:underline" href="{% url 'ml_creators' %}">{% trans "Creators" %}</a>{% endif %}</li>

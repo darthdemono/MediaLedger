@@ -75,7 +75,7 @@ class HandEntryTests(TestCase):
                     self.assertEqual(media.status, status)
                     self.assert_nothing_invented(media)
                     if kind == "tv":
-                        starts = status in ("In progress", "Completed")
+                        starts = status in ("In progress", "Rewatching", "Completed")
                         self.assertEqual(bool(Season.objects.all()), starts)
                         self.assertEqual(
                             bool(Episode.objects.all()), status == "Completed"

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Wrapped story{% endblock title %}
+{% block content %}
+  <p class="text-sm mb-2"><a class="text-indigo-400 hover:underline" href="{% url 'wrapped' %}?{{ query }}">Back</a> &middot; Tap the right side or use the arrow keys; hold to pause.</p>
+  <div id="story" class="mx-auto max-w-sm select-none" data-seconds="{{ seconds }}">
+    <div id="bar" class="h-1 bg-indigo-500 mb-2 w-0"></div>
+    {% for slide in slides %}<img src="{{ slide }}" alt="Slide {{ forloop.counter }}" class="w-full rounded-lg {% if not forloop.first %}hidden{% endif %}" draggable="false">{% empty %}<p class="text-gray-500">Nothing logged in this period.</p>{% endfor %}
+  </div>
+  <script>
+    (() => {
+      const box = document.getElementById("story"), slides = box.querySelectorAll("img"), bar = document.getElementById("bar");
+      if (!slides.length) return;
+      let at = 0, spent = 0, paused = false, pressed = 0;
+      const show = (to) => {
+        slides[at].classList.add("hidden");
+        at = Math.min(Math.max(to, 0), slides.length - 1);
+        slides[at].classList.remove("hidden");
+        spent = 0;
+      };
+      setInterval(() => {
+        if (paused) return;
+        spent += 0.1;
+        bar.style.width = Math.min(100, (spent / box.dataset.seconds) * 100) + "%";
+        if (spent >= box.dataset.seconds && at < slides.length - 1) show(at + 1);
+      }, 100);
+      box.addEventListener("pointerdown", () => { paused = true; pressed = Date.now(); });
+      box.addEventListener("pointerup", (e) => {
+        paused = false;
+        if (Date.now() - pressed > 300) return;
+        const r = box.getBoundingClientRect();
+        show(e.clientX - r.left < r.width / 3 ? at - 1 : at + 1);
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight") show(at + 1);
+        if (e.key === "ArrowLeft") show(at - 1);
+        if (e.key === " ") { e.preventDefault(); paused = !paused; }
+      });
+    })();
+  </script>
+{% endblock content %}

@@ -37,6 +37,7 @@ urlpatterns = [
     path("settings/public", views.public_pages, name="public_pages"),
     path("settings/export", views.export_data, name="export_data"),
     path("settings/advanced", views.advanced, name="advanced"),
+    path("settings/public-url", views.public_url, name="public_url"),
     path("settings/report", views.problem_report, name="problem_report"),
     path("client-error", views.client_error, name="client_error"),
     path("settings/about", views.about, name="about"),

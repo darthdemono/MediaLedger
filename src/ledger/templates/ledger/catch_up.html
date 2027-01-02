@@ -7,11 +7,11 @@
   {% if seasons %}
     <h2 class="font-semibold mb-1">New episodes of your shows</h2>
     <ul class="space-y-1 text-sm mb-4">
-      {% for s in seasons %}<li><a class="hover:underline" href="{{ s.item|media_url }}">{{ s.item.title }}</a> <span class="text-gray-500">S{{ s.item.season_number }} E{{ s.episodes|join:", E" }}, {{ s.date|date:"Y-m-d" }}</span></li>{% endfor %}
+      {% for s in seasons %}<li><a class="hover:underline" href="{{ s.item|media_url }}">{{ s.item.title }}</a> <span class="text-gray-500">S{{ s.item.season_number }} E{{ s.episodes|join:", E" }}, {{ s.date|date:"Y-m-d" }}{% if s.held %}, {{ s.held }}{% endif %}</span></li>{% endfor %}
     </ul>
     <h2 class="font-semibold mb-1">New in your franchises</h2>
   {% endif %}
   <ul class="space-y-1 text-sm">
-    {% for w in works %}<li><a class="hover:underline" href="{% url 'ml_work' w.id %}">{{ w.title }}</a> <span class="text-gray-500">{{ w.get_kind_display }}, {{ w.first_release_date }}</span></li>{% empty %}<li class="text-gray-400">No new franchise titles. This looks only at franchises you follow: <a class="text-indigo-400 hover:underline" href="{% url 'ml_franchises' %}">open Franchises</a> and follow one, or widen the days with Change above.</li>{% endfor %}
+    {% for w in works %}<li><a class="hover:underline" href="{% url 'ml_work' w.id %}">{{ w.title }}</a> <span class="text-gray-500">{{ w.get_kind_display }}, {{ w.first_release_date }}{% if w.held %}, {{ w.held }}{% endif %}</span> {% include "ledger/_want.html" with work_id=w.id %}</li>{% empty %}<li class="text-gray-400">No new franchise titles. This looks only at franchises you follow: <a class="text-indigo-400 hover:underline" href="{% url 'ml_franchises' %}">open Franchises</a> and follow one, or widen the days with Change above.</li>{% endfor %}
   </ul>
 {% endblock content %}

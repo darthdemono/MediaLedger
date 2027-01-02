@@ -55,7 +55,7 @@
            x-show="confirmOpen"
            @keydown.escape.window="confirmOpen = false"
            class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-        <div class="w-96 max-w-full bg-[#2a2f35] rounded-xl p-6 relative z-60 ring-1 ring-white/10 shadow-xl"
+        <div class="w-full max-w-md max-h-[90dvh] overflow-y-auto overscroll-contain bg-[#2a2f35] rounded-xl p-6 relative z-60 ring-1 ring-white/10 shadow-xl"
              @click.outside="confirmOpen = false">
           <h3 class="text-lg font-semibold text-white mb-2">{% trans "Delete activity?" %}</h3>
           <p class="text-sm text-gray-400 mb-6">

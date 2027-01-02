@@ -36,6 +36,10 @@
         <div class="mb-2">
           <div class="flex justify-between text-sm"><span>{{ row.type|media_type_readable_plural }}</span><span class="text-gray-400">{{ row.completed }} {% trans "finished" %}</span></div>
           <div class="h-1.5 rounded bg-white/10 overflow-hidden"><div class="h-full bg-indigo-500" style="width: {% widthratio row.completed max_medium 100 %}%"></div></div>
+          <ul class="mt-1 text-sm text-gray-300">
+            {% for item in row.titles %}<li class="truncate"><a class="hover:text-indigo-400" href="{% if public %}{% url 'public_title' target_user.username item.id %}{% else %}{% entry_url item %}{% endif %}">{{ item.title }}</a></li>{% endfor %}
+          </ul>
+          {% if row.more %}<p class="text-xs text-gray-500">+{{ row.more }}</p>{% endif %}
         </div>
       {% endif %}{% empty %}<p class="text-sm text-gray-400">{% trans "Nothing in this period." %}</p>{% endfor %}
     </section>

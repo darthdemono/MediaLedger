@@ -15,11 +15,14 @@ from django.utils import timezone
 from django_celery_results.models import TaskResult
 
 from app.models import MediaTypes, Status
+from catalog import radar
+from catalog.models import CreatorFollow, Work
 from config.jobs import shared_task
 from events.notifications import send_user_notification
 from ledger.models import Progress
 from listens import stats
 from ownership.models import Entitlement
+from relations import map as tree_map
 
 SYNC_JOBS = (
     "Sync Navidrome listens",
@@ -38,13 +41,18 @@ def _urls(user):
 
 
 @shared_task(name="Notify completion")
-def notify_completion(user_id, title, media_type):
+def notify_completion(user_id, title, media_type, item_id=None):
     """Tell the owner's URLs that something was finished."""
     user = get_user_model().objects.filter(pk=user_id).first()
     if user and _urls(user):
-        send_user_notification(
-            user, _urls(user), "MediaLedger: finished", f"{title} ({media_type})"
-        )
+        body = f"{title} ({media_type})"
+        work = item_id and Work.objects.filter(item_id=item_id).first()
+        after = work and tree_map.next_after(user, work)
+        if after:
+            body += f". Next in order: {after['work'].title}"
+            if after["held"]:
+                body += f" ({after['held']})"
+        send_user_notification(user, _urls(user), "MediaLedger: finished", body)
 
 
 def on_completion(sender, instance, created, raw=False, **_kwargs):  # noqa: ARG001, FBT002
@@ -55,7 +63,8 @@ def on_completion(sender, instance, created, raw=False, **_kwargs):  # noqa: ARG
         return
     if not getattr(instance.user, "notify_on_completion", False):
         return
-    args = (instance.user_id, instance.item.title, instance.item.media_type)
+    item = instance.item
+    args = (instance.user_id, item.title, item.media_type, item.pk)
     transaction.on_commit(lambda: notify_completion.delay(*args))
 
 
@@ -139,6 +148,37 @@ def leaving_soon():
             f"{row.work.title} leaves {row.store} on {row.leaves_on:%d %b}",
         )
         told += 1
+    return told or None
+
+
+@shared_task(name="Release radar alerts")
+def radar_alerts():
+    """Say once when a followed creator has something dated but not yet out."""
+    told = 0
+    users = get_user_model().objects.filter(
+        release_notifications_enabled=True, creatorfollow__isnull=False
+    )
+    for user in users.distinct():
+        if not _urls(user):
+            continue
+        # "coming" only: the first run must not announce the back catalogue
+        rows, _ = radar.releases(user, CreatorFollow.objects.filter(user=user))
+        fresh = [
+            r
+            for r in rows
+            if r["coming"]
+            and cache.add(
+                f"radar_told:{user.pk}:{r['by']}:{r['title']}".replace(" ", "_"),
+                1,
+                None,
+            )
+        ]
+        if fresh:
+            body = "\n".join(
+                f"New from {r['by']}: {r['title']} ({r['date']})" for r in fresh
+            )
+            send_user_notification(user, _urls(user), "MediaLedger: coming", body)
+            told += len(fresh)
     return told or None
 
 

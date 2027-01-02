@@ -15,7 +15,7 @@ from django.utils.timezone import localdate
 from rest_framework.exceptions import ParseError, ValidationError
 
 from api.exceptions import ApiError
-from app import sync
+from app import sync, tracking
 from app.config import get_sources as get_media_type_sources
 from app.forms import get_update_form
 from app.models import (
@@ -52,6 +52,8 @@ MEDIA_STATUS_MAP = {
     Status.ACTIVE.value: 10,
     Status.LAPSED.value: 11,
     Status.RETIRED.value: 12,
+    Status.WAITING.value: 13,
+    Status.REWATCHING.value: 14,
 }
 
 MEDIA_STATUS_CHOICES = [
@@ -184,6 +186,7 @@ def validate_update(instance, validated_data):
     ValidationError for fields that can't be updated or be null, and with the
     errors of the form.
     """
+    instance = tracking.repeat_of(instance, validated_data.get("status")) or instance
     form = get_update_form(instance, validated_data)
 
     errors = {}

@@ -2,6 +2,8 @@
 
 from decimal import ROUND_HALF_UP, Decimal
 
+from django.utils import timezone
+
 from app.models import (
     TV,
     Anime,
@@ -110,4 +112,27 @@ def run():
                 experience=exp,
                 defaults={"review_md": ep.notes},
             )
+    counts["revoked"] = _revoke_deleted()
     return counts
+
+
+def _revoke_deleted():
+    """Take back experiences whose tracker entry has been deleted."""
+    revoked = 0
+    for model in [*TOP_MODELS, Episode]:
+        live = {
+            f"{model.__name__}:{pk}"
+            for pk in model.objects.values_list("pk", flat=True)
+        }
+        rows = Experience.objects.filter(
+            source="yamtrack",
+            source_ref__startswith=f"{model.__name__}:",
+            revoked_at=None,
+        )
+        gone = [
+            pk for pk, ref in rows.values_list("pk", "source_ref") if ref not in live
+        ]
+        revoked += Experience.objects.filter(pk__in=gone).update(
+            revoked_at=timezone.now()
+        )
+    return revoked

@@ -1,0 +1,314 @@
+{% extends "base.html" %}
+{% block title %}Wrapped{% endblock title %}
+{% block content %}
+  <div class="max-w-6xl mx-auto space-y-4">
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 class="text-2xl font-semibold text-white">Wrapped</h1>
+        <p class="text-sm text-gray-400">Build a 9:16 recap sized for Instagram Stories by default. Every setting lives in the URL.</p>
+      </div>
+    </div>
+
+    {% if error %}
+      <p class="rounded-lg border border-red-700 bg-red-900/30 px-4 py-2 text-sm text-red-300">{{ error }}</p>
+    {% endif %}
+
+    <form id="wrapped-form" method="get" class="space-y-4 text-sm" x-data='{
+      layout: "{{ layout }}",
+      items: [{% for it in arranged %}{ key: "{{ it.key }}", label: "{{ it.label|escapejs }}", span: "{{ it.span }}", limit: "{{ it.limit }}" }{% if not forloop.last %},{% endif %}{% endfor %}],
+      has(key) { return this.items.some(i => i.key === key); },
+      toggle(key, label, checked) {
+        const idx = this.items.findIndex(i => i.key === key);
+        if (checked && idx === -1) this.items.push({ key, label, span: "auto", limit: "" });
+        if (!checked && idx !== -1) this.items.splice(idx, 1);
+      },
+      move(idx, delta) {
+        const j = idx + delta;
+        if (j < 0 || j >= this.items.length) return;
+        const copy = this.items.slice();
+        [copy[idx], copy[j]] = [copy[j], copy[idx]];
+        this.items = copy;
+      },
+      setAll(on) {
+        const boxes = this.$el.querySelectorAll("input[data-sec]");
+        boxes.forEach(b => { b.checked = on; });
+        this.items = on ? Array.from(boxes).map(b => {
+          const old = this.items.find(i => i.key === b.dataset.sec);
+          return old || { key: b.dataset.sec, label: b.dataset.label, span: "auto", limit: "" };
+        }) : [];
+      },
+      get spansValue() {
+        return this.items.filter(i => i.span !== "auto").map(i => i.key + ":" + i.span).join(",");
+      },
+      get limitsValue() {
+        return this.items.filter(i => i.limit && Number(i.limit) > 0).map(i => i.key + ":" + i.limit).join(",");
+      },
+      get sectionsValue() {
+        return this.items.map(i => i.key).join(",");
+      }
+    }'>
+      <input type="hidden" name="sections" :value="sectionsValue">
+      <input type="hidden" name="spans" :value="spansValue">
+      <input type="hidden" name="limits" :value="limitsValue">
+
+      <section class="rounded-lg bg-[#1f2328] border border-gray-700 p-4">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div class="flex flex-wrap gap-3 items-end">
+            <label class="text-xs font-medium text-gray-300">Period
+              <select name="period" class="mt-1 block rounded-md bg-[#2c3136] border border-gray-600 px-3 py-2 text-sm text-white">
+                {% for value, label in periods %}<option value="{{ value }}" {% if value == period %}selected{% endif %}>{{ label }}</option>{% endfor %}
+              </select>
+            </label>
+            <label class="text-xs font-medium text-gray-300">From
+              <input type="date" name="from" value="{{ params.from }}" class="mt-1 block rounded-md bg-[#2c3136] border border-gray-600 px-3 py-2 text-sm text-white">
+            </label>
+            <label class="text-xs font-medium text-gray-300">To
+              <input type="date" name="to" value="{{ params.to }}" class="mt-1 block rounded-md bg-[#2c3136] border border-gray-600 px-3 py-2 text-sm text-white">
+            </label>
+            <label class="text-xs font-medium text-gray-300">Year
+              <input type="number" name="year" min="2" value="{{ params.year }}" placeholder="2026" class="mt-1 block w-24 rounded-md bg-[#2c3136] border border-gray-600 px-3 py-2 text-sm text-white">
+            </label>
+          </div>
+        </div>
+        <p class="mt-2 text-xs text-gray-400">
+          {% for key, text in about.items %}<span x-show="layout === '{{ key }}'" {% if key != layout %}x-cloak{% endif %}><strong class="text-gray-200">{{ key|title }}:</strong> {{ text }}</span>{% endfor %}
+        </p>
+      </section>
+
+      <section class="rounded-lg bg-[#1f2328] border border-gray-700 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold text-white">What to show</h2>
+            <p class="text-xs text-gray-400">Click pills to include or remove sections (<span x-text="items.length"></span> selected).</p>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" class="rounded-md bg-[#2c3136] hover:bg-[#3a4046] border border-gray-600 px-3 py-1 text-xs text-gray-200" @click="setAll(true)">Select all</button>
+            <button type="button" class="rounded-md bg-[#2c3136] hover:bg-[#3a4046] border border-gray-600 px-3 py-1 text-xs text-gray-200" @click="setAll(false)">Clear</button>
+          </div>
+        </div>
+        {% for title, items in groups %}
+          <div class="space-y-1.5">
+            <div class="text-xs font-medium uppercase tracking-wide text-gray-400">{{ title }}</div>
+            <div class="flex flex-wrap gap-2">
+              {% for key, label in items %}
+                <label class="cursor-pointer select-none">
+                  <input type="checkbox" data-sec="{{ key }}" data-label="{{ label|escapejs }}" class="sr-only" {% if key in chosen %}checked{% endif %} @change="toggle('{{ key }}', '{{ label|escapejs }}', $event.target.checked)">
+                  <span class="inline-block rounded-full border px-3 py-1 text-xs transition-colors"
+                        :class="has('{{ key }}') ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-[#2c3136] border-gray-600 text-gray-300 hover:border-gray-400'">{{ label }}</span>
+                </label>
+              {% endfor %}
+            </div>
+          </div>
+        {% endfor %}
+      </section>
+
+      <section class="rounded-lg bg-[#1f2328] border border-gray-700 p-4 space-y-2" x-show="items.length">
+        <div>
+          <h2 class="text-sm font-semibold text-white">Arrange sections (order, width, and items)</h2>
+          <p class="text-xs text-gray-400">Move sections up or down, pin Left / Right / Half / Full width, or override items per list (blank uses Default items).</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+          <template x-for="(it, idx) in items" :key="it.key">
+            <div class="flex items-center justify-between gap-2 rounded-md bg-[#2c3136] border border-gray-600 px-3 py-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#1f2328] text-xs text-indigo-300" x-text="idx + 1"></span>
+                <span class="truncate text-xs font-medium text-white" x-text="it.label"></span>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" class="rounded bg-[#1f2328] px-2 py-1 text-xs text-indigo-300 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed" title="Move earlier" :disabled="idx === 0" @click="move(idx, -1)">&uarr;</button>
+                <button type="button" class="rounded bg-[#1f2328] px-2 py-1 text-xs text-indigo-300 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed" title="Move later" :disabled="idx === items.length - 1" @click="move(idx, 1)">&darr;</button>
+                <select x-model="it.span" class="rounded bg-[#1f2328] border border-gray-600 px-2 py-1 text-xs text-gray-200">
+                  <option value="auto">Auto</option>
+                  <option value="left">Left</option>
+                  <option value="right">Right</option>
+                  <option value="half">Half</option>
+                  <option value="full">Full</option>
+                </select>
+                <input type="number" min="1" max="100" x-model="it.limit" placeholder="n" title="Items for this list (blank = default)" class="w-12 rounded bg-[#1f2328] border border-gray-600 px-2 py-1 text-xs text-white">
+              </div>
+            </div>
+          </template>
+        </div>
+      </section>
+
+      <section class="rounded-lg bg-[#1f2328] border border-gray-700 p-4 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold text-white">Look, card styling, and social padding</h2>
+            <p class="text-xs text-gray-400">Blank padding fields use Instagram Stories safe margins (top 250, bottom 250, left/right 64).</p>
+          </div>
+          <a href="{% url 'wrapped' %}?period={{ period }}{% if params.from %}&amp;from={{ params.from }}{% endif %}{% if params.to %}&amp;to={{ params.to }}{% endif %}{% if params.year %}&amp;year={{ params.year }}{% endif %}{% if chosen %}&amp;sections={{ chosen|join:',' }}{% endif %}" class="rounded-md bg-[#2c3136] hover:bg-[#3a4046] border border-gray-600 px-3 py-1 text-xs text-gray-200">Reset look</a>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3 items-end">
+          {% for name, label, current, choices in selects %}
+            <label class="text-xs font-medium text-gray-300" {% if name == "order" or name == "fill" or name == "tile_labels" %}x-show="layout === 'collage'"{% endif %}>{{ label }}
+              <select name="{{ name }}" {% if name == "layout" %}x-model="layout"{% endif %} class="mt-1 block w-full rounded-md bg-[#2c3136] border border-gray-600 px-3 py-2 text-sm text-white">
+                {% for value, text in choices %}<option value="{{ value }}" {% if value == current %}selected{% endif %}>{{ text }}</option>{% endfor %}
+              </select>
+            </label>
+          {% endfor %}
+        </div>
+
+        <div class="border-t border-gray-700 pt-3 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3 items-end">
+          {% for name, label, current in numbers %}
+            <label class="text-xs font-medium text-gray-300" {% if name == "cols" or name == "rows" or name == "gap" %}x-show="layout === 'collage'"{% endif %}{% if name == "tile_radius" %}x-show="layout === 'collage' || layout === 'spotlight' || layout === 'poster'"{% endif %}>{{ label }}
+              <input type="number" name="{{ name }}" value="{{ current }}" min="0" class="mt-1 block w-full rounded-md bg-[#2c3136] border border-gray-600 px-3 py-2 text-sm text-white">
+            </label>
+          {% endfor %}
+        </div>
+
+        <div class="border-t border-gray-700 pt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+          <label class="text-xs font-medium text-gray-300">Title
+            <input name="title" maxlength="60" value="{{ params.title }}" placeholder="Wrapped" class="mt-1 block w-full rounded-md bg-[#2c3136] border border-gray-600 px-3 py-2 text-sm text-white">
+          </label>
+          <label class="text-xs font-medium text-gray-300">Subtitle
+            <input name="subtitle" maxlength="80" value="{{ params.subtitle }}" placeholder="Optional subtitle" class="mt-1 block w-full rounded-md bg-[#2c3136] border border-gray-600 px-3 py-2 text-sm text-white">
+          </label>
+          <label class="text-xs font-medium text-gray-300">Footer
+            <input name="footer" maxlength="80" value="{{ params.footer }}" placeholder="Optional footer" class="mt-1 block w-full rounded-md bg-[#2c3136] border border-gray-600 px-3 py-2 text-sm text-white">
+          </label>
+          <label class="text-xs font-medium text-gray-300">Hide names (comma list)
+            <input name="hide" value="{{ params.hide }}" placeholder="Artist, Song" class="mt-1 block w-full rounded-md bg-[#2c3136] border border-gray-600 px-3 py-2 text-sm text-white">
+          </label>
+        </div>
+
+        <div class="border-t border-gray-700 pt-3 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 items-end">
+          {% for name, label, current, fallback in colors %}
+            <label class="text-xs font-medium text-gray-300" x-data="{ hex: '{{ current }}' }">{{ label }}
+              <span class="mt-1 flex items-center gap-1.5">
+                <input type="color" value="{{ fallback }}" class="h-8 w-9 shrink-0 cursor-pointer rounded border border-gray-600 bg-[#2c3136]" @input="hex = $event.target.value">
+                <input name="{{ name }}" maxlength="7" x-model="hex" placeholder="{{ fallback }}" class="block w-full min-w-0 rounded-md bg-[#2c3136] border border-gray-600 px-2 py-2 text-xs text-white">
+              </span>
+            </label>
+          {% endfor %}
+        </div>
+
+        <div class="border-t border-gray-700 pt-3 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 items-end">
+          {% for name, label, checked in toggles %}
+            <label class="text-xs font-medium text-gray-300" {% if name == "names" or name == "counts" %}x-show="layout === 'collage'"{% endif %}>{{ label }}
+              <select name="{{ name }}" class="mt-1 block w-full rounded-md bg-[#2c3136] border border-gray-600 px-2 py-2 text-xs text-white">
+                <option value="1" {% if checked %}selected{% endif %}>Yes</option>
+                <option value="0" {% if not checked %}selected{% endif %}>No</option>
+              </select>
+            </label>
+          {% endfor %}
+        </div>
+      </section>
+    </form>
+
+    <section class="rounded-lg bg-[#1f2328] border border-gray-700 p-4 space-y-3">
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <button type="submit" form="wrapped-form" class="rounded-md bg-indigo-600 hover:bg-indigo-500 px-4 py-2 font-medium text-white cursor-pointer">Show</button>
+        {% if not error %}
+          {% url 'wrapped_export' as export %}
+          <a class="rounded-md bg-[#2c3136] hover:bg-[#3a4046] border border-gray-600 px-3 py-2 font-medium text-white" href="{% url 'wrapped_story' %}?{{ query }}">Play as a story</a>
+          <a class="rounded-md bg-[#2c3136] hover:bg-[#3a4046] border border-gray-600 px-3 py-2 text-gray-200" href="{% url 'wrapped_pictures' %}?{{ query }}">Change all pictures</a>
+          <a class="rounded-md bg-[#2c3136] hover:bg-[#3a4046] border border-gray-600 px-3 py-2 text-gray-200" href="{{ export }}?{{ query }}&amp;download=1">Page 1 PNG</a>
+          <a class="rounded-md bg-[#2c3136] hover:bg-[#3a4046] border border-gray-600 px-3 py-2 text-gray-200" href="{{ export }}?{{ query }}&amp;fmt=zip&amp;download=1">All pages (ZIP)</a>
+          <a class="rounded-md bg-[#2c3136] hover:bg-[#3a4046] border border-gray-600 px-3 py-2 text-gray-200" href="{{ export }}?{{ query }}&amp;fmt=mp4&amp;download=1">Video (MP4)</a>
+          <a class="rounded-md bg-[#2c3136] hover:bg-[#3a4046] border border-gray-600 px-3 py-2 text-gray-200" href="{{ export }}?{{ query }}&amp;fmt=json&amp;download=1">JSON</a>
+          <a class="rounded-md bg-[#2c3136] hover:bg-[#3a4046] border border-gray-600 px-3 py-2 text-gray-200" href="{{ export }}?{{ query }}&amp;fmt=csv&amp;download=1">CSV</a>
+          <button type="button" class="rounded-md bg-[#2c3136] hover:bg-[#3a4046] border border-gray-600 px-3 py-2 text-gray-200" onclick="const button = this, failed = () => button.textContent = 'Copy from address bar'; button.textContent = 'Copying'; navigator.clipboard ? navigator.clipboard.writeText(location.href).then(() => button.textContent = 'Copied!', failed) : failed()">Copy link</button>
+          {% if has_navidrome %}
+            <form method="post" action="{% url 'wrapped_playlist' %}" class="inline">
+              {% csrf_token %}
+              {% for key, value in params.items %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+              <input type="hidden" name="query" value="{{ query }}">
+              <button class="rounded-md bg-[#2c3136] hover:bg-[#3a4046] border border-gray-600 px-3 py-2 text-gray-200">Save playlist</button>
+            </form>
+          {% endif %}
+        {% endif %}
+      </div>
+    {% if not error %}
+
+        <form method="post" action="{% url 'wrapped_pictures' %}?{{ query }}" enctype="multipart/form-data" class="flex flex-wrap gap-2 items-center border-t border-gray-700 pt-3 text-xs">
+          {% csrf_token %}
+          <input type="hidden" name="key" value="lead">
+          <input type="hidden" name="next" value="{% url 'wrapped' %}?{{ query }}">
+          <span class="font-medium text-gray-300">Top picture{% if lead_own %} <span class="text-indigo-400">(custom)</span>{% endif %}:</span>
+          <input type="file" name="file" accept="image/*" aria-label="Upload top picture" class="max-w-xs text-gray-300">
+          <button name="action" value="upload" class="rounded-md bg-indigo-600 hover:bg-indigo-500 px-3 py-1 text-white">Replace</button>
+          <button name="action" value="hide" class="rounded-md bg-[#2c3136] hover:bg-[#3a4046] border border-gray-600 px-3 py-1 text-gray-200">Disable</button>
+          {% if lead_own %}<button name="action" value="reset" class="rounded-md bg-[#2c3136] hover:bg-[#3a4046] border border-gray-600 px-3 py-1 text-gray-200">Automatic</button>{% endif %}
+        </form>
+      {% endif %}
+    </section>
+
+    {% if not error %}
+      {% if editable_sections or hidden_list %}
+        <details class="rounded-lg bg-[#1f2328] border border-gray-700 p-4 text-xs" x-data="{
+          hideEntry(name) {
+            const u = new URL(location.href);
+            const cur = (u.searchParams.get('hide') || '').split(',').map(s => s.trim()).filter(Boolean);
+            if (!cur.some(s => s.toLowerCase() === name.toLowerCase())) cur.push(name);
+            u.searchParams.set('hide', cur.join(','));
+            location.href = u.toString();
+          },
+          unhideEntry(name) {
+            const u = new URL(location.href);
+            const cur = (u.searchParams.get('hide') || '').split(',').map(s => s.trim()).filter(Boolean)
+              .filter(s => s.toLowerCase() !== name.toLowerCase());
+            if (cur.length) u.searchParams.set('hide', cur.join(','));
+            else u.searchParams.delete('hide');
+            location.href = u.toString();
+          },
+          clearHidden() {
+            const u = new URL(location.href);
+            u.searchParams.delete('hide');
+            location.href = u.toString();
+          }
+        }">
+          <summary class="cursor-pointer font-semibold text-white">Edit list entries (remove bad entries)</summary>
+          {% if hidden_list %}
+            <div class="mt-3 flex flex-wrap items-center gap-2 border-b border-gray-700 pb-3">
+              <span class="text-gray-400">Hidden:</span>
+              {% for name in hidden_list %}
+                <button type="button" class="rounded-full bg-[#2c3136] border border-gray-600 px-3 py-1 text-gray-200 hover:border-gray-400" @click="unhideEntry('{{ name|escapejs }}')">{{ name }} &times;</button>
+              {% endfor %}
+              <button type="button" class="text-indigo-400 hover:underline" @click="clearHidden()">Restore all</button>
+            </div>
+          {% endif %}
+          <div class="mt-3 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {% for sec in editable_sections %}
+              <div class="rounded-md bg-[#2c3136] border border-gray-600 p-3 space-y-1">
+                <div class="font-semibold text-indigo-300">{{ sec.title }}</div>
+                {% for row in sec.rows %}
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="truncate text-gray-200">{{ row.name }}</span>
+                    <button type="button" class="shrink-0 rounded bg-[#1f2328] px-2 py-1 text-red-300 hover:text-white" title="Remove {{ row.name }}" @click="hideEntry('{{ row.name|escapejs }}')">&times;</button>
+                  </div>
+                {% endfor %}
+              </div>
+            {% endfor %}
+          </div>
+        </details>
+      {% endif %}
+
+      <p id="pages-note" class="text-sm text-gray-400" aria-live="polite">Drawing your pages…</p>
+      <div id="pages" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" data-url="{{ export }}?{{ query }}"></div>
+      <script>
+        (async () => {
+          const box = document.getElementById("pages"), note = document.getElementById("pages-note");
+          const url = new URL(box.dataset.url, location.href);
+          const at = (extra) => { const u = new URL(url); for (const [k, v] of Object.entries(extra)) u.searchParams.set(k, v); return u; };
+          try {
+            const reply = await fetch(at({ fmt: "pages" }));
+            if (!reply.ok) throw new Error(await reply.text());
+            const { pages, empty } = await reply.json();
+            note.textContent = pages + (pages === 1 ? " page." : " pages.") + (empty.length ? " Nothing in this period for: " + empty.join(", ") + "." : "");
+            for (let page = 1; page <= pages; page++) {
+              const figure = document.createElement("figure"), image = new Image(), link = document.createElement("a");
+              image.src = at({ page }); image.alt = "Page " + page; image.loading = "lazy"; image.className = "w-full rounded-lg border border-gray-700";
+              image.style.aspectRatio = "9 / 16";
+              link.href = at({ page, download: 1 }); link.textContent = "Download page " + page; link.className = "mt-1 inline-block text-xs text-indigo-400 hover:underline";
+              figure.append(image, link); box.append(figure);
+            }
+          } catch (error) {
+            note.textContent = "Could not draw: " + error.message;
+          }
+        })();
+      </script>
+    {% endif %}
+  </div>
+{% endblock content %}

@@ -128,7 +128,8 @@ class EditFormTests(TestCase):
                         dates = DATES["start" if old in NO_END_STATUSES else "both"]
                         media = self.make(kind, old, {} if kind in COMPUTED else dates)
                         self.assertEqual(self.submit(media, status=new), [])
-                        row = model(kind).objects.get(pk=media.pk)
+                        # rewatching a finished entry opens a second one
+                        row = model(kind).objects.order_by("-pk").first()
                         self.assertEqual(row.status, new)
 
     def test_every_date_can_be_cleared(self):

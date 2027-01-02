@@ -54,7 +54,11 @@ KEYS = {
     "EMBY_API_KEY": "Emby API key",
     "AUDIOBOOKSHELF_TOKEN": "Audiobookshelf token",
     "KOMGA_API_KEY": "Komga API key",
+    "SUWAYOMI_USERNAME": "Suwayomi username",
+    "SUWAYOMI_PASSWORD": "Suwayomi password",
     "OMDB_API_KEY": "OMDb API key",
+    "LASTFM_USER": "Last.fm username",
+    "PUBLIC_URL": "Public address of this site",
 }
 
 # Login tokens the providers cache; they belong to the key that fetched them.

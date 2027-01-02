@@ -9,6 +9,7 @@ from html.parser import HTMLParser
 from unittest import mock
 from urllib.parse import urlsplit
 
+import pytest
 import requests
 from django.apps import apps
 from django.conf import settings
@@ -25,6 +26,8 @@ from app.models import Episode, Item, MediaTypes, Status
 from listens import ingest
 from listens.models import Take
 from listens.models import Track as SongModel
+
+pytestmark = pytest.mark.black_box
 
 OK = 200
 # seasons and episodes are shown under their show

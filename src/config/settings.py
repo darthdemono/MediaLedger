@@ -177,6 +177,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "app.middleware.UserLanguageMiddleware",
     "integrations.provider_keys.ProviderKeysMiddleware",
+    "app.middleware.PublicUrlMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "django.contrib.auth.middleware.LoginRequiredMiddleware",
@@ -652,6 +653,8 @@ SELECT2_THEME = "tailwindcss-4"
 # Jellyfin mirror (Availability only). Both must be set to enable it.
 LASTFM_API_KEY = config("LASTFM_API_KEY", default=secret("LASTFM_API_KEY_FILE", ""))
 LASTFM_USER = config("LASTFM_USER", default="")
+# The address others reach this site at, used in links meant to be shared.
+PUBLIC_URL = config("PUBLIC_URL", default="")
 # Sending plays out: the shared secret, and the session key from "Connect Last.fm"
 # Optional: show where a title is on your *arr stack, and request it from Seerr
 RADARR_URL = config("RADARR_URL", default="")
@@ -728,6 +731,11 @@ AUDIOBOOKSHELF_TOKEN = config(
 )
 KOMGA_URL = config("KOMGA_URL", default="")
 KOMGA_API_KEY = config("KOMGA_API_KEY", default=secret("KOMGA_API_KEY_FILE", ""))
+SUWAYOMI_URL = config("SUWAYOMI_URL", default="")
+SUWAYOMI_USERNAME = config("SUWAYOMI_USERNAME", default="")
+SUWAYOMI_PASSWORD = config(
+    "SUWAYOMI_PASSWORD", default=secret("SUWAYOMI_PASSWORD_FILE", "")
+)
 # Optional OMDb key: IMDb, Rotten Tomatoes and Metacritic ratings on work pages.
 OMDB_API_KEY = config("OMDB_API_KEY", default=secret("OMDB_API_KEY_FILE", ""))
 # Path of a yt-dlp program you installed, for video sites without an open API.
@@ -792,6 +800,7 @@ JOBS_SCHEDULE = {
         "task": "Send release notifications",
         "schedule": 60 * 10,  # every 10 minutes
     },
+    "wake_waiting": {"task": "Wake waiting", "schedule": 60 * 10},
     "send_daily_digest": {
         "task": "Send daily digest",
         "schedule": crontab(hour=DAILY_DIGEST_HOUR, minute=0),
@@ -824,6 +833,7 @@ JOBS_SCHEDULE = {
         "schedule": crontab(hour=20, minute=30),
     },
     "leaving_soon": {"task": "Leaving subscriptions", "schedule": 60 * 60 * 24},
+    "radar_alerts": {"task": "Release radar alerts", "schedule": 60 * 60 * 24},
     "sync_navidrome": {"task": "Sync Navidrome listens", "schedule": 60 * 10},
     "sync_loved": {"task": "Sync loved songs", "schedule": 60 * 60},
     "sync_jellyfin_history": {"task": "Sync Jellyfin history", "schedule": 60 * 10},
@@ -853,6 +863,12 @@ OPTIONAL_JOBS = {
         60 * 60 * 6,
     ),
     "mirror_komga": (("KOMGA_URL", "KOMGA_API_KEY"), "Mirror Komga", 60 * 60 * 6),
+    "sync_komga": (
+        ("KOMGA_URL", "KOMGA_API_KEY"),
+        "Sync Komga progress",
+        60 * 30,
+    ),
+    "sync_suwayomi": (("SUWAYOMI_URL",), "Sync Suwayomi", 60 * 30),
     "mirror_jellyfin": (
         ("JELLYFIN_URL", "JELLYFIN_API_KEY"),
         "Mirror Jellyfin",

@@ -80,9 +80,17 @@ class StatusMatrix(TestCase):
             data["start_date"] = START
         if "end_date" in fields and after in NO_END_STATUSES:
             data["end_date"] = STALE_END
+        latest = type(media).objects.order_by("-pk")
+        kept = latest.first().pk
         response = self.client.post(reverse("media_save"), data)
         self.assertEqual(response.status_code, 302, (before, after))
         media.refresh_from_db()
+        # rewatching a finished entry opens a second one and leaves the first
+        if latest.first().pk != kept:
+            self.assertEqual((before, after), ("Completed", "Rewatching"))
+            self.assertEqual(media.status, before)
+            latest.first().delete()
+            return
         self.assertEqual(media.status, after, (before, after))
         if "end_date" in fields and after in NO_END_STATUSES:
             self.assertIsNone(media.end_date, (before, after))

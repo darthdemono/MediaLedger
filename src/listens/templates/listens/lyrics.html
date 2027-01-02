@@ -5,19 +5,55 @@
   {% include "listens/_nav.html" %}
   <h1 class="text-3xl font-bold"><a class="hover:underline" href="{% url 'ml_track_page' owner.username|default:user.username subject.pk %}">{{ subject.title }}</a></h1>
   <section class="mm-panel">
-    <h2>Lyric share card</h2>
-    {% if problem %}
-      <p class="text-sm text-gray-300" role="status">{{ problem }}</p>
+    <h2>Story video</h2>
+    {% if timed %}
+      <form method="get" action="{% url 'ml_lyrics_video' owner.username|default:user.username subject.pk %}" class="mm-form space-y-2">
+        {% if note %}<input type="hidden" name="note" value="{{ note }}">{% endif %}
+        <p class="text-sm text-gray-400">The card stays still and the lyrics scroll in their box. </p>
+        <div class="flex flex-wrap gap-3 text-sm">
+          <label><input type="radio" name="sound" value="none" checked> No sound</label>
+          <label><input type="radio" name="sound" value="song"> With the song from Navidrome</label>
+        </div>
+        <p class="text-sm font-semibold">Click the line the video starts at</p>
+        <div style="max-height:18rem;overflow-y:auto">
+          {% for value, label in timed %}
+            <label class="block cursor-pointer py-0.5"><input type="radio" name="start" value="{{ value }}" {% if forloop.first %}checked{% endif %}> {{ label }}</label>
+          {% endfor %}
+        </div>
+        <label class="block text-sm">Length, {{ seconds.0 }} to {{ seconds.1 }} seconds
+          <input type="number" name="seconds" min="{{ seconds.0 }}" max="{{ seconds.1 }}" value="30" required>
+        </label>
+        <div class="flex flex-wrap gap-3 text-sm">
+          <label><input type="radio" name="mode" value="lyrics" {% if not commentary_first or not has_comment %}checked{% endif %}> Lyrics only</label>
+          <label><input type="radio" name="mode" value="commentary" {% if not has_comment %}disabled{% elif commentary_first %}checked{% endif %}> Lyrics and commentary</label>
+        </div>
+        {% card_fonts as fonts %}
+        <label class="block text-sm">Font
+          <select name="font">{% for value, label in fonts %}<option value="{{ value }}" {% if request.user.card_font == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+        </label>
+        {% include "listens/_card_details.html" %}
+        <button class="mm-btn">Download video (takes a moment)</button>
+      </form>
     {% else %}
+      <p class="text-sm text-gray-300">This song has no timed lyrics.</p>
+    {% endif %}
+  </section>
+  <section class="mm-panel">
+    <h2>Share card</h2>
+    {% if problem %}<p class="text-sm text-gray-300" role="status">{{ problem }}</p>{% endif %}
+    {% if not problem or has_comment %}
       <form method="get" action="{% url 'ml_lyrics_card' owner.username|default:user.username subject.pk %}" class="mm-form space-y-2">
         <input type="hidden" name="download" value="1">
-        <p class="text-sm text-gray-400">Pick up to {{ max }} lines.</p>
-        {% for line in lines %}
-          <label class="block"><input type="checkbox" name="line" value="{{ forloop.counter0 }}"> {{ line }}</label>
-        {% endfor %}
+        {% if note %}<input type="hidden" name="note" value="{{ note }}">{% endif %}
+        {% if lines %}<p class="text-sm text-gray-400">Pick up to {{ max }} lines, or none for your commentary alone.</p>{% endif %}
+        {% if lines %}<div class="max-h-64 overflow-y-auto">
+          {% for line in lines %}
+            <label class="block"><input type="checkbox" name="line" value="{{ forloop.counter0 }}"> {{ line }}</label>
+          {% endfor %}
+        </div>{% endif %}
         <div class="flex flex-wrap gap-3 text-sm">
-          <label><input type="radio" name="mode" value="lyrics" checked> Lyrics only</label>
-          <label><input type="radio" name="mode" value="commentary" {% if not has_comment %}disabled{% endif %}> Lyrics and commentary</label>
+          {% if lines %}<label><input type="radio" name="mode" value="lyrics" {% if not commentary_first or not has_comment %}checked{% endif %}> Lyrics only</label>{% endif %}
+          <label><input type="radio" name="mode" value="commentary" {% if not has_comment %}disabled{% elif commentary_first or not lines %}checked{% endif %}> {% if lines %}Lyrics and commentary{% else %}Your commentary{% endif %}</label>
         </div>
         {% card_fonts as fonts %}
         <label class="block text-sm">Font
@@ -25,8 +61,26 @@
             {% for value, label in fonts %}<option value="{{ value }}" {% if request.user.card_font == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
           </select>
         </label>
-        <button class="mm-btn">Download card</button>
+        {% include "listens/_card_details.html" %}
+        {% if lines or has_comment %}<button class="mm-btn">Download card</button>{% endif %}
+        {% if not timed %}<fieldset class="space-y-2 border-t border-[#2c3136] pt-2">
+          <legend class="text-sm font-semibold">Or a still video of this card</legend>
+          <label class="block text-sm">Song starts at <input type="text" name="at" placeholder="1:23" pattern="([0-9]{1,3}:)?[0-9]{1,5}"></label>
+          <label class="block text-sm">Length, {{ seconds.0 }} to {{ seconds.1 }} seconds <input type="number" name="seconds" min="{{ seconds.0 }}" max="{{ seconds.1 }}" value="30"></label>
+          <label class="text-sm"><input type="radio" name="sound" value="song" checked> With the song from Navidrome</label>
+          <label class="text-sm"><input type="radio" name="sound" value="none"> No sound</label>
+          <button class="mm-btn" name="kind" value="still" formaction="{% url 'ml_lyrics_video' owner.username|default:user.username subject.pk %}">Download still video</button>
+        </fieldset>{% endif %}
       </form>
     {% endif %}
   </section>
+  {% if picture %}
+    <section class="mm-panel">
+      <h2>Picture of your comment</h2>
+      <div class="flex flex-wrap gap-2">
+        <a class="mm-btn" href="{{ picture }}?download=1">Square 1:1</a>
+        <a class="mm-btn" href="{{ picture }}?download=1&ratio=story">Story 9:16</a>
+      </div>
+    </section>
+  {% endif %}
 {% endblock content %}

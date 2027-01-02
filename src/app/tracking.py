@@ -109,6 +109,21 @@ def track_manual_media(user, data):
         return _save_media(item, data, **owner)
 
 
+def repeat_of(instance, status):
+    """Return the second entry that rewatching a finished one starts, or None.
+
+    The first entry keeps its dates and score. TV shows and seasons count their
+    repeats in place.
+    """
+    if (
+        status != Status.REWATCHING.value
+        or instance.status != Status.COMPLETED.value
+        or instance.item.media_type in (MediaTypes.TV.value, MediaTypes.SEASON.value)
+    ):
+        return None
+    return type(instance)(item=instance.item, user=instance.user)
+
+
 def note_today(instance, data):
     """Record what the form answered to "did you do it today?".
 

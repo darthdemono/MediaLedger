@@ -79,6 +79,21 @@ class ShareCardTests(TestCase):
     def test_markdown_is_stripped(self):
         """Markup does not show up on the card."""
         self.assertEqual(share_card._plain("**a** [b](http://x) # c"), "a b # c")
+        bold = share_card._tokens(share_card._plain("x **a b** ||**c**||", rich=True))
+        self.assertEqual(bold, [("x", "0"), ("a", "2"), ("b", "2"), ("c", "3")])
+        plain = share_card._plain
+        self.assertEqual(plain("||hidden||"), "||hidden||")  # not a table row
+        self.assertEqual(plain("| a | b |\n|---|---|"), "a  |  b")
+        self.assertEqual(
+            plain("## T\n> q\n- i\n`**x**`"),
+            "T\n| q\n" + share_card.BULLET + " i\n**x**",
+        )
+        mixed = share_card._runs(
+            "ab " + chr(0x0986) + chr(0x09AE), share_card._font("Bold", 30)
+        )
+        self.assertEqual(
+            [part for part, _ in mixed], ["ab ", chr(0x0986) + chr(0x09AE)]
+        )
 
     def test_view_owner_only(self):
         """The owner gets a PNG, download sets attachment, others get 404."""

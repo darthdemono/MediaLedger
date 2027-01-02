@@ -90,6 +90,11 @@ def _is_released_home_media(media, section_key):
     if section_key == Status.IN_PROGRESS.value:
         return is_active_in_progress_media(media)
 
+    # waiting is about what is not out yet, so nothing there is ever hidden
+    # nothing to hide when going over it again, or when waiting for what is next
+    if section_key in (Status.REWATCHING.value, Status.WAITING.value):
+        return True
+
     # Movies release atomically, so max_progress is a static completion
     # flag rather than a released-content count - an upcoming next_event
     # always means nothing is available yet.

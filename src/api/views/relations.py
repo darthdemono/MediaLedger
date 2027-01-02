@@ -18,9 +18,9 @@ from api.serializers_read import (
     WorkRelationSerializer,
 )
 from catalog.models import Work
+from relations.map import subtree_ids
 from relations.models import Franchise, Relation
 from relations.sources import link
-from relations.views import _subtree_ids
 
 from .common import Library, doc, found, page, refuse
 from .pages import page_response, page_schema
@@ -127,7 +127,7 @@ class FranchiseDetailView(LibraryView):
         node = found(Franchise.objects.all(), pk=franchise_id)
         pick = validated(FranchiseParentSerializer, request)["parent_id"]
         parent = None if pick is None else found(Franchise.objects.all(), pk=pick)
-        if parent and parent.pk in _subtree_ids(node):
+        if parent and parent.pk in subtree_ids(node):
             refuse("A franchise cannot sit inside itself.")
         node.parent = parent
         node.save(update_fields=["parent"])

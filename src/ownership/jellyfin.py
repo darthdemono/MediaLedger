@@ -12,6 +12,8 @@ from app.mixins import disable_fetch_releases
 from app.models import TV, Item, Movie, Sources, Status
 from catalog.models import ExternalId
 from integrations.models import Removed
+from integrations.webhooks import anime_mappings
+from listens import accounts, live
 from ownership.models import Availability
 
 logger = logging.getLogger(__name__)
@@ -38,12 +40,45 @@ def fetch_items():
     return response.json().get("Items", [])
 
 
+def _anime_index():
+    """Return {tvdb id: MAL ids}, only when anime are tracked at all."""
+    if not ExternalId.objects.filter(namespace="mal:anime").exists():
+        return {}
+    index = {}
+    for key, targets in anime_mappings.fetch_mapping_data().items():
+        if key.startswith("tvdb_show:"):
+            index.setdefault(key.split(":")[1], set()).update(
+                target.split(":")[1] for target in targets if target.startswith("mal:")
+            )
+    return index
+
+
+def _hold_anime(user, system, item, index, seen):
+    """Hold the MAL entries of a series: each is a work of its own."""
+    tvdb = (item.get("ProviderIds") or {}).get("Tvdb")
+    if item.get("Type") != "Series" or str(tvdb) not in index:
+        return
+    for found in ExternalId.objects.filter(
+        namespace="mal:anime", value__in=index[str(tvdb)]
+    ).select_related("work"):
+        Availability.objects.update_or_create(
+            user=user,
+            system=system,
+            system_item_id=f"{item['Id']}#{found.value}",
+            defaults={"work": found.work, "last_seen": seen},
+        )
+
+
 def target_user():
     """Return the user whose server this is (single-user first)."""
     users = get_user_model().objects
     if settings.ML_JELLYFIN_USER:
         return users.get(username=settings.ML_JELLYFIN_USER)
-    return users.order_by("id").first()
+    # the same "server:ml" mapping the history import reads
+    for name in live.parse_map(settings.ML_JELLYFIN_USERS).values():
+        if found := users.filter(username__iexact=name).first():
+            return found
+    return accounts.sync_user()
 
 
 def list_available(user, items, get_metadata=None):
@@ -103,7 +138,9 @@ def mirror(items=None, user=None, *, lists=None, get_metadata=None, system=SYSTE
         return {"matched": 0, "unmatched": 0, "removed": 0, "listed": 0}
     started = timezone.now()
     matched = unmatched = 0
+    anime = _anime_index()
     for item in items:
+        _hold_anime(user, system, item, anime, started)
         namespace = NAMESPACE.get(item.get("Type"))
         tmdb = (item.get("ProviderIds") or {}).get("Tmdb")
         ext = (

@@ -1,0 +1,6 @@
+{% if details %}
+  <div class="flex flex-wrap gap-3 text-sm">
+    <span class="text-gray-400">Also show:</span>
+    {% for key, label in details.items %}<label><input type="checkbox" name="detail" value="{{ key }}"> {{ label }}</label>{% endfor %}
+  </div>
+{% endif %}

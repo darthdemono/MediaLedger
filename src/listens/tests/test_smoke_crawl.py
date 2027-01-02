@@ -2,6 +2,7 @@
 
 import html
 import re
+import shutil
 from datetime import UTC, datetime
 from urllib.parse import urldefrag, urlparse
 
@@ -83,7 +84,13 @@ class CrawlTests(TestCase):
             body = reply.content.decode()
             links = [html.unescape(urldefrag(h)[0]) for h in LINK.findall(body)]
             imports[path] = len({h for h in links if h.endswith("/music/import")})
-            queue += [h for h in links if h.startswith("/") and not h.startswith(SKIP)]
+            queue += [
+                h
+                for h in links
+                if h.startswith("/")
+                and not h.startswith(SKIP)
+                and (shutil.which("ffmpeg") or "fmt=mp4" not in h)
+            ]
             images.update(i for i in IMAGE.findall(body) if i.startswith("/"))
         return seen, bad, images, imports
 

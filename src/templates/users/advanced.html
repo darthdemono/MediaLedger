@@ -17,6 +17,19 @@
         <h2 class="text-xl font-semibold">{% trans "Advanced" %}</h2>
       </div>
 
+      {% if user.is_superuser %}
+        <div class="bg-[#39404b] p-5 rounded-lg mb-6">
+          <h3 class="text-base font-medium mb-3">{% trans "Public address" %}</h3>
+          <p class="text-gray-400 mb-4 text-sm">{% trans "Links you share, feeds and calendar addresses use this instead of the address you opened." %}</p>
+          <form method="post" action="{% url 'public_url' %}" class="flex flex-wrap gap-2">
+            {% csrf_token %}
+            <input type="url" name="public_url" value="{{ public_url }}" placeholder="https://example.com" aria-label="{% trans 'Public address' %}" class="flex-1 min-w-0 rounded-md bg-[#2a2f35] border border-gray-600 px-3 py-2 text-base">
+            <button type="submit" class="px-4 py-2 rounded-md bg-indigo-600 hover:bg-indigo-500 text-sm cursor-pointer">{% trans "Save" %}</button>
+          </form>
+          {% if public_url %}<p class="text-sm mt-2">{% trans "Your public profile:" %} <a class="text-indigo-300 hover:underline break-all" href="{{ public_url }}{% url 'public_home' user.username %}">{{ public_url }}{% url 'public_home' user.username %}</a></p>{% endif %}
+        </div>
+      {% endif %}
+
       <div class="bg-[#39404b] p-5 rounded-lg mb-6">
         <div class="flex items-center mb-3">
           {% include "app/icons/trashcan.svg" with classes="w-5 h-5 text-indigo-400 mr-2" %}

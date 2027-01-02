@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Wrapped pictures{% endblock title %}
+{% block content %}
+  <h1 class="text-2xl font-semibold mb-2">Pictures in your Wrapped</h1>
+  <p class="text-sm mb-4">Changes are saved and used in the pages, story, video and zip.
+    <a class="text-indigo-400 hover:underline" href="{% url 'wrapped' %}?{{ query }}">Back to Wrapped</a></p>
+  <ul class="space-y-3 text-sm">
+    {% for row in rows %}
+      <li class="flex flex-wrap gap-3 items-center rounded-md bg-[#2c3136] p-3">
+        {% if row.thumb %}<img src="{{ row.thumb }}" alt="" class="w-20 h-20 object-cover rounded-md">
+        {% else %}<span class="w-20 h-20 flex items-center justify-center rounded-md border border-gray-600 text-gray-400">none</span>{% endif %}
+        <span class="w-48 max-w-full break-words">{{ row.name }}{% if row.own %} <span class="text-indigo-400">(changed)</span>{% endif %}</span>
+        <form method="post" enctype="multipart/form-data" class="flex flex-wrap gap-2 items-center max-w-full">
+          {% csrf_token %}
+          <input type="hidden" name="key" value="{{ row.key }}">
+          <input type="file" name="file" accept="image/*" aria-label="New picture for {{ row.name }}" class="max-w-full">
+          <button name="action" value="upload" class="rounded-md bg-indigo-600 px-3 py-1 text-white">Replace</button>
+          <button name="action" value="hide" class="rounded-md border border-gray-600 px-3 py-1">No picture</button>
+          {% if row.own %}<button name="action" value="reset" class="rounded-md border border-gray-600 px-3 py-1">Automatic</button>{% endif %}
+          {% if row.key != "lead" and row.thumb %}<button name="action" value="lead" class="rounded-md border border-gray-600 px-3 py-1">Make it the big one</button>{% endif %}
+        </form>
+      </li>
+    {% endfor %}
+  </ul>
+  {% if rows.has_other_pages %}
+    <nav aria-label="Pictures" class="flex gap-4 mt-4">
+      {% if rows.has_previous %}<a class="text-indigo-400 hover:underline" href="{% querystring picture_page=rows.previous_page_number %}">Previous pictures</a>{% endif %}
+      <span>{{ rows.number }} / {{ rows.paginator.num_pages }}</span>
+      {% if rows.has_next %}<a class="text-indigo-400 hover:underline" href="{% querystring picture_page=rows.next_page_number %}">Next pictures</a>{% endif %}
+    </nav>
+  {% endif %}
+{% endblock content %}

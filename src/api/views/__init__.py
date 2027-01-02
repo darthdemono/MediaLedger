@@ -70,6 +70,7 @@ from .platform import (
     PluginsView,
     SportsEventsView,
 )
+from .playback import PlaybackView
 from .relations import (
     FranchiseDetailView,
     FranchisesView,
@@ -207,6 +208,7 @@ __all__ = [
     "PlanMembersView",
     "PlanRsvpView",
     "PlansView",
+    "PlaybackView",
     "PluginsView",
     "PossessionDetailView",
     "PossessionsView",

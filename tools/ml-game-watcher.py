@@ -360,7 +360,8 @@ def watch_auto(args):
     titles, fetched, live, art = {}, 0, {}, {}
     details = [p.split("=", 1) for p in args.detail if "=" in p]
     while True:
-        if time.time() - fetched > 300:  # noqa: PLR2004
+        # once a minute also tells the server this PC is still here
+        if time.time() - fetched > 60:  # noqa: PLR2004
             titles = fetch_titles(args) or titles
             for key, name in heroic_titles().items():
                 titles.setdefault(key, name)  # tracked titles win over library names

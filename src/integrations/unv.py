@@ -87,6 +87,7 @@ class UnvSource:
         self._fetched_for = None
         self._next = 0.0
         self._lock = threading.Lock()
+        self.problem = ""  # why the last read failed, safe to show
 
     def values(self):
         """Return {setting name: value}; empty when off or unavailable."""
@@ -117,8 +118,10 @@ class UnvSource:
         wait = TTL
         try:
             self._values = self._fetch(url, token_file, project, parse_entries(entries))
+            self.problem = ""
         except VaultError as error:
             logger.warning("UnENVerse: %s", error)
+            self.problem = str(error)
             wait = error.wait
             if error.refused:  # revoked access must take the keys away
                 self._values = {}
@@ -126,6 +129,7 @@ class UnvSource:
             # Only the type: a message could quote what the server sent.
             # The last good values stay, so one slow answer drops no key.
             logger.warning("UnENVerse: %s", type(error).__name__)
+            self.problem = type(error).__name__
             wait = RETRY
         self._next = time.monotonic() + wait
 

@@ -16,6 +16,8 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from apikeys.auth import calendar_user
 from events import tasks
 from events.models import Event
+from ownership import spending
+from sports.services import followed_events
 from users.models import WeekStartDayChoices
 
 logger = logging.getLogger(__name__)
@@ -167,6 +169,26 @@ def _ics_response(user):
         dt_tz_aware = release.datetime.replace(tzinfo=UTC)
         cal_event.add("dtstart", dt_tz_aware)
         cal_event.add("dtend", dt_tz_aware)
+        cal_event.add("dtstamp", now)
+        cal.add_component(cal_event)
+
+    # followed matches and concerts, with the uid of their own feed so they merge
+    for row in followed_events(user):
+        if not start_date <= row.starts_at.date() <= end_date:
+            continue
+        cal_event = icalendar.Event()
+        cal_event.add("uid", f"sport-event-{row.id}@medialedger")
+        cal_event.add("summary", row.title)
+        cal_event.add("dtstart", row.starts_at)
+        cal_event.add("dtend", row.starts_at + timedelta(hours=2))
+        cal_event.add("dtstamp", now)
+        cal.add_component(cal_event)
+
+    for row in spending.leaving(user, (end_date - now.date()).days):
+        cal_event = icalendar.Event()
+        cal_event.add("uid", f"leaving-{row.pk}@medialedger")
+        cal_event.add("summary", f"{row.work.title} leaves {row.store}")
+        cal_event.add("dtstart", row.leaves_on)  # all day
         cal_event.add("dtstamp", now)
         cal.add_component(cal_event)
 

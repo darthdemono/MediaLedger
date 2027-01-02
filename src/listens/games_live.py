@@ -1,7 +1,7 @@
 """Games playing now: an open push endpoint for any source, and Steam.
 
-Anyone can build a source: POST JSON to /ml/games/playing with the same
-`Authorization: Token ...` header the ListenBrainz endpoint uses. Fields: title
+Anyone can build a source: POST JSON to /ml/games/playing with an API key
+carrying the `games:submit` scope (`Authorization: Token ...`). Fields: title
 (required), source (your tool's name), details, state, image (URL), started_at
 (epoch seconds) and stopped (true to clear). Send it again every 30 seconds;
 a game that stops reporting disappears after 90 seconds.
@@ -12,11 +12,13 @@ from datetime import UTC, datetime, timedelta
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_not_required
+from django.core.cache import cache
 from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
+from apikeys.scopes import requires_scope
 from app.models import Game
 from listens import playtime
 from listens.api import _error, _user
@@ -26,6 +28,19 @@ HEARTBEAT = 90
 GAME = "game"
 
 
+# The watcher asks for your titles every minute, game or no game.
+SEEN_SECONDS = 150
+
+
+def _mark_seen(user):
+    cache.set(f"ml-service-seen-{user.pk}", value=True, timeout=SEEN_SECONDS)
+
+
+def seen(user):
+    """Tell if a game source talked to us lately."""
+    return bool(cache.get(f"ml-service-seen-{user.pk}"))
+
+
 def _label(body):
     source = str(body.get("source") or "Game").strip()[:60] or "Game"
     return f"game:{source}"
@@ -33,6 +48,7 @@ def _label(body):
 
 @login_not_required
 @csrf_exempt
+@requires_scope("games:submit")
 @require_POST
 def playing(request):
     """Store, refresh or clear the game a source says is running."""
@@ -44,7 +60,9 @@ def playing(request):
         title = str(body["title"]).strip()[:300] if not body.get("stopped") else ""
     except (ValueError, KeyError, TypeError, AttributeError):
         return _error(400, "Invalid JSON: needs a title.")
+    _mark_seen(user)
     label = _label(body)
+    title = playtime.display(user, title)
     now = timezone.now()
     # Sessions whose watcher went quiet count up to their last heartbeat.
     ended = playtime.close_stale(user, label, now - timedelta(seconds=HEARTBEAT))
@@ -85,12 +103,14 @@ def playing(request):
 
 
 @login_not_required
+@requires_scope("games:read")
 @require_GET
 def titles(request):
     """List the games you track, so a watcher can recognise them by themselves."""
     user = _user(request)
     if user is None:
         return _error(401, "Invalid authorization token.")
+    _mark_seen(user)
     names = Game.objects.filter(user=user).values_list("item__title", flat=True)
     return JsonResponse({"titles": sorted(set(names))})
 
@@ -102,10 +122,7 @@ def alive(row):
 
 def _cover(user, title):
     """Return the cover of the game you track under this name, or an empty string."""
-    game = (
-        Game.objects.filter(user=user, item__title__iexact=title).first()
-        or Game.objects.filter(user=user, item__title__istartswith=title).first()
-    )
+    game = playtime.tracked(user, title)
     image = game.item.image if game else ""
     if image and image != settings.IMG_NONE:
         return image

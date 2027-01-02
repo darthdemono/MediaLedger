@@ -8,11 +8,10 @@ import logging
 
 import requests
 from django.conf import settings
-from django.contrib.auth import get_user_model
 from django.utils import timezone
 
 from catalog.models import Kind, Work
-from listens import covers
+from listens import accounts, covers
 from ownership.models import Availability
 
 logger = logging.getLogger(__name__)
@@ -51,7 +50,7 @@ def fetch_albums(get=requests.get):
 
 def mirror(user=None, albums=None):
     """Record each album on the server as available. Returns counts."""
-    user = user or get_user_model().objects.order_by("id").first()
+    user = user or accounts.sync_user()
     albums = fetch_albums() if albums is None else albums
     started = timezone.now()
     created = matched = 0

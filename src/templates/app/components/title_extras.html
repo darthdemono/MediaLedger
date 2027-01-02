@@ -33,7 +33,7 @@
         </svg>
       {% endif %}
       <div class="overflow-x-auto">
-        <table class="text-xs border-separate">
+        <table class="ml-table text-xs border-separate">
           <thead><tr><th></th>{% for n in ratings.numbers %}<th class="font-normal text-gray-400">{{ n }}</th>{% endfor %}<th class="font-normal text-gray-400 px-2">{% trans "Average" %}</th></tr></thead>
           <tbody>
             {% for row in ratings.heat %}

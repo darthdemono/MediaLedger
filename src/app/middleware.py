@@ -56,6 +56,21 @@ class UserLanguageMiddleware:
         return self.get_response(request)
 
 
+class PublicUrlMiddleware:
+    """Build shared links (profiles, feeds, exports) on the public address."""
+
+    def __init__(self, get_response):
+        """Keep the next handler."""
+        self.get_response = get_response
+
+    def __call__(self, request):
+        """Point build_absolute_uri at the public address, when one is set."""
+        if settings.PUBLIC_URL:
+            # build_absolute_uri joins paths onto this cached property
+            request._current_scheme_host = settings.PUBLIC_URL.rstrip("/")
+        return self.get_response(request)
+
+
 class ProviderAPIErrorMiddleware:
     """Middleware to handle ProviderAPIError exceptions."""
 

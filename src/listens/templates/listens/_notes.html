@@ -5,7 +5,7 @@
       <div>
         {% if n.reaction %}<span class="mm-chip mm-react">{{ n.reaction }}</span>{% endif %}
         {% if n.track and kind != "song" %}<a class="text-indigo-300 hover:underline" href="{% url 'ml_track_page' owner.username|default:user.username n.track_id %}">{{ n.track.title }}</a>{% endif %}
-        {{ n.text|spoilers }}
+        <div class="ml-md">{{ n.text|md }}</div>
         <span class="text-xs text-gray-500">{{ n.created_at|date:"Y-m-d H:i" }}</span>
       </div>
       {% if not readonly %}<form method="post" action="{% url 'ml_note_delete' owner.username|default:user.username n.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="text-xs text-gray-500 hover:text-red-400" onclick="return confirm('Delete this comment?')">Delete</button></form>{% endif %}

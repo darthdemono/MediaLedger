@@ -13,6 +13,8 @@ class AppConfig(AppConfig):
             pre_create_historical_record,
         )
 
+        from app import waiting  # noqa: F401, PLC0415 - models reach it as app.waiting
+
         pre_create_historical_record.connect(mark_live, dispatch_uid="ml_mark_live")
 
 

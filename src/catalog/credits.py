@@ -1,5 +1,6 @@
 """Credits taken from provider details and the typed detail rows."""
 
+from catalog import claims
 from catalog.models import Credit
 from catalog.normalize import fold_text
 
@@ -12,7 +13,14 @@ ROLES = {
     "author": "author",
     "authors": "author",
     "people": "creator",
+    "actors": "actor",
+    "cast": "actor",
+    "writers": "writer",
+    "cinematographers": "cinematographer",
+    "composers": "composer",
+    "producers": "producer",
 }
+CLAIM_FIELDS = ("country", "languages")
 DETAIL_ROWS = (
     ("book", "authors", "author"),
     ("comic", "authors", "author"),
@@ -31,12 +39,13 @@ def names(value):
     return [n.strip()[:200] for n in found if isinstance(n, str) and n.strip()]
 
 
-def record(work, details):
-    """Add the credits a provider knows about this work."""
+def record(work, details, source="provider"):
+    """Add the credits and origin claims a provider knows about this work."""
+    details = details or {}
     found = [
         (role, name)
-        for source, role in ROLES.items()
-        for name in names((details or {}).get(source))
+        for source_key, role in ROLES.items()
+        for name in names(details.get(source_key))
     ]
     for relation, field, role in DETAIL_ROWS:
         row = getattr(work, relation, None)
@@ -49,3 +58,7 @@ def record(work, details):
             ],
             ignore_conflicts=True,
         )
+    for field in CLAIM_FIELDS:
+        val = names(details.get(field))
+        if val:
+            claims.record_provider_value(work, field, val, source)

@@ -23,6 +23,8 @@ GUARD = 600  # seconds a pushed Jellyfin item is ignored when its webhook echoes
 ANILIST_STATUS = {
     Status.COMPLETED.value: "COMPLETED",
     Status.IN_PROGRESS.value: "CURRENT",
+    Status.REWATCHING.value: "CURRENT",
+    Status.WAITING.value: "CURRENT",
     Status.PLANNING.value: "PLANNING",
     Status.PAUSED.value: "PAUSED",
     Status.DROPPED.value: "DROPPED",
@@ -246,6 +248,8 @@ def to_anilist(prefs, media):
     )["Media"]
     values = {"id": found["id"], "progress": media.progress}
     if status := ANILIST_STATUS.get(media.status):
+        if media.rewatch and status == "CURRENT":
+            status = "REPEATING"
         values["status"] = status
     if media.score is not None:
         values["score"] = int(media.score * 10)

@@ -7,7 +7,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from app import title_extras
+from app import history_processor, title_extras
 from app.forms import get_update_form
 from app.models import Item, Movie, Status, TitleNote, ViewPrefs
 from catalog.models import Kind, Work
@@ -73,6 +73,24 @@ class EntryAndTitleTests(TestCase):
         movie = form.save()
         self.assertEqual(movie.start_date, movie.end_date)
         self.assertEqual(movie.start_precision, "year")
+
+    def test_history_formats_year_precision_without_month(self, *_mocks):
+        """Activity history shows About YYYY instead of July 1, YYYY."""
+        movie = self._movie()
+        form = get_update_form(
+            movie, {"start_precision": "year", "about_start_year": 2023}
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+        movie = form.save()
+        history = list(movie.history.order_by("-history_date"))
+        entry = history_processor.process_history_entry(
+            (history[0], history[1] if len(history) > 1 else None),
+            "movie",
+            self.user,
+        )
+        text = " ".join(c["description"] for c in entry["changes"])
+        self.assertIn("About 2023", text)
+        self.assertNotIn("Jul", text)
 
     def test_pace_warnings_and_language(self, *_mocks):
         """Filter the list by pace; warnings and the other title are opt-in."""

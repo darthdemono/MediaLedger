@@ -105,9 +105,22 @@ class LyricCardTests(TestCase):
         self.assertEqual(self.get(self.card, line=[0]).content, picked)
         self.assertEqual(self.get(self.card, line=[0], font="nope").content, picked)
 
+    def test_commentary_card_and_video_without_lyrics(self):
+        """A song with no lyrics still makes a card and a video from your words."""
+        Take.objects.create(user=self.user, track=self.track, text="my words")
+        reply = self.get(self.card, fake([]), mode="commentary")
+        self.assertEqual(reply["Content-Type"], "image/png")
+        with mock.patch("listens.video.still", return_value=b"mp4") as still:
+            url = reverse("ml_lyrics_video", args=["m", self.track.pk])
+            reply = self.get(
+                url, fake([]), kind="still", mode="commentary", at="1:05", seconds=20
+            )
+        self.assertEqual(reply["Content-Type"], "video/mp4")
+        self.assertEqual(still.call_args.args[1:], (65, 20))
+
     def test_server_enforces_the_line_limit(self):
-        """Five lines, no lines and unknown lines give a message, not a card."""
-        for lines in ([0, 1, 2, 3, 4], [], [99]):
+        """Six lines, no lines and unknown lines give a message, not a card."""
+        for lines in ([0, 1, 2, 3, 4, 5], [], [99]):
             reply = self.get(self.card, line=lines)
             self.assertRedirects(reply, self.page)
             self.assertEqual(len(reply.context["messages"]), 1)

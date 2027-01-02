@@ -16,7 +16,7 @@
             hx-vals='{"source": "{{ item.source }}", "media_id": "{{ item.media_id }}"}'
             hx-on::after-request="if (event.detail.successful) this.disabled = true">{% include "app/icons/eye.svg" with classes="w-4 h-4" %}</button>
   {% endif %}
-  {% if media.id and media.status == "In progress" and item.media_type != MediaTypes.TV.value and item.media_type != MediaTypes.MOVIE.value %}
+  {% if media.id and media.status in "In progress|Rewatching" and item.media_type != MediaTypes.TV.value and item.media_type != MediaTypes.MOVIE.value %}
     <button type="button" class="ml-act" title="{% trans 'Add one' %}" aria-label="{% trans 'Add one' %}"
             hx-post="{% url 'progress_edit' item.media_type media.id %}" hx-swap="none" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
             hx-vals='{"operation": "increase"}'

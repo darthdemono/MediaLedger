@@ -163,8 +163,10 @@ class Progress(models.Model):
 
         PLANNING = "Planning", "Planning"
         IN_PROGRESS = "In progress", "In progress"
+        REWATCHING = "Rewatching", "Rewatching"
         COMPLETED = "Completed", "Completed"
         PAUSED = "Paused", "Paused"
+        WAITING = "Waiting", "Waiting"
         DROPPED = "Dropped", "Dropped"
         BACKLOG = "Backlog", "Backlog"
         WISHLIST = "Wishlist", "Wishlist"

@@ -11,7 +11,14 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from apikeys.models import ApiKey
-from apikeys.scopes import CALENDAR_SCOPE, DEFAULT_SCOPES, SCOPES, requires_scope
+from apikeys.scopes import (
+    CALENDAR_SCOPE,
+    DEFAULT_SCOPES,
+    KEY_PRESETS,
+    SCOPE_INFO,
+    SCOPES,
+    requires_scope,
+)
 
 CALENDAR_NAME = "Calendar feeds"
 
@@ -150,6 +157,11 @@ def settings_page(request):
         )
         if calendar_key
     ]
+    groups = {}
+    for scope, group, label, desc in SCOPE_INFO:
+        groups.setdefault(group, []).append(
+            {"scope": scope, "label": label, "description": desc}
+        )
     return render(
         request,
         "apikeys/settings.html",
@@ -162,6 +174,11 @@ def settings_page(request):
             "keys": request.user.api_keys.order_by("-id"),
             "once": request.session.pop("apikey_once", None),
             "scope_choices": SCOPES,
+            "scope_groups": list(groups.items()),
+            "presets": [
+                {"name": name, "scopes": ",".join(scopes)}
+                for name, scopes in KEY_PRESETS
+            ],
             "default_scopes": DEFAULT_SCOPES,
         },
     )

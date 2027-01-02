@@ -9,7 +9,7 @@ from app.mixins import disable_fetch_releases
 from app.models import MediaTypes
 from app.templatetags import app_tags
 from config.jobs import shared_task
-from integrations import importrun
+from integrations import importrun, komga, suwayomi
 from integrations.imports import (
     anilist,
     goodreads,
@@ -190,3 +190,15 @@ def import_letterboxd(file, user_id, mode):
 def import_storygraph(file, user_id, mode):
     """Celery task for importing a StoryGraph export."""
     return import_media(storygraph.importer, file, user_id, mode)
+
+
+@shared_task(name="Sync Suwayomi")
+def sync_suwayomi():
+    """Run a two-way manga progress sync with Suwayomi-Server."""
+    return suwayomi.sync()
+
+
+@shared_task(name="Sync Komga progress")
+def sync_komga():
+    """Pull Komga reading progress (including Kobo Sync) into MediaLedger."""
+    return komga.sync()

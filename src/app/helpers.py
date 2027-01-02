@@ -65,6 +65,9 @@ def get_owned_media_or_404(request, media_type, instance_id, *, prefetch=False):
 
 def get_configured_app_url():
     """Return the configured public application origin, if one is available."""
+    if settings.PUBLIC_URL:
+        return settings.PUBLIC_URL.rstrip("/")
+
     for url in getattr(settings, "URLS", []):
         if url:
             return url.rstrip("/")
@@ -100,6 +103,17 @@ def minutes_to_hhmm(total_minutes):
     if hours == 0:
         return f"{minutes}min"
     return f"{hours}h {minutes:02d}min"
+
+
+def safe_next_url(next_url, default="/"):
+    """Return next_url if it stays on this site, otherwise default.
+
+    Used for redirect targets that come from the request, so a crafted
+    value cannot send the browser to another site.
+    """
+    if next_url and url_has_allowed_host_and_scheme(next_url, None):
+        return next_url
+    return default
 
 
 def redirect_back(request):

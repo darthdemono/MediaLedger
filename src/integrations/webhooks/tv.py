@@ -1,7 +1,7 @@
 import logging
 
 import app
-from app.models import MediaTypes, Sources, Status
+from app.models import ONGOING_STATUSES, MediaTypes, Sources, Status
 from app.providers import tvdb as tvdb_provider
 from integrations.imports.helpers import is_same_watch_date
 
@@ -252,7 +252,7 @@ class TVWebhookMixin:
 
         if tv_created:
             logger.info("Created new TV instance: %s", tv_metadata["title"])
-        elif tv_instance.status != Status.IN_PROGRESS.value:
+        elif tv_instance.status not in ONGOING_STATUSES:
             tv_instance.status = Status.IN_PROGRESS.value
             tv_instance.save()
             logger.info(
@@ -285,7 +285,7 @@ class TVWebhookMixin:
                 tv_metadata["title"],
                 season_number,
             )
-        elif season_instance.status != Status.IN_PROGRESS.value:
+        elif season_instance.status not in ONGOING_STATUSES:
             season_instance.status = Status.IN_PROGRESS.value
             season_instance.save()
             logger.info(

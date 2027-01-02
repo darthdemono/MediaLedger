@@ -123,6 +123,7 @@ def parse_assignments(items):
 
 def make_plan(user, selector, assignments):
     """Store a plan listing every change it would make. Writes nothing else."""
+    sync(user)
     rows = select(user, selector)
     if len(rows) > LIMIT:
         msg = f"{len(rows)} rows exceed the batch limit of {LIMIT}"

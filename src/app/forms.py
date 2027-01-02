@@ -284,6 +284,15 @@ def stored_score(data, stored=None):
     return data
 
 
+REPEAT_LABELS = {
+    MediaTypes.GAME.value: _("This is a replay"),
+    MediaTypes.BOARDGAME.value: _("This is a replay"),
+    MediaTypes.BOOK.value: _("This is a reread"),
+    MediaTypes.MANGA.value: _("This is a reread"),
+    MediaTypes.COMIC.value: _("This is a reread"),
+}
+
+
 class MediaForm(forms.ModelForm):
     """Base form for all media types."""
 
@@ -302,6 +311,10 @@ class MediaForm(forms.ModelForm):
             user = self.instance.user
         if "end_date" in self.fields:
             self._add_precision()
+        if "rewatch" in self.fields:
+            self.fields["rewatch"].label = REPEAT_LABELS.get(
+                media_type, _("This is a rewatch")
+            )
         if media_type and "status" in self.fields:
             choices = config.statuses_for(media_type, user)
             if self.is_bound:
@@ -415,6 +428,7 @@ class MediaForm(forms.ModelForm):
             "start_date",
             "end_date",
             "notes",
+            "rewatch",
         ]
         widgets = {
             "score": forms.NumberInput(
@@ -506,6 +520,7 @@ class MovieForm(MediaForm):
             "start_date",
             "end_date",
             "notes",
+            "rewatch",
         ]
 
 

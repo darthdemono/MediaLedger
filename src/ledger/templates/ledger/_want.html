@@ -1,0 +1,5 @@
+{% if work_id in wanted %}
+  <span class="ml-chip">wanted</span>
+{% else %}
+  <form method="post" action="{% url 'ml_want_add' work_id %}" class="inline">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="ml-chip ml-chip-act">+ Want</button></form>
+{% endif %}

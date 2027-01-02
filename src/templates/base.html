@@ -153,6 +153,19 @@
                   </li>
 
 
+                  {% url 'wrapped' as wrapped_url %}
+                  <li>
+                    <a href="{{ wrapped_url }}"
+                       class="flex items-center space-x-3 px-4 py-2 rounded-md transition-colors duration-200 text-sm {% if request.path == wrapped_url %}text-white bg-[#2c3136]{% else %}text-gray-400 hover:text-white hover:bg-[#23272b]{% endif %}">
+                      {% if request.path|str_equals:wrapped_url %}
+                        {% include "app/icons/award.svg" with classes="w-5 h-5 text-indigo-400 " %}
+                      {% else %}
+                        {% include "app/icons/award.svg" with classes="w-5 h-5" %}
+                      {% endif %}
+                      <span>{% trans "Wrapped" %}</span>
+                    </a>
+                  </li>
+
                   {% url 'lists' as lists_url %}
                   <li>
                     <a href="{{ lists_url }}"
@@ -377,6 +390,7 @@
 
     <script src="{% static 'js/mediaStatusDateHandler.js' %}{% get_static_file_mtime 'js/mediaStatusDateHandler.js' %}"></script>
     <script src="{% static 'js/searchShortcut.js' %}{% get_static_file_mtime 'js/searchShortcut.js' %}"></script>
+    <script src="{% static 'js/ml-now.js' %}{% get_static_file_mtime 'js/ml-now.js' %}"></script>
     <script src="{% static 'js/ml-feedback.js' %}{% get_static_file_mtime 'js/ml-feedback.js' %}"></script>
     <script src="{% static 'js/ml-mermaid.js' %}{% get_static_file_mtime 'js/ml-mermaid.js' %}"></script>
   </body>

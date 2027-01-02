@@ -15,6 +15,7 @@ from app import (
     seasonal,
     title_notes,
     views,
+    wrapped_views,
 )
 from listens import views as listen_views
 from social import guest
@@ -87,6 +88,11 @@ urlpatterns = [
     path("u/<str:username>/music", listen_views.music, name="public_music"),
     path("u/<str:username>/llms.txt", public.llms_txt, name="public_llms"),
     path("u/<str:username>/journal", public.journal, name="public_journal"),
+    path(
+        "u/<str:username>/now-art/<str:kind>/<str:ident>",
+        public.now_art,
+        name="public_now_art",
+    ),
     path("u/<str:username>/library", public.library, name="public_library"),
     path("game-data/<int:item_id>/", game_records.panel, name="game_panel"),
     path("game-data/<int:item_id>/hide", game_records.hide, name="game_hide"),
@@ -179,6 +185,11 @@ urlpatterns = [
         views.delete_history_record,
         name="delete_history_record",
     ),
+    path("wrapped/", wrapped_views.page, name="wrapped"),
+    path("wrapped/export", wrapped_views.export_view, name="wrapped_export"),
+    path("wrapped/story", wrapped_views.story, name="wrapped_story"),
+    path("wrapped/pictures", wrapped_views.pictures_view, name="wrapped_pictures"),
+    path("wrapped/playlist", wrapped_views.playlist_view, name="wrapped_playlist"),
     path(
         "media/share/<str:media_type>/<int:instance_id>.png",
         views.share_card,

@@ -1,5 +1,6 @@
 import logging
 
+from app import waiting
 from config.jobs import shared_task
 from events import notifications
 from events.calendar.main import fetch_releases
@@ -19,6 +20,12 @@ def reload_calendar(user=None, items_to_process=None):
         user=user,
         items_to_process=items_to_process,
     )
+
+
+@shared_task(name="Wake waiting")
+def wake_waiting():
+    """Take entries out of Waiting once something new is out."""
+    return waiting.wake() or None
 
 
 @shared_task(name="Send release notifications")

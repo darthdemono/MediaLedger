@@ -10,7 +10,7 @@ from django.utils.translation import gettext as _
 
 import app
 from app import config
-from app.models import CHILD_TYPES, MediaTypes, Sources, Status
+from app.models import ACTIVE_STATUSES, CHILD_TYPES, MediaTypes, Sources, Status
 from app.providers import services
 from app.templatetags import app_tags
 from integrations.imports import helpers
@@ -308,7 +308,7 @@ class YamtrackImporter:
             ),
             lambda entry: (
                 entry.end_date is None
-                and entry.status in (Status.PLANNING.value, Status.IN_PROGRESS.value)
+                and entry.status in (Status.PLANNING.value, *ACTIVE_STATUSES)
             ),
             lambda entry: (
                 entry.status == instance.status

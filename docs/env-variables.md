@@ -26,6 +26,23 @@ Provider keys can also be read from files or saved in the admin panel. See
 
     AniList allows its data to be used in self-hosted instances, but not in instances open to the public. Don't offer AniList as a source on an instance anyone can sign up to.
 
+## Server, addresses and behaviour
+
+| Name | Notes |
+| ---- | ----- |
+| `PUBLIC_URL` | The address others reach this site at, used in shared links and feeds. Also settable under Settings, Advanced. |
+| `SESSION_COOKIE_AGE` | Sign-in lifetime in seconds. Default 14 days. |
+| `ML_HSTS_SECONDS` | Send HSTS with this max age. Default 0 (off); only set it when every address is https. |
+| `ML_LEGACY_TOKEN` | `true` lets the old account token act on the API again, not only on webhooks. |
+| `ML_SYNC_USER` | The account Last.fm, ListenBrainz and server mirrors write to. Default: the first account. |
+| `ML_JELLYFIN_USER` | One account for the Jellyfin mirror, when `ML_JELLYFIN_USERS` is not enough. |
+| `ML_STEAM_OWNERSHIP` | Default `True`. Steam imports record ownership and leave never-played games out of Planning. |
+| `LASTFM_SECRET` | Last.fm shared secret, needed to scrobble and to connect with a password. |
+| `ML_SCROBBLE_TO` | Where listens are relayed, comma separated (`lastfm`, `listenbrainz`). |
+| `ML_SCROBBLE_SKIP_LASTFM`, `ML_SCROBBLE_SKIP_LISTENBRAINZ` | Sources never relayed to that service, to avoid sending a play twice. |
+| `SPORTSDB_KEY` | TheSportsDB key. Default is its free key. |
+| `JOBS_LOCK_FILE` | Lock file that keeps one job runner at a time. |
+
 ## Music, servers and games
 
 | Name | Notes |

@@ -72,8 +72,8 @@
 
             {# Create Track Modal #}
             <div x-show="createOpen" x-cloak
-                 class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-              <div class="w-152 max-h-[90vh] px-4 md:px-0 relative z-60"
+                 class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+              <div class="w-full max-w-2xl max-h-[90dvh] overflow-y-auto overscroll-contain relative z-60"
                    @click.outside="createOpen = false">
                 <div id="{% component_id 'track' media %}"></div>
               </div>
@@ -82,8 +82,8 @@
 
           {# Track Modal #}
           <div x-show="trackOpen" x-cloak
-               class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-            <div class="w-152 max-h-[90vh] px-4 md:px-0 relative z-60"
+               class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+            <div class="w-full max-w-2xl max-h-[90dvh] overflow-y-auto overscroll-contain relative z-60"
                  @click.outside="trackOpen = false"
                  @click.stop>
               {# stop click propagation to avoid resetting the modal because this one doesn't have click once #}
@@ -303,6 +303,9 @@
                 </div>
               {% endif %}
 
+              {% if current_instance.rewatch %}
+                <p class="text-sm text-indigo-300">{{ current_instance|rewatch_note }}</p>
+              {% endif %}
               {% if media_type != MediaTypes.MOVIE.value %}
                 <div class="flex @max-[210px]:flex-col justify-between text-sm">
                   <span class="text-gray-400">{% trans "Progress" %}:</span>
@@ -339,8 +342,8 @@
 
             <div x-show="listsOpen" x-cloak
                  @keydown.escape.window="listsOpen = false"
-                 class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-              <div class="w-96 max-h-[90vh] px-4 md:px-0 relative z-60"
+                 class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+              <div class="w-full max-w-md max-h-[90dvh] overflow-y-auto overscroll-contain relative z-60"
                    @click.outside="listsOpen = false">
                 <div id="{% component_id 'lists' media %}"></div>
               </div>
@@ -364,8 +367,8 @@
 
             <div x-show="historyOpen" x-cloak
                  @keydown.escape.window="historyOpen = false"
-                 class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-              <div class="w-96 max-h-[90vh] px-4 md:px-0 relative z-60"
+                 class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+              <div class="w-full max-w-md max-h-[90dvh] overflow-y-auto overscroll-contain relative z-60"
                    @click.outside="historyOpen = false">
                 <div id="{% component_id 'history' media %}"></div>
               </div>
@@ -604,8 +607,8 @@
 
                       <div x-show="trackOpen" x-cloak
                            @keydown.escape.window="trackOpen = false"
-                           class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-                        <div class="w-152 max-h-[90vh] px-4 md:px-0 relative z-60"
+                           class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+                        <div class="w-full max-w-2xl max-h-[90dvh] overflow-y-auto overscroll-contain relative z-60"
                              @click.outside="trackOpen = false">
                           <div id="{% component_id 'track' media user_media.id %}"></div>
                         </div>
@@ -613,6 +616,9 @@
                     </div>
                   </div>
 
+                  {% if user_media.rewatch %}
+                    <p class="text-xs text-indigo-300 mt-1">{{ user_media|rewatch_note }}</p>
+                  {% endif %}
                   {% if media.media_type != MediaTypes.MOVIE.value %}
                     <p class="text-xs text-gray-400 mt-1">
                       {{ user_media|shown_progress:user }}
@@ -721,8 +727,8 @@
 
                               <div x-show="listsOpen" x-cloak
                                    @keydown.escape.window="listsOpen = false"
-                                   class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-                                <div class="w-96 max-h-[90vh] px-4 md:px-0 relative z-60"
+                                   class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+                                <div class="w-full max-w-md max-h-[90dvh] overflow-y-auto overscroll-contain relative z-60"
                                      @click.outside="listsOpen = false">
                                   <div id="{% component_id 'lists' episode %}"></div>
                                 </div>
@@ -742,8 +748,8 @@
                               </button>
                               <div x-show="historyOpen" x-cloak
                                    @keydown.escape.window="historyOpen = false"
-                                   class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-                                <div class="w-96 max-h-[90vh] px-4 md:px-0 relative z-60"
+                                   class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+                                <div class="w-full max-w-md max-h-[90dvh] overflow-y-auto overscroll-contain relative z-60"
                                      @click.outside="historyOpen = false">
                                   <div id="{% component_id 'history' episode %}"></div>
                                 </div>

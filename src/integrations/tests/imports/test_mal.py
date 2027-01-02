@@ -189,7 +189,7 @@ class ImportMALNewMode(TestCase):
         entries = Anime.objects.filter(user=self.user).order_by("created_at")
         self.assertEqual(
             [(anime.status, anime.progress) for anime in entries],
-            [(Status.COMPLETED.value, 26), (Status.IN_PROGRESS.value, 3)],
+            [(Status.COMPLETED.value, 26), (Status.REWATCHING.value, 3)],
         )
 
         self.run_import(self.anime("completed", 26, rewatched=1))
