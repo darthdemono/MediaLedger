@@ -1,11 +1,9 @@
 """Unified card renderer applying all Wrapped style knobs to commentary cards."""
 
-import io
-
 from PIL import ImageDraw
 
 from app import formatters, share_card
-from studio import canvas, text, theme
+from studio import canvas, export, text, theme
 
 _INK_INDEX = 4
 _ACCENT_INDEX = 2
@@ -127,6 +125,4 @@ def render_comment_card(media, user, params=None, *, cover=None, spoilers=False)
             body_y += step
 
     canvas.footer(draw, look)
-    buf = io.BytesIO()
-    image.convert("RGB").save(buf, format="PNG")
-    return buf.getvalue()
+    return export.png_bytes(image)
