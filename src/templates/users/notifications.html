@@ -11,7 +11,7 @@
 {% block settings_content %}
   <div class="space-y-6">
 
-    <div class="bg-[#2a2f35] rounded-lg p-6">
+    <div class="ml-panel">
       <div class="flex items-center mb-4">
         {% include "app/icons/bell.svg" with classes="w-6 h-6 text-indigo-400 mr-3" %}
         <h2 class="text-xl font-semibold">{% trans "Notifications" %}</h2>
@@ -149,7 +149,7 @@
       </form>
     </div>
 
-    <div class="bg-[#2a2f35] rounded-lg p-6" id="catch-up">
+    <div class="ml-panel" id="catch-up">
       <h2 class="text-xl font-semibold mb-2">{% trans "Weekly catch-up" %}</h2>
       <p class="text-sm text-gray-400 mb-3">
         {% trans "New and coming releases in franchises you follow, sent to the addresses above. The same choices shape the Catch up page." %}
@@ -168,7 +168,7 @@
     </div>
 
     {# Excluded Media Items #}
-    <div class="bg-[#2a2f35] rounded-lg p-6">
+    <div class="ml-panel">
       <div class="flex items-center mb-5">
         {% include "app/icons/funnel.svg" with classes="lucide lucide-user w-6 h-6 text-indigo-400 mr-3" %}
         <h2 class="text-xl font-semibold">{% trans "Excluded Media Items" %}</h2>

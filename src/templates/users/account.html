@@ -11,7 +11,7 @@
 {% block settings_content %}
   <div class="space-y-6">
     {% include "users/components/appearance.html" %}
-    <div class="bg-[#2a2f35] rounded-lg p-6">
+    <div class="ml-panel">
       <div class="flex items-center mb-5">
         {% include "app/icons/person.svg" with classes="w-6 h-6 text-indigo-400 mr-3" %}
         <h2 class="text-xl font-semibold">{% trans "Profile Information" %}</h2>
@@ -95,7 +95,7 @@
 
     {% include "users/components/sub_accounts.html" %}
 
-    <div class="bg-[#2a2f35] rounded-lg p-6">
+    <div class="ml-panel">
       <div class="flex items-center mb-5">
         {% include "app/icons/padlock.svg" with classes="w-6 h-6 text-indigo-400 mr-3" %}
         <h2 class="text-xl font-semibold">{% trans "Change Password" %}</h2>
@@ -195,7 +195,7 @@
 
     {% get_providers as socialaccount_providers %}
     {% if socialaccount_providers %}
-      <div class="bg-[#2a2f35] rounded-lg p-6">
+      <div class="ml-panel">
         <div class="flex items-center mb-5">
           {% include "app/icons/shield.svg" with classes="w-6 h-6 text-indigo-400 mr-3" %}
           <h2 class="text-xl font-semibold">{% trans "Third-Party Connections" %}</h2>

@@ -1,5 +1,5 @@
 {% load ledger_tags %}
-<div class="bg-[#2a2f35] rounded-lg p-6 mt-6">
+<div class="ml-panel mt-6">
   <h2 class="text-xl font-semibold mb-2">Ledger sync</h2>
   <p class="text-gray-400 mb-4 text-sm">Copy what you track in the classic lists into the ledger (also runs hourly). Safe to repeat.</p>
   <form method="post" action="{% url 'ml_data' %}">{% csrf_token %}
@@ -8,7 +8,7 @@
   </form>
 </div>
 {% reshelf_count user as n %}
-<div class="bg-[#2a2f35] rounded-lg p-6 mt-6">
+<div class="ml-panel mt-6">
   <h2 class="text-xl font-semibold mb-2">Tidy Planning</h2>
   <p class="text-gray-400 mb-4 text-sm">{{ n }} game{{ n|pluralize }} in Planning that you own and have never started. Planning is for what you intend to play: move them to Backlog (will play) or Owned, not planned.</p>
   <form method="post" action="{% url 'ml_data' %}" class="flex flex-wrap gap-3 text-sm">{% csrf_token %}
@@ -18,7 +18,7 @@
   </form>
 </div>
 {% if user.is_superuser %}{% backup_runs as runs %}
-<div class="bg-[#2a2f35] rounded-lg p-6 mt-6">
+<div class="ml-panel mt-6">
   <h2 class="text-xl font-semibold mb-2">Backups</h2>
   <p class="text-gray-400 mb-4 text-sm">Backup jobs come from <code>ML_BACKUP_DIR</code> or a policy file (<code>ML_BACKUP_POLICY</code>). Each backup is checksummed and read back as a restore test.</p>
   {% if runs %}<table class="text-sm mb-4 w-full"><thead><tr class="text-left text-gray-400"><th>When</th><th>Job</th><th>Size</th><th>Time</th><th>Result</th></tr></thead><tbody>

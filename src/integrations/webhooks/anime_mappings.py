@@ -105,11 +105,11 @@ def _continue_numbering(targets, episode_number):
 
 def get_mal_id_from_tmdb_show(mapping_data, tmdb_id, season_number, episode_number):
     """Find a MAL ID and episode using TMDB's season numbering."""
-    return _get_mal_mapping(
-        mapping_data,
-        f"tmdb_show:{tmdb_id}:s{season_number}",
-        episode_number,
-    )
+    descriptor = f"tmdb_show:{tmdb_id}:s{season_number}"
+    found = _get_mal_mapping(mapping_data, descriptor, episode_number)
+    if found[0] or not season_number:
+        return found
+    return _continue_numbering(mapping_data.get(descriptor, {}), episode_number)
 
 
 def get_mal_id_from_tmdb_movie(mapping_data, tmdb_movie_id):

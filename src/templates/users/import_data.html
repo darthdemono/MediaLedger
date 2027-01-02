@@ -22,7 +22,7 @@
        x-data="{ importFrequency: 'once', importTime: '{% now "H:i" %}', importMode: 'new', importPreview: '' }">
 
     {# Import settings #}
-    <div class="bg-[#2a2f35] rounded-lg p-6">
+    <div class="ml-panel">
       <div class="flex items-center mb-4">
         {% include "app/icons/horizontal-sliders.svg" with classes="w-6 h-6 text-indigo-400 mr-3" %}
         <h2 class="text-xl font-semibold">{% trans "Import Settings" %}</h2>
@@ -74,7 +74,7 @@
     </div>
 
     {# Import Sources #}
-    <div class="bg-[#2a2f35] rounded-lg p-6">
+    <div class="ml-panel">
       <div class="flex items-center mb-4">
         {% include "app/icons/database.svg" with classes="w-6 h-6 text-indigo-400 mr-3" %}
         <h2 class="text-xl font-semibold">{% trans "Import Sources" %}</h2>
@@ -531,7 +531,7 @@
     </div>
 
     {# Active Periodic Imports #}
-    <div class="bg-[#2a2f35] rounded-lg p-6">
+    <div class="ml-panel">
       <div class="flex items-center mb-4">
         {% include "app/icons/clock.svg" with classes="w-6 h-6 text-indigo-400 mr-3" %}
         <h2 class="text-xl font-semibold">{% trans "Active Periodic Imports" %}</h2>
@@ -574,7 +574,7 @@
     </div>
 
     {# Import History #}
-    <div class="bg-[#2a2f35] rounded-lg p-6">
+    <div class="ml-panel">
       <div class="flex items-center mb-4">
         {% include "app/icons/clock-reversing.svg" with classes="w-6 h-6 text-indigo-400 mr-3" %}
         <h2 class="text-xl font-semibold">{% trans "Import History" %}</h2>

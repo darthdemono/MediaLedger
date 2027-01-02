@@ -7,7 +7,7 @@
 
 {% block settings_content %}
   <div class="space-y-6">
-    <div class="bg-[#2a2f35] rounded-lg p-6" id="calendar">
+    <div class="ml-panel" id="calendar">
       <h2 class="text-xl font-semibold mb-2">{% trans "Calendar feeds" %}</h2>
       <p class="text-gray-400 mb-4 text-sm">
         {% trans "Links for calendar apps. Their key only reads your release and plan calendars. A new link stops the old one." %}
@@ -30,7 +30,7 @@
         {% endif %}
       </form>
     </div>
-    <div class="bg-[#2a2f35] rounded-lg p-6">
+    <div class="ml-panel">
       <h2 class="text-xl font-semibold mb-2">{% trans "API keys" %}</h2>
       <p class="text-gray-400 mb-3 text-sm">
         {% trans "Keys let scrobblers, watchers and scripts call MediaLedger with only the scopes you pick. A key is shown once, when it is created." %}

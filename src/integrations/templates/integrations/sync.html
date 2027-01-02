@@ -5,7 +5,7 @@
 
 {% block settings_content %}
   <div class="space-y-6">
-    <form method="post" class="bg-[#2a2f35] rounded-lg p-6 space-y-3">
+    <form method="post" class="ml-panel space-y-3">
       {% csrf_token %}
       <h2 class="text-xl font-semibold">{% trans "Write back to other services" %}</h2>
       <p class="text-sm text-gray-400">{% trans "Everything is off until you tick it. Only new watches are sent; bulk imports are not sent back." %}</p>
@@ -25,7 +25,7 @@
       <p class="text-sm text-gray-400">{% trans "Not available: MyAnimeList, Kitsu, Steam, Goodreads, StoryGraph, IMDb, Letterboxd and HowLongToBeat cannot be written to from here. Use the export files." %}</p>
     </form>
 
-    <div class="bg-[#2a2f35] rounded-lg p-6 flex flex-wrap gap-3">
+    <div class="ml-panel flex flex-wrap gap-3">
       <form method="post" action="{% url 'trakt_oauth' %}">{% csrf_token %}
         <input type="hidden" name="push" value="1"><input type="hidden" name="mode" value="new">
         <input type="hidden" name="frequency" value="once"><input type="hidden" name="time" value="">

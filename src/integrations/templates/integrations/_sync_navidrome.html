@@ -1,5 +1,5 @@
 {% load i18n %}
-<div class="bg-[#2a2f35] rounded-lg p-6 space-y-4">
+<div class="ml-panel space-y-4">
   <form method="post" action="{% url 'sync_loved_now' %}">
     {% csrf_token %}
     <button class="rounded-md bg-[#39404b] px-3 py-2 cursor-pointer">{% trans "Sync loved songs now" %}</button>

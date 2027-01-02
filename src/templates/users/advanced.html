@@ -11,7 +11,7 @@
 {% block settings_content %}
 
   <div class="space-y-6">
-    <div class="bg-[#2a2f35] rounded-lg p-6">
+    <div class="ml-panel">
       <div class="flex items-center mb-5">
         {% include "app/icons/vertical-sliders.svg" with classes="w-6 h-6 text-indigo-400 mr-3" %}
         <h2 class="text-xl font-semibold">{% trans "Advanced" %}</h2>
@@ -57,7 +57,7 @@
     </div>
   </div>
 
-  <div class="bg-[#2a2f35] rounded-lg p-6 mt-6">
+  <div class="ml-panel mt-6">
     <h2 class="text-xl font-semibold mb-3">{% trans "Problem report" %}</h2>
     <p class="text-gray-400 mb-4 text-sm">
       {% trans "What went wrong on this server, for a bug report. It names code and error types only: no titles, names, addresses or keys. Read it below before you share it." %}
