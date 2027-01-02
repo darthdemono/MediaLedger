@@ -5,6 +5,7 @@ import io
 import zipfile
 from decimal import Decimal
 
+import pytest
 from django.contrib.auth import get_user_model
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
@@ -14,6 +15,8 @@ from ledger import markdown, services
 from ledger.backfill import rating_from_score
 from ledger.jsonl_import import import_jsonl
 from ledger.models import Opinion
+
+pytestmark = pytest.mark.fuzz
 
 MAX = Decimal(5)
 NO_DEADLINE = settings(

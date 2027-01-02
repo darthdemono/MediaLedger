@@ -6,6 +6,7 @@ Each class says which kind of fuzzing it is. See docs/project/fuzzing.md.
 import contextlib
 import json
 
+import pytest
 from django.contrib.auth import get_user_model
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
@@ -14,6 +15,8 @@ from hypothesis.extra.django import TestCase
 from listens import importers, parsers
 from listens.ingest import record
 from listens.models import Listen
+
+pytestmark = pytest.mark.fuzz
 
 QUICK = settings(
     deadline=None,

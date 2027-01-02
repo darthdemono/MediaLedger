@@ -2,11 +2,14 @@
 
 from unittest import mock
 
+import pytest
 from django.test import TestCase, override_settings
 
 from app.models import Item, Manga, MediaTypes, Sources, Status
 from integrations import suwayomi
 from users.models import User
+
+pytestmark = pytest.mark.white_box
 
 
 class _FakeReply:

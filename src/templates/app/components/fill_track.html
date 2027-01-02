@@ -134,15 +134,15 @@
               {% if form.start_precision %}
                 <input type="hidden" name="{{ form.start_precision.html_name }}" value="{{ form.start_precision.value|default:'' }}" x-model="prec">
                 <div class="inline-flex rounded-lg bg-[#2a2f35] p-1 gap-1 border border-gray-600 text-xs">
-                  <button type="button" @click="setPrec('')"
+                  <button type="button" :disabled="prec === ''" @click="setPrec('')"
                           :class="prec === '' ? 'bg-indigo-600 text-white' : 'text-gray-300 hover:text-white'"
-                          class="px-2 py-1 rounded-md transition-colors cursor-pointer">{% trans "Exact" %}</button>
-                  <button type="button" @click="setPrec('year')"
+                          class="px-2 py-1 rounded-md transition-colors cursor-pointer disabled:cursor-default">{% trans "Exact" %}</button>
+                  <button type="button" :disabled="prec === 'year'" @click="setPrec('year')"
                           :class="prec === 'year' ? 'bg-indigo-600 text-white' : 'text-gray-300 hover:text-white'"
-                          class="px-2 py-1 rounded-md transition-colors cursor-pointer">{% trans "Year only" %}</button>
-                  <button type="button" @click="setPrec('unknown')"
+                          class="px-2 py-1 rounded-md transition-colors cursor-pointer disabled:cursor-default">{% trans "Year only" %}</button>
+                  <button type="button" :disabled="prec === 'unknown'" @click="setPrec('unknown')"
                           :class="prec === 'unknown' ? 'bg-indigo-600 text-white' : 'text-gray-300 hover:text-white'"
-                          class="px-2 py-1 rounded-md transition-colors cursor-pointer">{% trans "Unknown" %}</button>
+                          class="px-2 py-1 rounded-md transition-colors cursor-pointer disabled:cursor-default">{% trans "Unknown" %}</button>
                 </div>
               {% endif %}
             </div>
@@ -188,15 +188,15 @@
               {% if form.date_precision %}
                 <input type="hidden" name="{{ form.date_precision.html_name }}" value="{{ form.date_precision.value|default:'' }}" x-model="prec">
                 <div class="inline-flex rounded-lg bg-[#2a2f35] p-1 gap-1 border border-gray-600 text-xs">
-                  <button type="button" @click="setPrec('')"
+                  <button type="button" :disabled="prec === ''" @click="setPrec('')"
                           :class="prec === '' ? 'bg-indigo-600 text-white' : 'text-gray-300 hover:text-white'"
-                          class="px-2 py-1 rounded-md transition-colors cursor-pointer">{% trans "Exact" %}</button>
-                  <button type="button" @click="setPrec('year')"
+                          class="px-2 py-1 rounded-md transition-colors cursor-pointer disabled:cursor-default">{% trans "Exact" %}</button>
+                  <button type="button" :disabled="prec === 'year'" @click="setPrec('year')"
                           :class="prec === 'year' ? 'bg-indigo-600 text-white' : 'text-gray-300 hover:text-white'"
-                          class="px-2 py-1 rounded-md transition-colors cursor-pointer">{% trans "Year only" %}</button>
-                  <button type="button" @click="setPrec('unknown')"
+                          class="px-2 py-1 rounded-md transition-colors cursor-pointer disabled:cursor-default">{% trans "Year only" %}</button>
+                  <button type="button" :disabled="prec === 'unknown'" @click="setPrec('unknown')"
                           :class="prec === 'unknown' ? 'bg-indigo-600 text-white' : 'text-gray-300 hover:text-white'"
-                          class="px-2 py-1 rounded-md transition-colors cursor-pointer">{% trans "Unknown" %}</button>
+                          class="px-2 py-1 rounded-md transition-colors cursor-pointer disabled:cursor-default">{% trans "Unknown" %}</button>
                 </div>
               {% endif %}
             </div>

@@ -2,8 +2,12 @@
 
 import re
 
+import pytest
 from django.conf import settings
 from django.test import SimpleTestCase
+
+pytestmark = pytest.mark.black_box
+
 
 _FIXED_MODAL = re.compile(r"\b(?:w-152|w-96)\b")
 _OLD_VH = "max-h-[90vh]"

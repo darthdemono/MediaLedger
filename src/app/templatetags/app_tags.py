@@ -762,7 +762,7 @@ def icon(name, is_active, extra_classes="w-5 h-5"):
         extra_classes=extra_classes,
     )
 
-    return format_html(svg)
+    return format_html("{}", mark_safe(svg))  # noqa: S308
 
 
 @register.filter

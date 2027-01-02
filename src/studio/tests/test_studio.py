@@ -3,11 +3,14 @@
 import io
 from types import SimpleNamespace
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from PIL import Image
 
 from studio import RATIOS, render
+
+pytestmark = pytest.mark.white_box
 
 
 class StudioRenderTests(TestCase):

@@ -1,5 +1,6 @@
 from datetime import UTC, date, datetime, timedelta
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
@@ -7,6 +8,8 @@ from app import wrapped
 from app.models import Game, Item
 from catalog.models import Credit, FieldClaim, Kind, Part, Work
 from ledger.models import Experience, Opinion
+
+pytestmark = pytest.mark.white_box
 
 
 class WrappedMediaTests(TestCase):

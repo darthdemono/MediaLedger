@@ -46,10 +46,9 @@ select, input[type="file"] { max-width: 100%; min-width: 0; }
 
 /* Design tokens: every component reads these, so a theme only sets variables. */
 :root {
-  --ml-radius: 6px;
   --ml-border: #2a2f35;
   --ml-border-hover: #64748b;
-  --ml-panel: #1d2125;
+  --ml-panel: var(--ml-surface, #1d2125);
   --ml-text-dim: #94a3b8;
   --ml-font-mono: ui-monospace, "JetBrains Mono", "Fira Code", Menlo, Consolas, monospace;
   --ml-gap: 1rem;

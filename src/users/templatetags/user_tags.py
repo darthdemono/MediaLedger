@@ -71,11 +71,8 @@ def source_display(source_name):
         if info["logo"]
         else ""
     )
-    html = f"""
-        <div class="flex items-center">
-            {image}
-            <h4 class="font-medium">{info["name"]}</h4>
-        </div>
-    """
-
-    return format_html(html)
+    return format_html(
+        '<div class="flex items-center">{}<h4 class="font-medium">{}</h4></div>',
+        image,
+        info["name"],
+    )

@@ -150,14 +150,17 @@ def finish(item):
     elif item["via"] == "Navidrome" and item.get("elapsed") is not None:
         # Advance smoothly while Navidrome repeats the same client heartbeat position.
         now_s = time.monotonic()
-        ident = (item["owner"], item["source"], item["key"])
+        ident = (item.get("owner"), item.get("source"), item.get("key"))
         raw = item["elapsed"]
-        prev = _pos_seen.get(ident)
-        if prev is None or prev[0] != raw or not item.get("playing"):
-            _pos_seen[ident] = (raw, now_s)
+        if None in ident:
             elapsed = raw
         else:
-            elapsed = raw + (now_s - prev[1]) * item.get("rate", 1)
+            prev = _pos_seen.get(ident)
+            if prev is None or prev[0] != raw or not item.get("playing"):
+                _pos_seen[ident] = (raw, now_s)
+                elapsed = raw
+            else:
+                elapsed = raw + (now_s - prev[1]) * item.get("rate", 1)
     elif item["via"]:
         # The position was read when the cache filled; a playing source moved on.
         drift = time.monotonic() - _cache["at"] if item.get("playing") else 0

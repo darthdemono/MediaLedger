@@ -115,8 +115,8 @@
                 <span class="truncate text-xs font-medium text-white" x-text="it.label"></span>
               </div>
               <div class="flex items-center gap-1 shrink-0">
-                <button type="button" class="rounded bg-[#1f2328] px-2 py-1 text-xs text-indigo-300 hover:text-white" title="Move earlier" @click="move(idx, -1)">&uarr;</button>
-                <button type="button" class="rounded bg-[#1f2328] px-2 py-1 text-xs text-indigo-300 hover:text-white" title="Move later" @click="move(idx, 1)">&darr;</button>
+                <button type="button" class="rounded bg-[#1f2328] px-2 py-1 text-xs text-indigo-300 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed" title="Move earlier" :disabled="idx === 0" @click="move(idx, -1)">&uarr;</button>
+                <button type="button" class="rounded bg-[#1f2328] px-2 py-1 text-xs text-indigo-300 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed" title="Move later" :disabled="idx === items.length - 1" @click="move(idx, 1)">&darr;</button>
                 <select x-model="it.span" class="rounded bg-[#1f2328] border border-gray-600 px-2 py-1 text-xs text-gray-200">
                   <option value="auto">Auto</option>
                   <option value="left">Left</option>

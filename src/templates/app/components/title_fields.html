@@ -9,7 +9,7 @@
         <div class="flex flex-wrap gap-3">
           {% for key, label in x.os_choices %}
             <label class="flex items-center gap-2 px-3 py-1 rounded-lg bg-[#39404b] border border-gray-600 cursor-pointer hover:bg-[#434b57]">
-              <input type="checkbox" name="os" value="{{ key }}" class="accent-indigo-500" {% if key in x.os_chosen %}checked{% endif %}>
+              <input type="checkbox" class="accent-indigo-500" name="os" value="{{ key }}" {% if key in x.os_chosen %}checked{% endif %}>
               <span>{{ label }}</span>
             </label>
           {% endfor %}
