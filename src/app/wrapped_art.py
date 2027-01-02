@@ -123,11 +123,11 @@ class Art:
         if root and folder and url.startswith(root):
             base_dir = Path(folder).resolve()
             rel = url[len(root) :].lstrip("/")
+            if "\\" in rel or ".." in rel.split("/"):
+                return None
             candidate = (base_dir / rel).resolve()
-            if (
-                os.path.commonpath([str(base_dir), str(candidate)]) == str(base_dir)
-                and candidate.is_file()
-            ):
+            prefix = str(base_dir) + os.sep
+            if str(candidate).startswith(prefix) and candidate.is_file():
                 with candidate.open("rb") as handle:
                     return _open(handle.read())
         cached = CACHE / hashlib.sha256(url.encode()).hexdigest()
