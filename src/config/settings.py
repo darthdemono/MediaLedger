@@ -189,8 +189,14 @@ MIDDLEWARE = [
     "api.middleware.ApiJsonErrorMiddleware",
 ]
 
-YAMTRACK_AUTO_LOGIN_USERNAME = config("YAMTRACK_AUTO_LOGIN_USERNAME", default=None)
-if YAMTRACK_AUTO_LOGIN_USERNAME:
+ML_REPO_URL = config(
+    "ML_REPO_URL", default="https://github.com/darthdemono/MediaLedger"
+).rstrip("/")
+ML_AUTO_LOGIN_USERNAME = config("ML_AUTO_LOGIN_USERNAME", default=None) or config(
+    "YAMTRACK_AUTO_LOGIN_USERNAME", default=None
+)
+YAMTRACK_AUTO_LOGIN_USERNAME = ML_AUTO_LOGIN_USERNAME
+if ML_AUTO_LOGIN_USERNAME:
     _index = MIDDLEWARE.index("django.contrib.auth.middleware.AuthenticationMiddleware")
     # This allows auto-login if the user is not already authenticated.
     MIDDLEWARE.insert(_index + 1, "app.middleware.AutoLoginMiddleware")

@@ -254,6 +254,94 @@
       </div>
     </div>
 
+    {% if people_stats.has_any %}
+      <div class="space-y-8">
+        {% if people_stats.roles %}
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+            {% for group in people_stats.roles %}
+              <section class="bg-[#2a2f35] rounded-lg p-6 min-w-0">
+                <h2 class="ml-section-title">{{ group.label }}</h2>
+                <ul class="space-y-2 text-sm">
+                  {% for row in group.rows %}
+                    <li class="flex items-center justify-between gap-3 min-w-0">
+                      <a href="{% url 'ml_creator' row.name %}"
+                         class="truncate text-gray-100 hover:text-indigo-300 transition-colors"
+                         title="{{ row.name }}">{{ row.name }}</a>
+                      <span class="shrink-0 flex items-center gap-2 text-xs text-gray-400">
+                        {% if row.avg_score_10 is not None %}
+                          <span class="text-amber-300">{{ row.avg_score_10|score_text:user }}</span>
+                        {% endif %}
+                        <span class="tabular-nums font-semibold text-gray-200">{{ row.count }}</span>
+                      </span>
+                    </li>
+                  {% endfor %}
+                </ul>
+              </section>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        {% if people_stats.countries or people_stats.languages or people_stats.decades %}
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+            {% if people_stats.countries %}
+              <section class="bg-[#2a2f35] rounded-lg p-6 min-w-0">
+                <h2 class="ml-section-title">{% trans "Countries" %}</h2>
+                <ul class="space-y-2 text-sm">
+                  {% for row in people_stats.countries %}
+                    <li class="flex items-center justify-between gap-3 min-w-0">
+                      <span class="truncate text-gray-100">{{ row.name }}</span>
+                      <span class="shrink-0 flex items-center gap-2 text-xs text-gray-400">
+                        {% if row.avg_score_10 is not None %}
+                          <span class="text-amber-300">{{ row.avg_score_10|score_text:user }}</span>
+                        {% endif %}
+                        <span class="tabular-nums font-semibold text-gray-200">{{ row.count }}</span>
+                      </span>
+                    </li>
+                  {% endfor %}
+                </ul>
+              </section>
+            {% endif %}
+
+            {% if people_stats.languages %}
+              <section class="bg-[#2a2f35] rounded-lg p-6 min-w-0">
+                <h2 class="ml-section-title">{% trans "Languages" %}</h2>
+                <ul class="space-y-2 text-sm">
+                  {% for row in people_stats.languages %}
+                    <li class="flex items-center justify-between gap-3 min-w-0">
+                      <span class="truncate text-gray-100">{{ row.name }}</span>
+                      <span class="shrink-0 flex items-center gap-2 text-xs text-gray-400">
+                        {% if row.avg_score_10 is not None %}
+                          <span class="text-amber-300">{{ row.avg_score_10|score_text:user }}</span>
+                        {% endif %}
+                        <span class="tabular-nums font-semibold text-gray-200">{{ row.count }}</span>
+                      </span>
+                    </li>
+                  {% endfor %}
+                </ul>
+              </section>
+            {% endif %}
+
+            {% if people_stats.decades %}
+              <section class="bg-[#2a2f35] rounded-lg p-6 min-w-0">
+                <h2 class="ml-section-title">{% trans "Decades" %}</h2>
+                <ul class="space-y-2 text-sm">
+                  {% for d in people_stats.decades %}
+                    <li class="flex items-center gap-3">
+                      <span class="w-12 shrink-0 text-gray-300 tabular-nums">{{ d.label }}</span>
+                      <div class="flex-1 h-2.5 bg-[#39404b] rounded overflow-hidden">
+                        <div class="h-full bg-indigo-500 rounded" style="width: {{ d.pct }}%"></div>
+                      </div>
+                      <span class="w-8 shrink-0 text-right tabular-nums text-xs text-gray-300">{{ d.count }}</span>
+                    </li>
+                  {% endfor %}
+                </ul>
+              </section>
+            {% endif %}
+          </div>
+        {% endif %}
+      </div>
+    {% endif %}
+
     {% if episode_ratings %}
       <div class="bg-[#2a2f35] rounded-lg p-6 mb-6">
         <h2 class="text-xl font-semibold mb-1">{% trans "Episode ratings" %}</h2>

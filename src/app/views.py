@@ -29,6 +29,7 @@ from app import (
     helpers,
     history_processor,
     overview,
+    people_stats,
     platforms,
     public,
     sync,
@@ -1362,6 +1363,7 @@ def statistics(request):
             request.user, start_date, end_date
         ),
         "music": listen_stats.summary(request.user, start_date, end_date),
+        "people_stats": people_stats.build(request.user, start_date, end_date),
         "date_format_values": DateFormatChoices.values,
     }
 
